@@ -7,16 +7,9 @@
 <meta name="description" content="Tell us about your project and attach sketches, photos or drawings. We will reply with scope and a quote.">
 <meta name="theme-color" content="#0E2A1F">
 <link rel="icon" type="image/png" href="favicon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+
 <style>
-:root{
-  --green:#0E2A1F; --green2:#17392B; --gold:#D4A017; --gold-dk:#85620A;
-  --white:#fff; --paper:#EDF1EE; --line:#C9D3CD; --muted:#4B5A53; --muted-on-dark:#B9C8C0; --err:#B3261E;
-  --serif:'Lora',Georgia,'Times New Roman',serif;
-  --sans:'Poppins',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
-}
+
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--sans);color:var(--green);background:var(--paper);line-height:1.6;-webkit-font-smoothing:antialiased}
 a{color:inherit}
@@ -24,11 +17,6 @@ img{max-width:100%;height:auto;display:block}
 :focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:4px}
 .wrap{max-width:760px;margin:0 auto;padding:0 24px}
 .dark{background:var(--green);color:var(--white)}
-header{padding:20px 0}
-header .wrap{max-width:1120px;display:flex;justify-content:space-between;align-items:center;gap:16px}
-.logo img{width:clamp(150px,22vw,210px)}
-header a.back{font-size:.9rem;text-decoration:none;color:var(--muted-on-dark)}
-header a.back:hover{color:var(--white)}
 .intro{padding:24px 0 56px}
 
 h1{font-family:var(--serif);font-weight:600;font-size:clamp(2rem,4.6vw,3.2rem);line-height:1.1;letter-spacing:-.01em}
@@ -67,23 +55,22 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green);b
 .btn[disabled]{opacity:.6;cursor:wait}
 .fine{margin-top:14px;font-size:.82rem;color:var(--muted)}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
-footer{padding:28px 0;font-size:.85rem;color:var(--muted-on-dark);background:var(--green)}
-footer .wrap{max-width:1120px}
 @media (max-width:600px){.row{grid-template-columns:1fr}form{padding:22px 18px}}
-footer a{text-decoration:none;margin-left:16px}footer a:hover{color:#fff}</style>
+footer a:hover{color:#fff}</style>
+<link rel="stylesheet" href="site.css">
+
+<link rel="stylesheet" href="lux.css">
+<script>document.documentElement.classList.add('js')</script>
+<link rel="alternate" hreflang="en" href="https://revroomstudio.online/quote.html">
+<link rel="alternate" hreflang="bn" href="https://revroomstudio.online/quote-bn.html">
 </head>
-<body>
+<body><header class="hd"><div class="w"><a class="lg" href="index.html" aria-label="RevRoom.Studio home"><img src="logo-wordmark.png" alt="RevRoom.Studio" width="700" height="79"></a><nav aria-label="Main"><a href="index.html#services">Services</a><a href="pricing.html">Pricing</a><a href="pricing-pro.html">For professionals</a><a href="guide.html">Ebooks</a><a href="index.html#contact">Contact</a></nav><a class="lng" href="quote-bn.html" lang="bn" hreflang="bn">বাংলা</a><a class="bt gd hq" href="quote.html">Request a quote</a><details><summary><i aria-hidden="true"></i>Menu</summary><div><a href="index.html#services">Services</a><a href="pricing.html">Pricing</a><a href="pricing-pro.html">For professionals</a><a href="guide.html">Ebooks</a><a href="index.html#contact">Contact</a><a class="bt gd" href="quote.html">Request a quote</a></div></details></div></header>
 
 <div class="dark">
-  <header>
-    <div class="wrap">
-      <a class="logo" href="index.html" aria-label="RevRoom.Studio home"><img src="logo-wordmark.png" alt="RevRoom.Studio" width="700" height="79"></a>
-      <a class="back" href="index.html">Back to home</a>
-    </div>
-  </header>
+  
   <div class="intro">
     <div class="wrap">
-      <h1 id="h">Request a quote</h1>
+      <p class="eb-l">Get in touch</p><h1 id="h">Request a quote</h1>
       <p id="intro">Tell us about your project and attach sketches, photos or drawings. We will reply with scope and a quote.</p>
     </div>
   </div>
@@ -113,6 +100,7 @@ footer a{text-decoration:none;margin-left:16px}footer a:hover{color:#fff}</style
           <div class="field"><label for="phone">Phone / WhatsApp</label><input type="tel" id="phone" name="Phone" autocomplete="tel" inputmode="tel" required></div>
         </div>
         <div class="field"><label for="email">Email <span class="opt">(optional)</span></label><input type="email" id="email" name="email" autocomplete="email"></div>
+        <div class="field" id="f-firm" hidden><label for="firm">Firm name and COA or licence number</label><input type="text" id="firm" name="Firm and COA or licence" autocomplete="organization"></div>
       </fieldset>
 
       <fieldset id="fs-project">
@@ -130,7 +118,7 @@ footer a{text-decoration:none;margin-left:16px}footer a:hover{color:#fff}</style
             <optgroup label="For architects, designers and builders">
               <option>CAD drafting</option>
               <option>Working drawings</option>
-              <option>SketchUp modelling</option>
+              <option>3D modelling</option>
               <option>3D rendering</option>
             </optgroup>
             <option>Not sure yet</option>
@@ -160,18 +148,17 @@ footer a{text-decoration:none;margin-left:16px}footer a:hover{color:#fff}</style
 
       <p class="err" id="err" role="alert"></p>
       <button class="btn" type="submit" id="send">Send enquiry</button>
-      <p class="fine">We use your details only to reply to this enquiry.</p>
+      <p class="fine">We use your details to reply to this enquiry and prepare your quote. See our <a href="privacy.html">privacy policy</a>.</p>
       <p class="fine">Prefer to chat? <a href="https://wa.me/918293011614?text=Hi%20RevRoom.Studio%2C%20I%27d%20like%20a%20quote%20for%20my%20project." rel="noopener" target="_blank">Message us on WhatsApp</a>.</p>
       <p class="fine" id="switch"></p>
     </form>
   </div>
 </main>
 
-<footer><div class="wrap" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px"><span>&copy; <span id="yr">2026</span> RevRoom.Studio</span><span><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="refunds.html">Refunds</a></span></div></footer>
+<footer class="ft"><div class="w"><div class="fg"><div><img class="lgf" src="logo-full.png" width="900" height="600" alt="RevRoom.Studio, Design, Draft, Visualize" loading="lazy"><p>House plans, interiors, 3D views and CAD drafting for homeowners, architects and builders. Homeowner prices are published in full.</p></div><div><h2>Services</h2><ul><li><a href="pricing.html#house">House plans</a></li><li><a href="pricing.html#interiors">Interiors</a></li><li><a href="pricing.html#viz">3D views</a></li><li><a href="pricing-pro.html">For professionals</a></li><li><a href="guide.html">Ebooks</a></li></ul></div><div><h2>Contact</h2><ul><li><a href="quote.html">Request a quote</a></li><li><a href="https://wa.me/918293011614?text=Hi%20RevRoom.Studio%2C%20I%27d%20like%20a%20quote%20for%20my%20project." target="_blank" rel="noopener">WhatsApp</a></li><li><a href="mailto:revroom.studio@gmail.com">Email us</a></li><li><a href="https://www.instagram.com/revroom.studio/" target="_blank" rel="noopener">Instagram</a></li></ul></div><div><h2>Policies</h2><ul><li><a href="terms.html">Terms</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="refunds.html">Refunds</a></li></ul></div></div><div class="fb"><span>&copy; 2026 RevRoom.Studio</span><span>revroom.studio@gmail.com</span></div></div></footer>
 
 <script>
 (function(){
-  document.getElementById('yr').textContent = new Date().getFullYear();
 
   // Two modes: default (homeowner quote) and ?for=pro (send your drawing)
   var pro = new URLSearchParams(location.search).get('for') === 'pro';
@@ -179,18 +166,23 @@ footer a{text-decoration:none;margin-left:16px}footer a:hover{color:#fff}</style
   if (pro){
     document.title = 'Send your drawing | RevRoom.Studio';
     document.getElementById('h').textContent = 'Send your drawing';
-    document.getElementById('intro').textContent = 'Attach your sketch, PDF or image and tell us what you need. We will reply with scope and a quote.';
+    document.getElementById('intro').textContent = 'Send your visiting card, your firm or COA details and your drawing. We check your details and reply with our professional rates and a quote.';
     document.getElementById('w-pro').checked = true;
     document.getElementById('subject').value = 'New RevRoom.Studio drawing submission';
     var og = document.getElementById('og-home'); if (og) og.remove();
     document.getElementById('msg-lbl').textContent = 'What do you need done?';
-    document.getElementById('files-legend').innerHTML = 'Your drawing <span class="opt">(attach a file, or paste a Drive / WeTransfer link below)</span>';
+    document.getElementById('files-legend').innerHTML = 'Your visiting card and drawing <span class="opt">(attach files, or paste a Drive / WeTransfer link below)</span>';
+    document.getElementById('f-firm').hidden = false;
     var form0 = document.getElementById('quote');
     form0.insertBefore(document.getElementById('fs-files'), document.getElementById('fs-about'));
     sw.innerHTML = 'Planning a home instead? <a href="quote.html">Request a house plan or interior quote</a>.';
   } else {
     sw.innerHTML = 'Are you an architect, designer or builder? <a href="quote.html?for=pro">Send your drawing</a>.';
   }
+
+  // Size chosen on the home page
+  var ar = parseInt(new URLSearchParams(location.search).get('area'), 10);
+  if (ar >= 600 && ar <= 3000) document.getElementById('size').value = ar + ' sq ft built-up';
 
   var MAX = 10 * 1024 * 1024;
   var input = document.getElementById('files');
@@ -233,9 +225,15 @@ footer a{text-decoration:none;margin-left:16px}footer a:hover{color:#fff}</style
       missing[0].focus();
       return;
     }
+    if (pro && !document.getElementById('firm').value.trim()){
+      e.preventDefault();
+      err.textContent = 'Please add your firm name and COA or licence number.';
+      document.getElementById('firm').focus();
+      return;
+    }
     if (pro && !input.files.length && !/https?:\/\//i.test(document.getElementById('msg').value)){
       e.preventDefault();
-      err.textContent = 'Please attach your drawing, or paste a Google Drive or WeTransfer link in the description.';
+      err.textContent = 'Please attach your visiting card and drawing, or paste a Google Drive or WeTransfer link in the description.';
       input.focus();
       return;
     }
@@ -250,5 +248,6 @@ footer a{text-decoration:none;margin-left:16px}footer a:hover{color:#fff}</style
   });
 })();
 </script>
+<script>(function(){var e=document.querySelectorAll('.rv');if(!('IntersectionObserver' in window)){e.forEach(function(x){x.classList.add('in')});return}var o=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){x.target.classList.add('in');o.unobserve(x.target)}})},{rootMargin:'0px 0px -6% 0px'});e.forEach(function(x){o.observe(x)})})();</script>
 </body>
 </html>

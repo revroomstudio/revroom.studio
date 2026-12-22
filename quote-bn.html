@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>দাম জানতে চান | RevRoom.Studio</title>
+<meta name="description" content="আপনার প্রকল্পের বিবরণ, স্কেচ, ছবি অথবা ড্রয়িং আমাদের পাঠান। আপনার প্রয়োজন অনুযায়ী কাজের পরিধি ও মূল্য জানিয়ে দেব।">
+<meta name="theme-color" content="#0E2A1F">
+<link rel="icon" type="image/png" href="favicon.png">
+
+<style>
+
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);color:var(--green);background:var(--paper);line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+img{max-width:100%;height:auto;display:block}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:4px}
+.wrap{max-width:760px;margin:0 auto;padding:0 24px}
+.dark{background:var(--green);color:var(--white)}
+.intro{padding:24px 0 56px}
+
+h1{font-family:var(--serif);font-weight:600;font-size:clamp(2rem,4.6vw,3.2rem);line-height:1.1;letter-spacing:-.01em}
+.intro p{margin-top:14px;max-width:34em;color:var(--muted-on-dark);font-size:1.05rem}
+
+main{padding:0 0 80px}
+form{background:var(--white);border:1.5px solid var(--line);border-radius:10px;padding:32px;margin-top:-28px;position:relative}
+fieldset{border:0;margin:0 0 28px}
+legend{font-weight:600;font-size:1.05rem;margin-bottom:14px;padding:0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.field{margin-bottom:16px}
+label,.lbl{display:block;font-size:.9rem;font-weight:500;margin-bottom:6px}
+.opt{color:var(--muted);font-weight:400}
+input[type=text],input[type=tel],input[type=email],select,textarea{width:100%;font:inherit;font-size:1rem;color:var(--green);background:var(--white);border:1.5px solid var(--line);border-radius:6px;padding:12px 14px}
+textarea{min-height:130px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(212,160,23,.45)}
+.who{display:flex;flex-wrap:wrap;gap:10px}
+.who input{position:absolute;opacity:0;pointer-events:none}
+.who label{margin:0;border:1.5px solid var(--line);border-radius:999px;padding:8px 18px;cursor:pointer;font-weight:500;font-size:.92rem;background:var(--white)}
+.who input:checked+label{background:var(--green);color:var(--white);border-color:var(--green)}
+.who input:focus-visible+label{outline:3px solid var(--gold);outline-offset:2px}
+
+.drop{border:2px dashed var(--line);border-radius:8px;padding:22px;background:var(--paper);text-align:center}
+.drop input[type=file]{display:block;margin:10px auto 0;max-width:100%;font:inherit;font-size:.9rem}
+.drop p{font-size:.92rem;color:var(--muted)}
+.hint{font-size:.85rem;color:var(--muted);margin-top:8px}
+#filelist{list-style:none;margin-top:12px;text-align:left;font-size:.9rem}
+#filelist li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+#filelist li span:last-child{color:var(--muted);white-space:nowrap}
+#total{margin-top:10px;font-size:.9rem;font-weight:500}
+#total.bad{color:var(--err)}
+.err{color:var(--err);font-size:.9rem;margin-top:8px;min-height:1.2em}
+
+.btn{display:inline-block;background:var(--green);color:var(--white);padding:15px 32px;border-radius:6px;font:inherit;font-weight:500;font-size:1rem;border:1.5px solid var(--green);cursor:pointer;transition:background .15s}
+.btn:hover{background:var(--green2)}
+.btn[disabled]{opacity:.6;cursor:wait}
+.fine{margin-top:14px;font-size:.82rem;color:var(--muted)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+@media (max-width:600px){.row{grid-template-columns:1fr}form{padding:22px 18px}}
+footer a:hover{color:#fff}</style>
+<link rel="stylesheet" href="site.css">
+
+<link rel="stylesheet" href="lux.css">
+<link rel="stylesheet" href="bn.css">
+<script>document.documentElement.classList.add('js')</script>
+<link rel="alternate" hreflang="en" href="https://revroomstudio.online/quote.html">
+<link rel="alternate" hreflang="bn" href="https://revroomstudio.online/quote-bn.html">
+</head>
+<body><header class="hd"><div class="w"><a class="lg" href="index-bn.html" aria-label="RevRoom.Studio হোম"><img src="logo-wordmark.png" alt="RevRoom.Studio" width="700" height="79"></a><nav aria-label="প্রধান মেনু"><a href="index-bn.html#services">পরিষেবা</a><a href="pricing-bn.html">মূল্য</a><a href="pricing-pro-bn.html">পেশাজীবীদের জন্য</a><a href="guide-bn.html">ই-বুক</a><a href="index-bn.html#contact">যোগাযোগ</a></nav><a class="lng" href="quote.html" lang="en" hreflang="en">EN</a><a class="bt gd hq" href="quote-bn.html">মূল্য জানতে চান</a><details><summary><i aria-hidden="true"></i>মেনু</summary><div><a href="index-bn.html#services">পরিষেবা</a><a href="pricing-bn.html">মূল্য</a><a href="pricing-pro-bn.html">পেশাজীবীদের জন্য</a><a href="guide-bn.html">ই-বুক</a><a href="index-bn.html#contact">যোগাযোগ</a><a class="bt gd" href="quote-bn.html">মূল্য জানতে চান</a></div></details></div></header>
+
+<div class="dark">
+  
+  <div class="intro">
+    <div class="wrap">
+      <p class="eb-l">আপনার প্রকল্পের জন্য মূল্য জানতে চান?</p><h1 id="h">মূল্য জানতে চান</h1>
+      <p id="intro">আপনার প্রকল্পের বিবরণ, স্কেচ, ছবি অথবা ড্রয়িং আমাদের পাঠান। আপনার প্রয়োজন অনুযায়ী কাজের পরিধি ও মূল্য জানিয়ে দেব।</p>
+    </div>
+  </div>
+</div>
+
+<main>
+  <div class="wrap">
+    <form id="quote" action="https://formsubmit.co/revroom.studio@gmail.com" method="POST" enctype="multipart/form-data" novalidate>
+      <input type="hidden" name="_subject" id="subject" value="New RevRoom.Studio enquiry (Bengali page)">
+      <input type="hidden" name="_template" value="table">
+      <input type="hidden" name="_captcha" value="false">
+      <input type="hidden" name="_next" value="https://revroomstudio.online/thanks-bn.html">
+      <div class="hp" aria-hidden="true"><label>এটা ফাঁকা রাখুন <input type="text" name="_honey" tabindex="-1" autocomplete="off"></label></div>
+
+      <fieldset id="fs-about">
+        <legend>আপনার পরিচয়</legend>
+        <div class="field">
+          <span class="lbl" id="who-lbl">আমি একজন</span>
+          <div class="who" role="radiogroup" aria-labelledby="who-lbl">
+            <input type="radio" name="Customer type" id="w-home" value="Homeowner" checked><label for="w-home">বাড়ির মালিক</label>
+            <input type="radio" name="Customer type" id="w-pro" value="Architect, designer or builder"><label for="w-pro">আর্কিটেক্ট, ডিজাইনার অথবা বিল্ডার</label>
+            <input type="radio" name="Customer type" id="w-oth" value="Other"><label for="w-oth">অন্যান্য</label>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field"><label for="name">নাম</label><input type="text" id="name" name="Name" autocomplete="name" required></div>
+          <div class="field"><label for="phone">ফোন নম্বর / WhatsApp</label><input type="tel" id="phone" name="Phone" autocomplete="tel" inputmode="tel" required></div>
+        </div>
+        <div class="field"><label for="email">ইমেল ঠিকানা <span class="opt">(ঐচ্ছিক)</span></label><input type="email" id="email" name="email" autocomplete="email"></div>
+        <div class="field" id="f-firm" hidden><label for="firm">ফার্মের নাম এবং COA অথবা লাইসেন্স নম্বর</label><input type="text" id="firm" name="Firm and COA or licence" autocomplete="organization"></div>
+      </fieldset>
+
+      <fieldset id="fs-project">
+        <legend>আপনার প্রকল্পের বিবরণ</legend>
+        <div class="field">
+          <label for="service">কোন পরিষেবাটি নিতে চান?</label>
+          <select id="service" name="Service" required>
+            <option value="">একটি পরিষেবা নির্বাচন করুন</option>
+            <optgroup label="For your home" id="og-home">
+              <option>বাড়ির নকশা</option>
+              <option>সম্পূর্ণ বাড়ির নকশা</option>
+              <option>ইন্টেরিয়র ডিজাইন</option>
+              <option>3D ভিজ্যুয়ালাইজেশন</option>
+            </optgroup>
+            <optgroup label="For architects, designers and builders">
+              <option>CAD ড্রাফটিং</option>
+              <option>ওয়ার্কিং ড্রয়িং</option>
+              <option>3D মডেলিং</option>
+              <option>3D রেন্ডারিং</option>
+            </optgroup>
+            <option>এখনও ঠিক করিনি</option>
+          </select>
+        </div>
+        <div class="row">
+          <div class="field"><label for="loc">শহর / প্রকল্পের অবস্থান</label><input type="text" id="loc" name="Location" autocomplete="address-level2"></div>
+          <div class="field"><label for="size">জমি বা প্রকল্পের আয়তন <span class="opt">(উদাহরণ: 30 × 50 ফুট জমি অথবা 1,200 বর্গফুট বিল্ট-আপ এরিয়া)</span></label><input type="text" id="size" name="Size"></div>
+        </div>
+        <div class="row">
+          <div class="field"><label for="budget">আনুমানিক বাজেট <span class="opt">(ঐচ্ছিক)</span></label><input type="text" id="budget" name="Budget"></div>
+          <div class="field"><label for="deadline">কবে নাগাদ কাজটি প্রয়োজন? <span class="opt">(ঐচ্ছিক)</span></label><input type="text" id="deadline" name="Deadline"></div>
+        </div>
+        <div class="field"><label for="msg" id="msg-lbl">আপনার প্রয়োজনীয়তা বিস্তারিত লিখুন</label><textarea id="msg" name="Message" required></textarea></div>
+      </fieldset>
+
+      <fieldset id="fs-files">
+        <legend id="files-legend">প্রাসঙ্গিক ফাইল আপলোড করুন <span class="opt">(ঐচ্ছিক)</span></legend>
+        <div class="drop">
+          <p>সাইট বা ঘরের ছবি, হাতে আঁকা স্কেচ, PDF অথবা CAD ফাইল</p>
+          <input type="file" id="files" name="attachment" multiple accept=".jpg,.jpeg,.png,.webp,.heic,.pdf,.dwg,.dxf,.skp,.zip,.doc,.docx" aria-describedby="filehint">
+          <p class="hint" id="filehint">সর্বোচ্চ মোট ফাইলের আকার 10 MB। বড় ফাইল পাঠানোর ক্ষেত্রে Google Drive অথবা WeTransfer লিংক বিবরণীর ঘরে যুক্ত করুন।</p>
+          <ul id="filelist" aria-live="polite"></ul>
+          <p id="total"></p>
+        </div>
+      </fieldset>
+
+      <p class="err" id="err" role="alert"></p>
+      <button class="btn" type="submit" id="send">পাঠান</button>
+      <p class="fine">আপনার দেওয়া তথ্য আপনার প্রকল্পের বিষয়ে যোগাযোগ এবং মূল্য নির্ধারণের জন্য ব্যবহার করা হবে। বিস্তারিত জানতে <a href="privacy-bn.html">গোপনীয়তা নীতি</a> দেখুন।</p>
+      <p class="fine">সরাসরি কথা বলতে চান? <a href="https://wa.me/918293011614?text=Hi%20RevRoom.Studio%2C%20I%27d%20like%20a%20quote%20for%20my%20project." rel="noopener" target="_blank">WhatsApp-এর মাধ্যমে আমাদের সঙ্গে যোগাযোগ করুন</a>.</p>
+      <p class="fine" id="switch"></p>
+    </form>
+  </div>
+</main>
+
+<footer class="ft"><div class="w"><div class="fg"><div><img class="lgf" src="logo-full.png" width="900" height="600" alt="RevRoom.Studio, ডিজাইন, ড্রাফট, থ্রিডি" loading="lazy"><p>বাড়ির মালিক, আর্কিটেক্ট ও বিল্ডারদের জন্য বাড়ির নকশা, ইন্টেরিয়র ডিজাইন, 3D ভিজ্যুয়ালাইজেশন এবং CAD ড্রাফটিং পরিষেবা। বাড়ির মালিকদের জন্য প্রতিটি পরিষেবার মূল্য, কাজের বিবরণ ও সরবরাহযোগ্য ফাইল আগে থেকেই উল্লেখ করা আছে।</p></div><div><h2>পরিষেবা</h2><ul><li><a href="pricing-bn.html#house">বাড়ির নকশা</a></li><li><a href="pricing-bn.html#interiors">ইন্টেরিয়র ডিজাইন</a></li><li><a href="pricing-bn.html#viz">3D ভিজ্যুয়ালাইজেশন</a></li><li><a href="pricing-pro-bn.html">পেশাজীবীদের জন্য পরিষেবা</a></li><li><a href="guide-bn.html">ই-বুক</a></li></ul></div><div><h2>যোগাযোগ</h2><ul><li><a href="quote-bn.html">মূল্য জানতে চান</a></li><li><a href="https://wa.me/918293011614?text=Hi%20RevRoom.Studio%2C%20I%27d%20like%20a%20quote%20for%20my%20project." target="_blank" rel="noopener">WhatsApp-এ যোগাযোগ করুন</a></li><li><a href="mailto:revroom.studio@gmail.com">ইমেল করুন</a></li><li><a href="https://www.instagram.com/revroom.studio/" target="_blank" rel="noopener">Instagram</a></li></ul></div><div><h2>নীতিমালা</h2><ul><li><a href="terms-bn.html">শর্তাবলি</a></li><li><a href="privacy-bn.html">গোপনীয়তা নীতি</a></li><li><a href="refunds-bn.html">রিফান্ড পলিসি</a></li></ul></div></div><div class="fb"><span>&copy; 2026 RevRoom.Studio</span><span>revroom.studio@gmail.com</span></div></div></footer>
+
+<script>
+(function(){
+
+  // Two modes: default (homeowner quote) and ?for=pro (send your drawing)
+  var pro = new URLSearchParams(location.search).get('for') === 'pro';
+  var sw = document.getElementById('switch');
+  if (pro){
+    document.title = 'ড্রয়িং পাঠান | RevRoom.Studio';
+    document.getElementById('h').textContent = 'ড্রয়িং পাঠান';
+    document.getElementById('intro').textContent = 'আপনার ভিজিটিং কার্ড, ফার্ম অথবা COA-এর বিবরণ এবং ড্রয়িং পাঠান। বিবরণ যাচাই করে আমরা পেশাজীবী মূল্য ও কোটেশন জানাব।';
+    document.getElementById('w-pro').checked = true;
+    document.getElementById('subject').value = 'New RevRoom.Studio drawing submission (Bengali page)';
+    var og = document.getElementById('og-home'); if (og) og.remove();
+    document.getElementById('msg-lbl').textContent = 'কী কাজ চান?';
+    document.getElementById('files-legend').innerHTML = 'আপনার ভিজিটিং কার্ড ও ড্রয়িং <span class="opt">(ফাইল যুক্ত করুন, অথবা নিচে Google Drive / WeTransfer লিংক দিন)</span>';
+    document.getElementById('f-firm').hidden = false;
+    var form0 = document.getElementById('quote');
+    form0.insertBefore(document.getElementById('fs-files'), document.getElementById('fs-about'));
+    sw.innerHTML = 'বাড়ির কাজ চান? <a href="quote-bn.html">বাড়ির প্ল্যান বা ইন্টেরিয়রের দাম জানুন</a>।';
+  } else {
+    sw.innerHTML = 'আপনি কি আর্কিটেক্ট, ডিজাইনার অথবা বিল্ডার? <a href="quote-bn.html?for=pro">আপনার ড্রয়িং পাঠিয়ে কাজের মূল্য জেনে নিন</a>।';
+  }
+
+  // Size chosen on the home page
+  var ar = parseInt(new URLSearchParams(location.search).get('area'), 10);
+  if (ar >= 600 && ar <= 3000) document.getElementById('size').value = ar + ' বর্গফুট বিল্ট-আপ';
+
+  var MAX = 10 * 1024 * 1024;
+  var input = document.getElementById('files');
+  var list = document.getElementById('filelist');
+  var total = document.getElementById('total');
+  var err = document.getElementById('err');
+  var form = document.getElementById('quote');
+  var send = document.getElementById('send');
+
+  function mb(n){ return (n / 1048576).toFixed(1) + ' MB'; }
+
+  function refresh(){
+    list.innerHTML = '';
+    var sum = 0;
+    Array.prototype.forEach.call(input.files, function(f){
+      sum += f.size;
+      var li = document.createElement('li');
+      var a = document.createElement('span'); a.textContent = f.name;
+      var b = document.createElement('span'); b.textContent = mb(f.size);
+      li.appendChild(a); li.appendChild(b); list.appendChild(li);
+    });
+    if (input.files.length){
+      total.textContent = 'মোট: ' + mb(sum) + ' (10 MB পর্যন্ত চলবে)';
+      total.className = sum > MAX ? 'bad' : '';
+    } else { total.textContent = ''; }
+    return sum;
+  }
+  input.addEventListener('change', refresh);
+
+  form.addEventListener('submit', function(e){
+    err.textContent = '';
+    var missing = [];
+    ['name','phone','service','msg'].forEach(function(id){
+      var el = document.getElementById(id);
+      if (!el.value.trim()) missing.push(el);
+    });
+    if (missing.length){
+      e.preventDefault();
+      err.textContent = 'নাম, ফোন, কোন কাজ আর কী চান, লিখে দিন।';
+      missing[0].focus();
+      return;
+    }
+    if (pro && !document.getElementById('firm').value.trim()){
+      e.preventDefault();
+      err.textContent = 'অনুগ্রহ করে ফার্মের নাম এবং COA অথবা লাইসেন্স নম্বর লিখুন।';
+      document.getElementById('firm').focus();
+      return;
+    }
+    if (pro && !input.files.length && !/https?:\/\//i.test(document.getElementById('msg').value)){
+      e.preventDefault();
+      err.textContent = 'অনুগ্রহ করে ভিজিটিং কার্ড ও ড্রয়িং যুক্ত করুন, অথবা বিবরণের ঘরে Google Drive বা WeTransfer লিংক দিন।';
+      input.focus();
+      return;
+    }
+    if (refresh() > MAX){
+      e.preventDefault();
+      err.textContent = 'ফাইল সব মিলিয়ে 10 MB-র বেশি। কয়েকটা সরান, বা লেখার মধ্যে Google Drive বা WeTransfer লিংক দিন।';
+      input.focus();
+      return;
+    }
+    send.disabled = true;
+    send.textContent = 'পাঠানো হচ্ছে...';
+  });
+})();
+</script>
+<script>(function(){var e=document.querySelectorAll('.rv');if(!('IntersectionObserver' in window)){e.forEach(function(x){x.classList.add('in')});return}var o=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){x.target.classList.add('in');o.unobserve(x.target)}})},{rootMargin:'0px 0px -6% 0px'});e.forEach(function(x){o.observe(x)})})();</script>
+</body>
+</html>

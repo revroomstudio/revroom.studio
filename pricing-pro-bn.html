@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>আর্কিটেক্ট ও বিল্ডারদের জন্য | RevRoom.Studio</title>
+<meta name="description" content="আর্কিটেক্ট, ডিজাইনার ও বিল্ডারদের জন্য CAD ড্রাফটিং, ওয়ার্কিং ড্রয়িং ও 3D মডেলিং। মূল্য জানতে ভিজিটিং কার্ড ও ড্রয়িং পাঠান।">
+<meta name="theme-color" content="#0E2A1F">
+<link rel="icon" type="image/png" href="favicon.png">
+
+<style>
+
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);color:var(--green);background:var(--paper);line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+img{max-width:100%;height:auto;display:block}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:4px}
+.wrap{max-width:960px;margin:0 auto;padding:0 24px}
+.dark{background:var(--green);color:var(--white)}
+.intro{padding:24px 0 56px}
+
+h1{font-family:var(--serif);font-weight:600;font-size:clamp(2rem,4.6vw,3.2rem);line-height:1.1;letter-spacing:-.01em}
+.intro p{margin-top:14px;max-width:34em;color:var(--muted-on-dark);font-size:1.05rem}
+
+main{padding:0 0 80px}
+form{background:var(--white);border:1.5px solid var(--line);border-radius:10px;padding:32px;margin-top:-28px;position:relative}
+fieldset{border:0;margin:0 0 28px}
+legend{font-weight:600;font-size:1.05rem;margin-bottom:14px;padding:0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.field{margin-bottom:16px}
+label,.lbl{display:block;font-size:.9rem;font-weight:500;margin-bottom:6px}
+.opt{color:var(--muted);font-weight:400}
+input[type=text],input[type=tel],input[type=email],select,textarea{width:100%;font:inherit;font-size:1rem;color:var(--green);background:var(--white);border:1.5px solid var(--line);border-radius:6px;padding:12px 14px}
+textarea{min-height:130px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(212,160,23,.45)}
+.who{display:flex;flex-wrap:wrap;gap:10px}
+.who input{position:absolute;opacity:0;pointer-events:none}
+.who label{margin:0;border:1.5px solid var(--line);border-radius:999px;padding:8px 18px;cursor:pointer;font-weight:500;font-size:.92rem;background:var(--white)}
+.who input:checked+label{background:var(--green);color:var(--white);border-color:var(--green)}
+.who input:focus-visible+label{outline:3px solid var(--gold);outline-offset:2px}
+
+.drop{border:2px dashed var(--line);border-radius:8px;padding:22px;background:var(--paper);text-align:center}
+.drop input[type=file]{display:block;margin:10px auto 0;max-width:100%;font:inherit;font-size:.9rem}
+.drop p{font-size:.92rem;color:var(--muted)}
+.hint{font-size:.85rem;color:var(--muted);margin-top:8px}
+#filelist{list-style:none;margin-top:12px;text-align:left;font-size:.9rem}
+#filelist li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+#filelist li span:last-child{color:var(--muted);white-space:nowrap}
+#total{margin-top:10px;font-size:.9rem;font-weight:500}
+#total.bad{color:var(--err)}
+.err{color:var(--err);font-size:.9rem;margin-top:8px;min-height:1.2em}
+
+.btn{display:inline-block;background:var(--green);color:var(--white);padding:15px 32px;border-radius:6px;font:inherit;font-weight:500;font-size:1rem;border:1.5px solid var(--green);cursor:pointer;transition:background .15s}
+.btn:hover{background:var(--green2)}
+.btn[disabled]{opacity:.6;cursor:wait}
+.fine{margin-top:14px;font-size:.82rem;color:var(--muted)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+@media (max-width:600px){.row{grid-template-columns:1fr}form{padding:22px 18px}}
+footer a:hover{color:#fff}
+.chips2{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;list-style:none}
+.chips2 a{display:inline-block;border:1.5px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 16px;font-size:.88rem;text-decoration:none;color:var(--white)}
+.chips2 a:hover{background:var(--white);color:var(--green)}
+section.blk{background:var(--white);border:1.5px solid var(--line);border-radius:10px;padding:32px;margin-top:24px;scroll-margin-top:16px}
+section.first{margin-top:-28px;position:relative}
+h2{font-family:var(--serif);font-weight:600;font-size:1.6rem;line-height:1.2;margin-bottom:6px}
+h3{font-size:1.05rem;font-weight:600;margin:26px 0 8px}
+.lead{color:var(--muted);font-size:.95rem;max-width:42em}
+.tw{overflow-x:auto;margin-top:14px}
+table{width:100%;border-collapse:collapse;font-size:.95rem;min-width:420px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;background:var(--paper);font-size:.88rem}
+td.p{white-space:nowrap;font-weight:600}
+.note2{margin-top:14px;font-size:.88rem;color:var(--muted)}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;margin-top:14px}
+.three h4{font-size:.95rem;margin-bottom:6px}
+.three ul{margin:0 0 0 18px}
+.three li{font-size:.9rem;color:var(--muted);margin-top:3px}
+.steps2{margin:10px 0 0 20px}
+.steps2 li{font-size:.92rem;color:var(--muted);margin-top:4px}
+.cta{margin-top:22px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn{display:inline-block;background:var(--green);color:var(--white);padding:13px 26px;border-radius:6px;text-decoration:none;font-weight:500;font-size:.95rem;border:1.5px solid var(--green)}
+.btn:hover{background:var(--green2)}
+.terms2{background:var(--green);color:var(--white);border-radius:10px;padding:28px 32px;margin-top:24px}
+.terms2 h2{color:var(--white)}
+.terms2 li{color:var(--muted-on-dark);font-size:.95rem;margin-top:6px}
+.terms2 ul{margin:10px 0 0 20px}
+.terms2 a{color:var(--gold)}
+@media (max-width:760px){.three{grid-template-columns:1fr}section.blk{padding:22px 18px}}
+.switch{display:flex;gap:0;margin-top:22px;border:1.5px solid rgba(255,255,255,.35);border-radius:999px;width:max-content;max-width:100%;overflow:hidden}
+.switch a{padding:8px 20px;font-size:.9rem;text-decoration:none;color:var(--white)}
+.switch a.on{background:var(--white);color:var(--green);font-weight:600}
+.switch a:not(.on):hover{background:rgba(255,255,255,.12)}
+</style>
+<link rel="stylesheet" href="site.css">
+
+<link rel="stylesheet" href="lux.css">
+<link rel="stylesheet" href="bn.css">
+<script>document.documentElement.classList.add('js')</script>
+<link rel="alternate" hreflang="en" href="https://revroomstudio.online/pricing-pro.html">
+<link rel="alternate" hreflang="bn" href="https://revroomstudio.online/pricing-pro-bn.html">
+</head>
+<body><header class="hd"><div class="w"><a class="lg" href="index-bn.html" aria-label="RevRoom.Studio হোম"><img src="logo-wordmark.png" alt="RevRoom.Studio" width="700" height="79"></a><nav aria-label="প্রধান মেনু"><a href="index-bn.html#services">পরিষেবা</a><a href="pricing-bn.html">মূল্য</a><a href="pricing-pro-bn.html" aria-current="page">পেশাজীবীদের জন্য</a><a href="guide-bn.html">ই-বুক</a><a href="index-bn.html#contact">যোগাযোগ</a></nav><a class="lng" href="pricing-pro.html" lang="en" hreflang="en">EN</a><a class="bt gd hq" href="quote-bn.html">মূল্য জানতে চান</a><details><summary><i aria-hidden="true"></i>মেনু</summary><div><a href="index-bn.html#services">পরিষেবা</a><a href="pricing-bn.html">মূল্য</a><a href="pricing-pro-bn.html" aria-current="page">পেশাজীবীদের জন্য</a><a href="guide-bn.html">ই-বুক</a><a href="index-bn.html#contact">যোগাযোগ</a><a class="bt gd" href="quote-bn.html">মূল্য জানতে চান</a></div></details></div></header>
+
+<div class="dark">
+  
+  <div class="intro">
+    <div class="wrap">
+      <p class="eb-l">পেশাজীবীদের জন্য</p><h1>আর্কিটেক্ট, ডিজাইনার ও বিল্ডারদের জন্য</h1>
+      <p>পেশাজীবীদের জন্য CAD ড্রাফটিং, ওয়ার্কিং ড্রয়িং ও 3D মডেলিং। আমাদের মূল্য শুধুমাত্র আর্কিটেক্ট, ডিজাইনার ও বিল্ডারদের জানানো হয়।</p>
+      <div class="switch" role="navigation" aria-label="দামের তালিকা বাছুন"><a href="pricing-bn.html">আপনার বাড়ির জন্য</a><a href="pricing-pro-bn.html" class="on" aria-current="page">আর্কিটেক্ট ও বিল্ডারদের জন্য</a></div>
+      
+    </div>
+  </div>
+</div>
+
+<main>
+  <div class="wrap">
+
+    <section class="blk first" id="pro">
+      <p class="lead">ড্রয়িং পাঠান, পরিষ্কার ও লেয়ারসহ ফাইল ফেরত পাবেন। আপনার ফাইল গোপন রাখা হবে।</p>
+
+      <h3>আমাদের পরিষেবা</h3>
+      <div class="tw"><table>
+        <thead><tr><th>পরিষেবা</th><th>আপনি যা পাবেন</th></tr></thead>
+        <tbody>
+          <tr><td>CAD ড্রাফটিং</td><td>আপনার PDF, স্ক্যান কপি, ছবি অথবা হাতে আঁকা স্কেচ থেকে লেয়ারসহ DWG ফাইল</td></tr>
+          <tr><td>ওয়ার্কিং ড্রয়িং</td><td>অনুমোদিত প্ল্যান থেকে সম্পূর্ণ আর্কিটেকচারাল ড্রয়িং সেট</td></tr>
+          <tr><td>3D মডেল</td><td>আপনার ড্রয়িং অনুযায়ী বাড়ির বাইরের ও ভেতরের মডেল</td></tr>
+          <tr><td>রেন্ডার করা ভিউ</td><td>আপনার নিজের 3D মডেল থেকে তৈরি ভিউ</td></tr>
+        </tbody>
+      </table></div>
+      <div class="three">
+        <div><h4>ওয়ার্কিং ড্রয়িং সেটে যা অন্তর্ভুক্ত</h4><ul><li>মাপসহ ফ্লোর প্ল্যান</li><li>এলিভেশন ও সেকশন ড্রয়িং</li><li>দরজা-জানালার তালিকা</li><li>বাথরুম ও সিঁড়ির ডিটেল</li><li>লেয়ার করা DWG ও PDF</li></ul></div>
+        <div><h4>যা অন্তর্ভুক্ত নয়</h4><ul><li>স্ট্রাকচারাল ড্রয়িং (কাঠামোগত নকশা)</li><li>বৈদ্যুতিক ও প্লাম্বিংয়ের বিস্তারিত ড্রয়িং</li><li>পৌরসভায় জমা দেওয়ার ড্রয়িং</li></ul></div>
+        <div><h4>আপনার কাছ থেকে যা যা প্রয়োজন</h4><ul><li>অনুমোদিত প্ল্যান (CAD অথবা পরিষ্কার PDF)</li><li>দেওয়ালের পুরুত্ব, ফ্লোর লেভেল ও ফিনিশের বিবরণ</li><li>আপনার প্রতিষ্ঠানের নির্দিষ্ট ড্রয়িং স্ট্যান্ডার্ড (যদি থাকে)</li></ul></div>
+      </div>
+      <p class="note2"><strong>দয়া করে মনে রাখবেন:</strong> এগুলি আর্কিটেকচারাল ড্রয়িং। স্ট্রাকচারাল ডিজাইন ও তার চূড়ান্ত অনুমোদন একজন স্ট্রাকচারাল ইঞ্জিনিয়ার করবেন।</p>
+
+      <h3>কীভাবে মূল্য জানবেন</h3>
+      <ol class="steps2">
+        <li>আপনার ভিজিটিং কার্ড পাঠান, সঙ্গে ফার্মের নাম এবং COA অথবা লাইসেন্স নম্বর। বিল্ডাররা কোম্পানি অথবা ট্রেড লাইসেন্সের বিবরণ পাঠাতে পারেন।</li>
+        <li>আপনার ড্রয়িং ও কাজের সংক্ষিপ্ত বিবরণ দিন। DWG, DXF, PDF, JPG, SKP এবং ZIP ফাইল গ্রহণ করা হয়।</li>
+        <li>আপনার বিবরণ যাচাই করে আমরা পেশাজীবী মূল্য এবং লিখিত কোটেশন পাঠাব, যেখানে কাজের পরিধি, মূল্য ও ডেলিভারির তারিখ থাকবে।</li>
+        <li>কোটেশনে উল্লিখিত শর্ত অনুযায়ী পেমেন্ট করলে কাজ শুরু হবে। আপনি স্ট্যান্ডার্ড লেয়ার, টেক্সট ও ডাইমেনশন স্টাইলসহ DWG (AutoCAD 2018 ফরম্যাট) এবং PDF ফাইল পাবেন।</li>
+      </ol>
+      <p class="note2">আপনার সরবরাহ করা ফাইল শুধুমাত্র নির্ধারিত কাজের জন্য ব্যবহার করা হবে এবং তৃতীয় পক্ষের সঙ্গে শেয়ার করা হবে না। NDA প্রয়োজন হলে অর্ডার দেওয়ার সময় জানাবেন।</p>
+      <div class="cta"><a class="btn" href="quote-bn.html?for=pro">ভিজিটিং কার্ড ও ড্রয়িং পাঠান</a><a href="https://wa.me/918293011614?text=%E0%A6%A8%E0%A6%AE%E0%A6%B8%E0%A7%8D%E0%A6%95%E0%A6%BE%E0%A6%B0%20RevRoom.Studio%2C%20%E0%A6%86%E0%A6%AE%E0%A6%BF%20%E0%A6%8F%E0%A6%95%E0%A6%9C%E0%A6%A8%20%E0%A6%86%E0%A6%B0%E0%A7%8D%E0%A6%95%E0%A6%BF%E0%A6%9F%E0%A7%87%E0%A6%95%E0%A7%8D%E0%A6%9F%20%2F%20%E0%A6%A1%E0%A6%BF%E0%A6%9C%E0%A6%BE%E0%A6%87%E0%A6%A8%E0%A6%BE%E0%A6%B0%20%2F%20%E0%A6%AC%E0%A6%BF%E0%A6%B2%E0%A7%8D%E0%A6%A1%E0%A6%BE%E0%A6%B0%E0%A5%A4%20%E0%A6%AE%E0%A7%82%E0%A6%B2%E0%A7%8D%E0%A6%AF%20%E0%A6%9C%E0%A6%BE%E0%A6%A8%E0%A6%A4%E0%A7%87%20%E0%A6%86%E0%A6%AE%E0%A6%BE%E0%A6%B0%20%E0%A6%AD%E0%A6%BF%E0%A6%9C%E0%A6%BF%E0%A6%9F%E0%A6%BF%E0%A6%82%20%E0%A6%95%E0%A6%BE%E0%A6%B0%E0%A7%8D%E0%A6%A1%20%E0%A6%93%20%E0%A6%A1%E0%A7%8D%E0%A6%B0%E0%A6%AF%E0%A6%BC%E0%A6%BF%E0%A6%82%20%E0%A6%AA%E0%A6%BE%E0%A6%A0%E0%A6%BE%E0%A6%9A%E0%A7%8D%E0%A6%9B%E0%A6%BF%E0%A5%A4" target="_blank" rel="noopener">অথবা WhatsApp-এ পাঠান</a></div>
+    </section>
+    <div class="terms2">
+      <h2>পেমেন্টের শর্তাবলি</h2>
+      <ul>
+        <li>পেমেন্টের আগে মূল্য, সংশোধনের সুযোগ ও ডেলিভারির তারিখ লিখিত কোটেশনে নিশ্চিত করা হবে।</li>
+        <li>₹10,000-এর কম মূল্যের কাজের ক্ষেত্রে, কাজ শুরু করার আগে সম্পূর্ণ অর্থ প্রদান করতে হবে।</li>
+        <li>₹10,000 বা তার বেশি মূল্যের কাজের ক্ষেত্রে, শুরুতে 50% অগ্রিম এবং চূড়ান্ত ফাইল সরবরাহের আগে বাকি 50% অর্থ প্রদান করতে হবে।</li>
+        <li>GST প্রযোজ্য নয়।</li>
+        <li>যেকোনো সহায়তার জন্য WhatsApp অথবা ইমেলের মাধ্যমে যোগাযোগ করতে পারেন। পেমেন্টের আগে <a href="refunds-bn.html">রিফান্ড পলিসি</a> ও <a href="terms-bn.html">শর্তাবলি</a> পড়ে নিন।</li>
+      </ul>
+    </div>
+
+  </div>
+</main>
+
+<footer class="ft"><div class="w"><div class="fg"><div><img class="lgf" src="logo-full.png" width="900" height="600" alt="RevRoom.Studio, ডিজাইন, ড্রাফট, থ্রিডি" loading="lazy"><p>বাড়ির মালিক, আর্কিটেক্ট ও বিল্ডারদের জন্য বাড়ির নকশা, ইন্টেরিয়র ডিজাইন, 3D ভিজ্যুয়ালাইজেশন এবং CAD ড্রাফটিং পরিষেবা। বাড়ির মালিকদের জন্য প্রতিটি পরিষেবার মূল্য, কাজের বিবরণ ও সরবরাহযোগ্য ফাইল আগে থেকেই উল্লেখ করা আছে।</p></div><div><h2>পরিষেবা</h2><ul><li><a href="pricing-bn.html#house">বাড়ির নকশা</a></li><li><a href="pricing-bn.html#interiors">ইন্টেরিয়র ডিজাইন</a></li><li><a href="pricing-bn.html#viz">3D ভিজ্যুয়ালাইজেশন</a></li><li><a href="pricing-pro-bn.html">পেশাজীবীদের জন্য পরিষেবা</a></li><li><a href="guide-bn.html">ই-বুক</a></li></ul></div><div><h2>যোগাযোগ</h2><ul><li><a href="quote-bn.html">মূল্য জানতে চান</a></li><li><a href="https://wa.me/918293011614?text=Hi%20RevRoom.Studio%2C%20I%27d%20like%20a%20quote%20for%20my%20project." target="_blank" rel="noopener">WhatsApp-এ যোগাযোগ করুন</a></li><li><a href="mailto:revroom.studio@gmail.com">ইমেল করুন</a></li><li><a href="https://www.instagram.com/revroom.studio/" target="_blank" rel="noopener">Instagram</a></li></ul></div><div><h2>নীতিমালা</h2><ul><li><a href="terms-bn.html">শর্তাবলি</a></li><li><a href="privacy-bn.html">গোপনীয়তা নীতি</a></li><li><a href="refunds-bn.html">রিফান্ড পলিসি</a></li></ul></div></div><div class="fb"><span>&copy; 2026 RevRoom.Studio</span><span>revroom.studio@gmail.com</span></div></div></footer>
+<script></script>
+<script>(function(){var e=document.querySelectorAll('.rv');if(!('IntersectionObserver' in window)){e.forEach(function(x){x.classList.add('in')});return}var o=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){x.target.classList.add('in');o.unobserve(x.target)}})},{rootMargin:'0px 0px -6% 0px'});e.forEach(function(x){o.observe(x)})})();</script>
+</body>
+</html>

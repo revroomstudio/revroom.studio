@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>বাড়ির কাজের দাম | RevRoom.Studio</title>
+<meta name="description" content="RevRoom.Studio-র বাড়ির প্ল্যান, পুরো বাড়ির ডিজাইন, ইন্টেরিয়র আর 3D ছবির ঠিক করা দাম।">
+<meta name="theme-color" content="#0E2A1F">
+<link rel="icon" type="image/png" href="favicon.png">
+
+<style>
+
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);color:var(--green);background:var(--paper);line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+img{max-width:100%;height:auto;display:block}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:4px}
+.wrap{max-width:960px;margin:0 auto;padding:0 24px}
+.dark{background:var(--green);color:var(--white)}
+.intro{padding:24px 0 56px}
+
+h1{font-family:var(--serif);font-weight:600;font-size:clamp(2rem,4.6vw,3.2rem);line-height:1.1;letter-spacing:-.01em}
+.intro p{margin-top:14px;max-width:34em;color:var(--muted-on-dark);font-size:1.05rem}
+
+main{padding:0 0 80px}
+form{background:var(--white);border:1.5px solid var(--line);border-radius:10px;padding:32px;margin-top:-28px;position:relative}
+fieldset{border:0;margin:0 0 28px}
+legend{font-weight:600;font-size:1.05rem;margin-bottom:14px;padding:0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.field{margin-bottom:16px}
+label,.lbl{display:block;font-size:.9rem;font-weight:500;margin-bottom:6px}
+.opt{color:var(--muted);font-weight:400}
+input[type=text],input[type=tel],input[type=email],select,textarea{width:100%;font:inherit;font-size:1rem;color:var(--green);background:var(--white);border:1.5px solid var(--line);border-radius:6px;padding:12px 14px}
+textarea{min-height:130px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(212,160,23,.45)}
+.who{display:flex;flex-wrap:wrap;gap:10px}
+.who input{position:absolute;opacity:0;pointer-events:none}
+.who label{margin:0;border:1.5px solid var(--line);border-radius:999px;padding:8px 18px;cursor:pointer;font-weight:500;font-size:.92rem;background:var(--white)}
+.who input:checked+label{background:var(--green);color:var(--white);border-color:var(--green)}
+.who input:focus-visible+label{outline:3px solid var(--gold);outline-offset:2px}
+
+.drop{border:2px dashed var(--line);border-radius:8px;padding:22px;background:var(--paper);text-align:center}
+.drop input[type=file]{display:block;margin:10px auto 0;max-width:100%;font:inherit;font-size:.9rem}
+.drop p{font-size:.92rem;color:var(--muted)}
+.hint{font-size:.85rem;color:var(--muted);margin-top:8px}
+#filelist{list-style:none;margin-top:12px;text-align:left;font-size:.9rem}
+#filelist li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+#filelist li span:last-child{color:var(--muted);white-space:nowrap}
+#total{margin-top:10px;font-size:.9rem;font-weight:500}
+#total.bad{color:var(--err)}
+.err{color:var(--err);font-size:.9rem;margin-top:8px;min-height:1.2em}
+
+.btn{display:inline-block;background:var(--green);color:var(--white);padding:15px 32px;border-radius:6px;font:inherit;font-weight:500;font-size:1rem;border:1.5px solid var(--green);cursor:pointer;transition:background .15s}
+.btn:hover{background:var(--green2)}
+.btn[disabled]{opacity:.6;cursor:wait}
+.fine{margin-top:14px;font-size:.82rem;color:var(--muted)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+@media (max-width:600px){.row{grid-template-columns:1fr}form{padding:22px 18px}}
+footer a:hover{color:#fff}
+.chips2{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;list-style:none}
+.chips2 a{display:inline-block;border:1.5px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 16px;font-size:.88rem;text-decoration:none;color:var(--white)}
+.chips2 a:hover{background:var(--white);color:var(--green)}
+section.blk{background:var(--white);border:1.5px solid var(--line);border-radius:10px;padding:32px;margin-top:24px;scroll-margin-top:16px}
+section.first{margin-top:-28px;position:relative}
+h2{font-family:var(--serif);font-weight:600;font-size:1.6rem;line-height:1.2;margin-bottom:6px}
+h3{font-size:1.05rem;font-weight:600;margin:26px 0 8px}
+.lead{color:var(--muted);font-size:.95rem;max-width:42em}
+.tw{overflow-x:auto;margin-top:14px}
+table{width:100%;border-collapse:collapse;font-size:.95rem;min-width:420px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;background:var(--paper);font-size:.88rem}
+td.p{white-space:nowrap;font-weight:600}
+.note2{margin-top:14px;font-size:.88rem;color:var(--muted)}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;margin-top:14px}
+.three h4{font-size:.95rem;margin-bottom:6px}
+.three ul{margin:0 0 0 18px}
+.three li{font-size:.9rem;color:var(--muted);margin-top:3px}
+.steps2{margin:10px 0 0 20px}
+.steps2 li{font-size:.92rem;color:var(--muted);margin-top:4px}
+.cta{margin-top:22px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn{display:inline-block;background:var(--green);color:var(--white);padding:13px 26px;border-radius:6px;text-decoration:none;font-weight:500;font-size:.95rem;border:1.5px solid var(--green)}
+.btn:hover{background:var(--green2)}
+.terms2{background:var(--green);color:var(--white);border-radius:10px;padding:28px 32px;margin-top:24px}
+.terms2 h2{color:var(--white)}
+.terms2 li{color:var(--muted-on-dark);font-size:.95rem;margin-top:6px}
+.terms2 ul{margin:10px 0 0 20px}
+.terms2 a{color:var(--gold)}
+@media (max-width:760px){.three{grid-template-columns:1fr}section.blk{padding:22px 18px}}
+.switch{display:flex;gap:0;margin-top:22px;border:1.5px solid rgba(255,255,255,.35);border-radius:999px;width:max-content;max-width:100%;overflow:hidden}
+.switch a{padding:8px 20px;font-size:.9rem;text-decoration:none;color:var(--white)}
+.switch a.on{background:var(--white);color:var(--green);font-weight:600}
+.switch a:not(.on):hover{background:rgba(255,255,255,.12)}
+</style>
+<link rel="stylesheet" href="site.css">
+
+<link rel="stylesheet" href="lux.css">
+<link rel="stylesheet" href="bn.css">
+<script>document.documentElement.classList.add('js')</script>
+<link rel="alternate" hreflang="en" href="https://revroomstudio.online/pricing.html">
+<link rel="alternate" hreflang="bn" href="https://revroomstudio.online/pricing-bn.html">
+</head>
+<body><header class="hd"><div class="w"><a class="lg" href="index-bn.html" aria-label="RevRoom.Studio হোম"><img src="logo-wordmark.png" alt="RevRoom.Studio" width="700" height="79"></a><nav aria-label="প্রধান মেনু"><a href="index-bn.html#services">পরিষেবা</a><a href="pricing-bn.html" aria-current="page">মূল্য</a><a href="pricing-pro-bn.html">পেশাজীবীদের জন্য</a><a href="guide-bn.html">ই-বুক</a><a href="index-bn.html#contact">যোগাযোগ</a></nav><a class="lng" href="pricing.html" lang="en" hreflang="en">EN</a><a class="bt gd hq" href="quote-bn.html">মূল্য জানতে চান</a><details><summary><i aria-hidden="true"></i>মেনু</summary><div><a href="index-bn.html#services">পরিষেবা</a><a href="pricing-bn.html" aria-current="page">মূল্য</a><a href="pricing-pro-bn.html">পেশাজীবীদের জন্য</a><a href="guide-bn.html">ই-বুক</a><a href="index-bn.html#contact">যোগাযোগ</a><a class="bt gd" href="quote-bn.html">মূল্য জানতে চান</a></div></details></div></header>
+
+<div class="dark">
+  
+  <div class="intro">
+    <div class="wrap">
+      <p class="eb-l">বাড়ির মালিকদের জন্য মূল্য</p><h1>বাড়ির ডিজাইন পরিষেবার মূল্য</h1>
+      <p>আপনার বাড়ির জন্য স্বচ্ছ ও নির্ধারিত মূল্য। প্রতিটি প্যাকেজে কী কী পরিষেবা অন্তর্ভুক্ত রয়েছে এবং কোনগুলি অন্তর্ভুক্ত নয়, তা বিস্তারিতভাবে উল্লেখ করা হয়েছে।</p>
+      <div class="switch" role="navigation" aria-label="দামের তালিকা বাছুন"><a href="pricing-bn.html" class="on" aria-current="page">আপনার বাড়ির জন্য</a><a href="pricing-pro-bn.html">আর্কিটেক্ট ও বিল্ডারদের জন্য</a></div>
+      <ul class="chips2"><li><a href="#house">বাড়ির নকশা</a></li><li><a href="#interiors">ইন্টেরিয়র ডিজাইন</a></li><li><a href="#viz">3D ভিজ্যুয়ালাইজেশন</a></li><li><a href="#addons">অতিরিক্ত পরিষেবা</a></li></ul>
+    </div>
+  </div>
+</div>
+
+<main>
+  <div class="wrap">
+
+    <section class="blk first" id="house">
+      <h2>বাড়ির নকশা ও ডিজাইন পরিষেবা</h2>
+      <p class="lead">আপনার জমির মাপ ও প্রয়োজন অনুযায়ী বাড়ির নকশা তৈরি করুন। প্রাথমিক ফ্লোর প্ল্যান থেকে সম্পূর্ণ ড্রয়িং সেট পর্যন্ত, আপনার প্রয়োজনমতো পরিষেবা বেছে নিন।</p>
+
+      <h3>প্রাথমিক নকশা ও নকশা + এলিভেশন (700 থেকে 1,200 বর্গফুট)</h3>
+      <div class="tw"><table>
+        <thead><tr><th>বিল্ট-আপ এরিয়া</th><th>প্রাথমিক নকশা</th><th>নকশা + এলিভেশন</th></tr></thead>
+        <tbody>
+          <tr><td>700 বর্গফুট পর্যন্ত</td><td class="p">&#8377;2,999</td><td class="p">&#8377;4,999</td></tr>
+          <tr><td>701 থেকে 800</td><td class="p">&#8377;3,599</td><td class="p">&#8377;5,599</td></tr>
+          <tr><td>801 থেকে 900</td><td class="p">&#8377;4,199</td><td class="p">&#8377;6,199</td></tr>
+          <tr><td>901 থেকে 1,000</td><td class="p">&#8377;4,799</td><td class="p">&#8377;6,799</td></tr>
+          <tr><td>1,001 থেকে 1,100</td><td class="p">&#8377;5,399</td><td class="p">&#8377;7,399</td></tr>
+          <tr><td>1,101 থেকে 1,200</td><td class="p">&#8377;5,999</td><td class="p">&#8377;7,999</td></tr>
+        </tbody>
+      </table></div>
+      <div class="three">
+        <div><h4>প্রাথমিক নকশায় যা অন্তর্ভুক্ত</h4><ul><li>একটি ফ্লোর প্ল্যান</li><li>আসবাবের লেআউট</li><li>একবার সংশোধনের সুযোগ</li></ul></div>
+        <div><h4>নকশা + এলিভেশন প্যাকেজে অতিরিক্ত যা অন্তর্ভুক্ত</h4><ul><li>সামনের এলিভেশন</li><li>বাড়ির বাইরের একটি 3D ভিউ</li></ul></div>
+        <div><h4>যা অন্তর্ভুক্ত নয়</h4><ul><li>সেকশন ও ওয়ার্কিং ড্রয়িং</li><li>স্ট্রাকচারাল ডিজাইন</li><li>অনুমোদনের জন্য প্রয়োজনীয় ড্রয়িং</li></ul></div>
+      </div>
+      <p class="note2">1,200 বর্গফুটের বেশি বিল্ট-আপ এরিয়ার বাড়ির জন্য সম্পূর্ণ বাড়ির নকশার প্যাকেজ বেছে নিন।</p>
+
+      <h3>সম্পূর্ণ বাড়ির নকশা</h3>
+      <p class="lead"><strong>মোট বিল্ট-আপ এরিয়া অনুযায়ী প্রতি বর্গফুট ₹9 হারে মূল্য নির্ধারিত হবে। তবে সর্বনিম্ন পরিষেবা মূল্য ₹14,999।</strong> 1,666 বর্গফুট পর্যন্ত এই সর্বনিম্ন মূল্য প্রযোজ্য। বিল্ট-আপ এরিয়া বলতে বাড়ির সমস্ত আবদ্ধ তলার মোট নির্মিত এলাকা বোঝায়। পার্কিং ও স্টিল্ট এলাকা এর অন্তর্ভুক্ত, তবে খোলা ছাদ এর অন্তর্ভুক্ত নয়।</p>
+      <div class="tw"><table>
+        <thead><tr><th>বিল্ট-আপ এরিয়া</th><th>মূল্য</th></tr></thead>
+        <tbody>
+          <tr><td>1,200 বর্গফুট পর্যন্ত</td><td class="p">&#8377;14,999</td></tr>
+          <tr><td>1,201 থেকে 1,666 বর্গফুট</td><td class="p">&#8377;14,999</td></tr>
+          <tr><td>2,000 বর্গফুট</td><td class="p">&#8377;18,000</td></tr>
+          <tr><td>2,400 বর্গফুট</td><td class="p">&#8377;21,600</td></tr>
+          <tr><td>3,000 বর্গফুট</td><td class="p">&#8377;27,000</td></tr>
+        </tbody>
+      </table></div>
+      <div class="three">
+        <div><h4>যা অন্তর্ভুক্ত রয়েছে</h4><ul>
+          <li>সেটব্যাকসহ সাইট প্ল্যান</li>
+          <li>প্রতিটি তলার একটি করে ফ্লোর প্ল্যান, মাপ ও আসবাবের লেআউটসহ</li>
+          <li>ছাদের প্ল্যান</li>
+          <li>চার দিকের এলিভেশন ড্রয়িং (2D)</li>
+          <li>দুটি সেকশন ড্রয়িং, যার মধ্যে একটি সিঁড়ির মধ্য দিয়ে নেওয়া</li>
+          <li>দরজা-জানালার তালিকা</li>
+          <li>সিঁড়ির লেআউট</li>
+          <li>বাথরুমের বিস্তারিত লেআউট</li>
+          <li>সাধারণ বৈদ্যুতিক পয়েন্টের লেআউট</li>
+          <li>বাড়ির বাইরের দুটি 3D ভিউ</li>
+          <li>PDF সেট, এবং সম্পূর্ণ অর্থ প্রদানের পর DWG</li>
+          <li>দুবার সংশোধনের সুযোগ: একবার নকশার পর্যায়ে, একবার এলিভেশন ও 3D পর্যায়ে</li>
+        </ul></div>
+        <div><h4>যা অন্তর্ভুক্ত নয়</h4><ul>
+          <li>স্ট্রাকচারাল ডিজাইন ও ড্রয়িং (ইঞ্জিনিয়ারের স্বাক্ষরসহ, মূল্য আলাদা)</li>
+          <li>বিস্তারিত প্লাম্বিং ও বৈদ্যুতিক ইঞ্জিনিয়ারিং</li>
+          <li>পৌরসভার অনুমোদনের জন্য প্রয়োজনীয় ড্রয়িং ও জমা দেওয়া</li>
+          <li>BOQ ও নির্মাণ ব্যয়ের হিসাব</li>
+          <li>সাইট পরিদর্শন ও তদারকি</li>
+          <li>ইন্টেরিয়র ডিজাইন, ল্যান্ডস্কেপিং, ওয়াকথ্রু ভিডিও</li>
+          <li>চূড়ান্ত অনুমোদনের পর পরিবর্তন</li>
+        </ul></div>
+        <div><h4>আপনার কাছ থেকে যা যা প্রয়োজন</h4><ul>
+          <li>জমির মাপ ও আকৃতি, রাস্তার অবস্থান এবং উত্তর দিকের নির্দেশনা</li>
+          <li>জমির সার্ভে স্কেচ অথবা জমির দলিলের কপি</li>
+          <li>কত তলা ও কতগুলি ঘর প্রয়োজন</li>
+          <li>আপনার বাজেট এবং পছন্দের ডিজাইনের রেফারেন্স ছবি</li>
+          <li>বাস্তু অনুযায়ী নকশা চাইলে তা আগে জানাবেন</li>
+          <li>এলাকার সেটব্যাক ও ফ্লোর-এরিয়ার নিয়ম, জানা থাকলে</li>
+        </ul></div>
+      </div>
+      <p class="note2"><strong>দয়া করে মনে রাখবেন:</strong> এগুলি আর্কিটেকচারাল ড্রয়িং, স্ট্রাকচারাল ডিজাইন নয়। স্ট্রাকচারাল ডিজাইন ও তার চূড়ান্ত অনুমোদন একজন স্ট্রাকচারাল ইঞ্জিনিয়ার করবেন। নির্মাণের আগে একজন লাইসেন্সপ্রাপ্ত স্ট্রাকচারাল ইঞ্জিনিয়ারকে দিয়ে কাঠামোর ডিজাইন ও স্বাক্ষর করিয়ে নিন।</p>
+      <div class="cta"><a class="btn" href="quote-bn.html">মূল্য জানতে চান</a></div>
+    </section>
+    <section class="blk" id="interiors">
+      <h2>ইন্টেরিয়র ডিজাইন</h2>
+      <p class="lead">আপনার ঘরের জন্য লেআউট, আসবাবের বিন্যাস, উপকরণ ও রঙের নির্বাচন এবং 3D ভিজ্যুয়ালাইজেশন। এই পরিষেবার মধ্যে নির্মাণকাজ, বাস্তবায়ন বা আসবাব ও অন্যান্য সামগ্রী কেনার ব্যবস্থা অন্তর্ভুক্ত নয়।</p>
+      <h3>একটি ঘরের ডিজাইন</h3>
+      <div class="tw"><table>
+        <thead><tr><th>ঘরের আয়তন</th><th>মূল্য</th></tr></thead>
+        <tbody>
+          <tr><td>150 বর্গফুট পর্যন্ত</td><td class="p">&#8377;4,499</td></tr>
+          <tr><td>151 থেকে 250 বর্গফুট</td><td class="p">&#8377;6,499</td></tr>
+          <tr><td>251 থেকে 400 বর্গফুট</td><td class="p">&#8377;8,499</td></tr>
+          <tr><td>400 বর্গফুটের বেশি</td><td>আলোচনা সাপেক্ষে মূল্য</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note2">প্রতিটি ঘরের প্যাকেজে অন্তর্ভুক্ত: লেআউট ও আসবাবের প্ল্যান, উপকরণ ও রঙের বোর্ড, একটি 3D ভিউ এবং একবার সংশোধনের সুযোগ।</p>
+      <h3>প্যাকেজ</h3>
+      <div class="tw"><table>
+        <thead><tr><th>প্যাকেজ</th><th>অন্তর্ভুক্ত ঘরসমূহ</th><th>মূল্য</th></tr></thead>
+        <tbody>
+          <tr><td>2BHK</td><td>4টি: বসার ঘর, 2টি শোবার ঘর, রান্নাঘর</td><td class="p">&#8377;15,499</td></tr>
+          <tr><td>3BHK</td><td>6টি: বসার ঘর, 3টি শোবার ঘর, রান্নাঘর, ডাইনিং স্পেস</td><td class="p">&#8377;22,999</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note2">প্রতিটি ঘরের জন্য একই ধরনের ডিজাইন পরিষেবা অন্তর্ভুক্ত থাকবে। সম্পূর্ণ প্যাকেজে মোট দুবার সংশোধনের সুযোগ রয়েছে। স্টাডি রুম বা পূজার ঘরের মতো অতিরিক্ত ঘর যুক্ত করতে চাইলে, প্রতি ঘরের জন্য একটি ঘরের ডিজাইনের মূল্য প্রযোজ্য হবে।</p>
+      <div class="cta"><a class="btn" href="quote-bn.html">মূল্য জানতে চান</a></div>
+    </section>
+    <section class="blk" id="viz">
+      <h2>3D ভিজ্যুয়ালাইজেশন</h2>
+      <p class="lead">আপনার দেওয়া প্ল্যান বা 3D মডেলের ভিত্তিতে বাস্তবসম্মত 3D ভিজ্যুয়ালাইজেশন।</p>
+      <div class="tw"><table>
+        <thead><tr><th>পরিষেবা</th><th>মূল্য</th></tr></thead>
+        <tbody>
+          <tr><td>বাড়ির বাইরের 3D ভিউ, G+1 (গ্রাউন্ড ফ্লোর + প্রথম তলা)</td><td class="p">&#8377;4,999</td></tr>
+          <tr><td>প্রতিটি অতিরিক্ত তলা</td><td class="p">+ &#8377;1,999</td></tr>
+          <tr><td>ইন্টেরিয়রের 3D ভিউ</td><td class="p">&#8377;2,499</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note2">বাইরের 3D ভিউয়ের মূল্য সম্পূর্ণ বাড়ির জন্য প্রযোজ্য। যেমন G+2 হলে ₹6,998 এবং G+3 হলে ₹8,997। এই মূল্য প্রযোজ্য যখন প্ল্যান বা মডেল আপনি দেবেন। CAD ড্রয়িং থেকে নতুন 3D মডেল তৈরি করতে হলে অতিরিক্ত মূল্য প্রযোজ্য হবে।</p>
+      <div class="cta"><a class="btn" href="quote-bn.html">মূল্য জানতে চান</a></div>
+    </section>
+    <section class="blk" id="addons">
+      <h2>অতিরিক্ত পরিষেবা</h2>
+      <div class="tw"><table>
+        <thead><tr><th>অতিরিক্ত পরিষেবা</th><th>মূল্য</th></tr></thead>
+        <tbody>
+          <tr><td>সাধারণ বৈদ্যুতিক পয়েন্টের লেআউট</td><td class="p">&#8377;999</td></tr>
+          <tr><td>প্লাম্বিং পয়েন্টের লেআউট</td><td class="p">&#8377;999</td></tr>
+          <tr><td>বাস্তু অনুযায়ী পরামর্শ</td><td class="p">&#8377;499</td></tr>
+          <tr><td>BOQ ও নির্মাণ ব্যয়ের হিসাব</td><td class="p">প্রতি বর্গফুটে ₹1.50, ন্যূনতম ₹2,999</td></tr>
+          <tr><td>বাড়ির বাইরের অতিরিক্ত 3D ভিউ (একই বাড়ির অন্য দিক থেকে)</td><td class="p">&#8377;2,999</td></tr>
+          <tr><td>ইন্টেরিয়রের অতিরিক্ত 3D ভিউ</td><td class="p">&#8377;2,499</td></tr>
+          <tr><td>অতিরিক্ত সংশোধন</td><td class="p">&#8377;500</td></tr>
+          <tr><td>স্ট্রাকচারাল ড্রয়িং (কাঠামোগত নকশা)</td><td>আলোচনা সাপেক্ষে মূল্য (ইঞ্জিনিয়ারের স্বাক্ষরসহ)</td></tr>
+          <tr><td>পৌরসভার অনুমোদনের জন্য প্রয়োজনীয় ড্রয়িং</td><td>আলোচনা সাপেক্ষে মূল্য</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note2">সম্পূর্ণ বাড়ির নকশায় সাধারণ বৈদ্যুতিক পয়েন্টের লেআউট আগে থেকেই অন্তর্ভুক্ত।</p>
+    </section>
+    <div class="terms2">
+      <h2>পেমেন্টের শর্তাবলি</h2>
+      <ul>
+        <li>₹10,000-এর কম মূল্যের কাজের ক্ষেত্রে, কাজ শুরু করার আগে সম্পূর্ণ অর্থ প্রদান করতে হবে।</li>
+        <li>₹10,000 বা তার বেশি মূল্যের কাজের ক্ষেত্রে, শুরুতে 50% অগ্রিম এবং চূড়ান্ত ফাইল সরবরাহের আগে বাকি 50% অর্থ প্রদান করতে হবে।</li>
+        <li>জরুরি ডেলিভারির ক্ষেত্রে অতিরিক্ত 30% চার্জ প্রযোজ্য হবে।</li>
+        <li>প্রদর্শিত মূল্যই চূড়ান্ত। GST প্রযোজ্য নয়।</li>
+        <li>পেমেন্টের আগে কাজের বিবরণ, সরবরাহযোগ্য ফাইল, সংশোধনের সুযোগ এবং ডেলিভারির সময়সীমা লিখিতভাবে নিশ্চিত করা হবে।</li>
+        <li>যেকোনো সহায়তার জন্য WhatsApp অথবা ইমেলের মাধ্যমে যোগাযোগ করতে পারেন। পেমেন্টের আগে <a href="refunds-bn.html">রিফান্ড পলিসি</a> ও <a href="terms-bn.html">শর্তাবলি</a> পড়ে নিন।</li>
+      </ul>
+    </div>
+
+  </div>
+</main>
+
+<footer class="ft"><div class="w"><div class="fg"><div><img class="lgf" src="logo-full.png" width="900" height="600" alt="RevRoom.Studio, ডিজাইন, ড্রাফট, থ্রিডি" loading="lazy"><p>বাড়ির মালিক, আর্কিটেক্ট ও বিল্ডারদের জন্য বাড়ির নকশা, ইন্টেরিয়র ডিজাইন, 3D ভিজ্যুয়ালাইজেশন এবং CAD ড্রাফটিং পরিষেবা। বাড়ির মালিকদের জন্য প্রতিটি পরিষেবার মূল্য, কাজের বিবরণ ও সরবরাহযোগ্য ফাইল আগে থেকেই উল্লেখ করা আছে।</p></div><div><h2>পরিষেবা</h2><ul><li><a href="pricing-bn.html#house">বাড়ির নকশা</a></li><li><a href="pricing-bn.html#interiors">ইন্টেরিয়র ডিজাইন</a></li><li><a href="pricing-bn.html#viz">3D ভিজ্যুয়ালাইজেশন</a></li><li><a href="pricing-pro-bn.html">পেশাজীবীদের জন্য পরিষেবা</a></li><li><a href="guide-bn.html">ই-বুক</a></li></ul></div><div><h2>যোগাযোগ</h2><ul><li><a href="quote-bn.html">মূল্য জানতে চান</a></li><li><a href="https://wa.me/918293011614?text=Hi%20RevRoom.Studio%2C%20I%27d%20like%20a%20quote%20for%20my%20project." target="_blank" rel="noopener">WhatsApp-এ যোগাযোগ করুন</a></li><li><a href="mailto:revroom.studio@gmail.com">ইমেল করুন</a></li><li><a href="https://www.instagram.com/revroom.studio/" target="_blank" rel="noopener">Instagram</a></li></ul></div><div><h2>নীতিমালা</h2><ul><li><a href="terms-bn.html">শর্তাবলি</a></li><li><a href="privacy-bn.html">গোপনীয়তা নীতি</a></li><li><a href="refunds-bn.html">রিফান্ড পলিসি</a></li></ul></div></div><div class="fb"><span>&copy; 2026 RevRoom.Studio</span><span>revroom.studio@gmail.com</span></div></div></footer>
+<script></script>
+<script>(function(){var e=document.querySelectorAll('.rv');if(!('IntersectionObserver' in window)){e.forEach(function(x){x.classList.add('in')});return}var o=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){x.target.classList.add('in');o.unobserve(x.target)}})},{rootMargin:'0px 0px -6% 0px'});e.forEach(function(x){o.observe(x)})})();</script>
+</body>
+</html>

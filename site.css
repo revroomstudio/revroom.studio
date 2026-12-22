@@ -1,0 +1,80 @@
+@font-face{font-family:Archivo;src:url(archivo-ext.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%;font-display:swap;unicode-range:U+0100-02FF,U+1E00-1EFF,U+20A0-20AB,U+20AD-20CF}
+@font-face{font-family:Archivo;src:url(archivo.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122}
+@font-face{font-family:'Playfair Display';src:url(playfair-ext.woff2) format('woff2');font-weight:400 700;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+20AD-20C4,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Playfair Display';src:url(playfair.woff2) format('woff2');font-weight:400 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:Kalam;src:url(kalam.woff2) format('woff2');font-display:swap}
+/* RevRoom.Studio shared styles: deep green brand ground, warm ivory, a touch of gold */
+:root{color-scheme:light;
+--green:#0E2A1F;--green2:#17392B;--green3:#22493A;--gold:#D4A017;--gold-lt:#E8C25A;--gold-dk:#7A5A08;
+--ivory:#F6F3EC;--stone:#E8E3D8;--paper:#fff;--white:#fff;--tint:#F6F3EC;
+--ink:#0E2A1F;--muted:#55645C;--line:#DDD6C8;--hair:#E9E4D9;
+--on:#B9C8BF;--muted-on-dark:#B9C8BF;--rule-dk:#ffffff1f;--orange:#F26529;--err:#B3261E;
+--serif:'Archivo','Helvetica Neue',Arial,sans-serif;--sans:'Archivo','Helvetica Neue',Arial,sans-serif;--display:'Playfair Display',Georgia,'Times New Roman',serif;
+--ease:cubic-bezier(.2,.7,.2,1)}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{font:400 1.0625rem/1.65 var(--sans);color:var(--ink);background:#fff;overflow-x:clip;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+img,svg{max-width:100%;display:block}img{height:auto}
+a{color:inherit;text-underline-offset:4px;text-decoration-thickness:1px}
+::selection{background:var(--gold);color:var(--green)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.w{max-width:1240px;margin:0 auto;padding-inline:clamp(20px,5vw,56px)}
+h1,h2,h3{font-family:var(--sans);text-wrap:balance}
+/* small tracked label, echoes the logo's DESIGN | DRAFT | VISUALIZE line */
+.eb-l{display:flex;align-items:center;gap:14px;font-size:.72rem;font-weight:600;letter-spacing:.24em;text-transform:uppercase;color:var(--gold-dk);margin-bottom:22px}
+.eb-l::before{content:"";width:28px;height:1px;background:currentColor;flex:none}
+.dk .eb-l,.eb-l.on-dk{color:var(--gold)}
+.top h1,.big h1{font-weight:300;font-size:clamp(2.4rem,6vw,4.6rem);line-height:1.02;letter-spacing:-.035em}
+.band h2{font-weight:350;font-size:clamp(1.9rem,4vw,3rem);line-height:1.08;letter-spacing:-.028em;max-width:20em}
+.band h3{font-weight:600;font-size:1.2rem;line-height:1.25}
+.band{padding-block:clamp(72px,10vw,140px)}
+.lead{max-width:36em;margin-top:18px;color:var(--muted);font-size:1.125rem}
+.dk{background:var(--green);color:#fff}.dk .lead{color:var(--on)}
+/* buttons */
+.bt,.b1{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 28px;background:var(--green);color:#fff;font:500 1rem/1 var(--sans);letter-spacing:.01em;text-decoration:none;border:1px solid var(--green);border-radius:999px;transition:background .25s var(--ease),color .25s var(--ease),border-color .25s var(--ease),transform .25s var(--ease)}
+.bt:hover,.b1:hover{background:var(--green3);border-color:var(--green3)}
+.bt.gd,.b1.gd{background:var(--gold);border-color:var(--gold);color:var(--green)}.bt.gd:hover,.b1.gd:hover{background:var(--gold-lt);border-color:var(--gold-lt)}
+.bt.ln,.b1.ln{background:transparent;color:inherit;border-color:currentColor}.bt.ln:hover,.b1.ln:hover{background:#ffffff14}
+.t1{display:inline-flex;align-items:center;gap:10px;min-height:52px;font-weight:500;text-decoration:none;border-bottom:0}
+.t1::after{content:"\2192";transition:transform .25s var(--ease)}.t1:hover::after{transform:translateX(4px)}
+.t1:hover{text-decoration:underline}
+.rw,.acts{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:32px;align-items:center}
+/* header: the white RevRoom.Studio logo on deep green */
+.hd{background:var(--green);color:#fff;position:sticky;top:0;z-index:30;border-bottom:1px solid var(--rule-dk)}
+.hd .w{display:flex;align-items:center;gap:32px;min-height:76px}
+.hd .lg{display:block;flex:none;padding:8px 0}.hd .lg img{width:clamp(150px,15vw,184px)}
+.hd nav{margin-left:auto;display:flex;gap:34px}
+.hd nav a{text-decoration:none;color:var(--on);padding:12px 0;font-size:.95rem;letter-spacing:.01em;position:relative;transition:color .2s}
+.hd nav a::after{content:"";position:absolute;left:0;right:0;bottom:6px;height:1px;background:var(--gold);transform:scaleX(0);transform-origin:left;transition:transform .3s var(--ease)}
+.hd nav a:hover,.hd nav a[aria-current]{color:#fff}.hd nav a:hover::after,.hd nav a[aria-current]::after{transform:scaleX(1)}
+.hd .hq{min-height:44px;padding:0 22px;font-size:.92rem}
+.hd details{display:none;margin-left:auto}
+.hd summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;padding:0 4px;font-weight:500;font-size:.95rem;letter-spacing:.04em}
+.hd summary::-webkit-details-marker{display:none}
+.hd summary i{display:block;position:relative;width:22px;height:10px}summary i::before,summary i::after{content:"";position:absolute;left:0;right:0;height:1.5px;background:currentColor;transition:transform .3s var(--ease),top .3s var(--ease)}summary i::before{top:0}summary i::after{top:8.5px}
+.hd details[open] summary i::before{top:4.25px;transform:rotate(45deg)}[open] summary i::after{top:4.25px;transform:rotate(-45deg)}
+.hd details div{position:absolute;left:0;right:0;top:100%;background:var(--green);padding:6px clamp(20px,5vw,56px) 28px;border-top:1px solid var(--rule-dk);box-shadow:0 30px 40px -20px #0009}
+.hd details div a{display:block;padding:16px 0;text-decoration:none;border-bottom:1px solid var(--rule-dk);font-size:1.2rem;font-weight:350;letter-spacing:-.01em}
+.hd details div a.bt{margin-top:22px;border-bottom:0;font-size:1rem;display:flex;width:100%}
+@media(max-width:900px){.hd nav,.hd .w>.hq{display:none}.hd details{display:block}.hd .w{min-height:68px}}
+/* footer: the full RevRoom.Studio lockup on green */
+.ft{background:var(--green);color:var(--on);padding:clamp(64px,8vw,104px) 0 32px;font-size:.95rem}
+.ft .fg{display:grid;grid-template-columns:minmax(0,5fr) repeat(3,minmax(0,2fr));gap:40px clamp(24px,4vw,64px)}
+.ft .lgf{width:200px;margin-bottom:22px}
+.ft p,.ft .fg p{max-width:24em;color:var(--on)}
+.ft h2,.ft .fg h2{font-family:var(--sans);font-size:.7rem;font-weight:600;letter-spacing:.24em;line-height:1.4;text-transform:uppercase;color:var(--gold);margin-bottom:16px}
+.ft ul{list-style:none}.ft li a{display:inline-block;padding:6px 0;text-decoration:none;color:var(--on);transition:color .2s}.ft li a:hover{color:#fff}
+.ft .fb{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 24px;margin-top:clamp(48px,6vw,80px);padding-top:24px;border-top:1px solid var(--rule-dk);font-size:.85rem;color:#8FA398}
+@media(max-width:860px){.ft .fg{grid-template-columns:repeat(2,minmax(0,1fr))}.ft .fg>div:first-child{grid-column:1/-1}}
+@media(max-width:420px){.ft .fg{grid-template-columns:minmax(0,1fr)}}
+/* gentle reveal on scroll (only when the script has run) */
+.js .rv{opacity:0;transform:translateY(22px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+.js .rv.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}.js .rv{opacity:1;transform:none}}
+.pr b,.ls b{flex:none}
+
+@media(max-width:520px){.eb-l{letter-spacing:.18em;font-size:.68rem}.he .eb-l.on-dk{letter-spacing:.12em;font-size:.64rem}}
+@font-face{font-family:'Hind Siliguri';font-weight:500;font-display:swap;src:url(hind-500.woff2) format('woff2');unicode-range:U+0980-09FE}
+.hd .lng{flex:none;display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid rgba(255,255,255,.35);border-radius:999px;color:#fff;text-decoration:none;font:500 .9rem/1 'Archivo','Hind Siliguri',system-ui,sans-serif;letter-spacing:.02em;transition:border-color .2s,background .2s}
+.hd .lng:hover{border-color:var(--gold);background:rgba(255,255,255,.06)}
+@media(max-width:900px){.hd .lng{margin-left:auto;min-height:38px;padding:0 12px}.hd details{margin-left:0}.hd .w{gap:16px}}
