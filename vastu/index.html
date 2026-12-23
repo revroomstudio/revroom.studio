@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Smart Vastu Compass</title>
+<meta name="claude:search" content="A field survey app for architects: a live 32-division Vastu compass, GPS site position with true north correction, a site camera, a 45-Devata Mandala laid over a floor plan, project records and a printable report. Deep green and gold with an ivory compass dial.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f2e24">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="robots" content="noindex">
+<style>
+@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Playfair;src:url(playfair.woff2) format("woff2");font-weight:400 900;font-display:swap}
+:root{color-scheme:dark;--bg:#0f2e24;--deep:#0a221a;--lift:#17402f;--line:#2f5a47;--gold:#d3ac58;--ivory:#f6efdc;--dim:#b4c6ba;--ink:#14291f;--red:#c8432b;--ok:#8fd19e;--bad:#ff9c86}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ivory);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3{font-family:Playfair,Georgia,serif;font-weight:400;line-height:1.15;margin:0}
+h2{font-size:26px}h3{font-size:19px;color:var(--gold)}p{margin:0}
+button,.btn{font:500 16px/1.2 Archivo,system-ui,sans-serif;min-height:46px;padding:10px 16px;border-radius:8px;border:1px solid var(--line);background:var(--lift);color:var(--ivory);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
+button.main{background:var(--gold);color:#1c1705;border-color:var(--gold);font-weight:600}
+button:disabled{opacity:.45}button[aria-pressed=true]{background:var(--ivory);color:var(--ink)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input,select,textarea{width:100%;font:16px Archivo,system-ui,sans-serif;min-height:46px;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--deep);color:var(--ivory)}
+label{display:block;font-size:14px;color:var(--dim)}label input,label select,label textarea{margin-top:3px}
+main{max-width:760px;margin:auto;padding:14px 16px}
+[hidden]{display:none!important}section{display:grid;gap:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 130px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.note{font-size:14.5px;color:var(--dim)}.warn{color:var(--bad)}.good{color:var(--ok)}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--line)}
+.facts div{padding:9px 0;border-bottom:1px solid var(--line)}.facts small{display:block;color:var(--dim);font-size:13.5px}.facts b{font-weight:500;font-size:18px;overflow-wrap:anywhere}
+.item{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.item>:first-child{flex:1}.item button{flex:none;padding:8px 12px;min-height:44px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--deep);border-bottom:1px solid var(--line)}
+header>div{max-width:760px;margin:auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
+header h1{font-size:20px;flex:1}#pick{flex:0 1 auto;max-width:56%;min-height:44px;padding:6px 14px;font-size:15px}#pick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dialbox{position:relative;width:min(100%,60vh,540px);min-width:min(100%,300px);margin:6px auto 0;aspect-ratio:1;touch-action:none}
+#dial{width:100%;height:100%;display:block;will-change:transform}#lub{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
+.read{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;align-items:center}
+#deg{font:500 60px/1 Archivo,sans-serif;font-variant-numeric:tabular-nums}
+#zone{font:400 24px/1.15 Playfair,serif;color:var(--gold)}
+</style>
+<header><div><h1>Smart Vastu Compass</h1><button id="pick" aria-label="Choose project"><span></span></button></div></header>
+<main>
+<section id="compass">
+  <div id="dialbox"><svg id="dial" viewBox="-200 -200 400 400" role="img" aria-label="Vastu compass dial"></svg>
+  <svg id="lub" viewBox="-200 -200 400 400"><path d="M0-199l9 20h-18z" fill="#c8432b"/><path d="M0-178V-62" stroke="#c8432b" stroke-width="1.6"/></svg></div>
+  <div class="read"><div id="deg">0°</div><div><div id="zone"></div><div id="pada" class="note"></div></div></div>
+  <label>Find on the compass<select id="find"></select></label>
+  <p id="found" role="status" hidden></p>
+  <button id="froom" hidden>Save this room at this bearing</button>
+  <p id="state" class="note" role="status"></p>
+  <button class="main" id="start">Start compass</button>
+  <div class="facts" id="cf"></div>
+  <h3>Record the building's facing</h3>
+  <p class="note">Stand facing the same way as the front of the building, hold the phone flat, and take a reading. Repeat at three or more spots along the front, with any magnetic phone cover removed, at least 3 m from vehicles, steel and power lines. Steel in the slab or columns bends a compass, and it shows up here as readings that disagree.</p>
+  <div class="row"><button class="main" id="take">Take reading</button><button id="typed">Type a bearing</button></div>
+  <div id="readings"></div>
+  <button id="saveb" disabled>Save facing to project</button>
+</section>
+
+<section id="site" hidden>
+  <h2>Site position</h2>
+  <div class="facts" id="gf"></div>
+  <p id="gs" class="note" role="status">Stand near the middle of the plot, under open sky.</p>
+  <div class="row"><button class="main" id="gps">Get GPS position</button><button id="savep" disabled>Save position</button></div>
+  <div class="row"><a class="btn" id="maps" target="_blank" rel="noopener" hidden>Open in Google Maps</a><button id="addrb" hidden>Find address</button></div>
+  <h3>Plot size, by tape</h3>
+  <div class="two"><label>Front width<input id="pw" placeholder="30' 6&quot;"></label><label>Depth<input id="pd" placeholder="45'"></label></div>
+  <p id="area" class="note"></p>
+  <h3>Plot corners, by GPS</h3>
+  <p class="note">A phone fix is usually good to about 3 to 5 m. Use corners to show the shape and location of a large plot, never to set out or to work out area for a small one.</p>
+  <div id="corners"></div>
+  <div class="row"><button id="addc">Add corner here</button><button id="undoc">Remove last</button></div>
+  <h3>Site notes</h3>
+  <label>Address<textarea id="address" rows="2"></textarea></label>
+  <label>Observations<textarea id="notes" rows="4" placeholder="Road, levels, drains, trees, neighbouring buildings"></textarea></label>
+</section>
+
+<style>
+#view{position:relative;background:#000;aspect-ratio:3/4;max-height:58vh;overflow:hidden;margin:-14px -16px 0;width:calc(100% + 32px)}
+#view video{width:100%;height:100%;object-fit:cover;display:block}#view svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#hud{position:absolute;left:0;right:0;bottom:0;padding:8px 16px;background:#0009;font-size:15px}
+#rec{position:absolute;top:12px;left:16px;background:var(--red);padding:2px 10px;border-radius:4px}
+#vmsg{position:absolute;inset:0;display:grid;place-content:center;padding:28px;text-align:center}
+#zooms{display:flex;gap:10px;justify-content:center}#zooms:empty{display:none}#zooms button{border-radius:24px;min-width:52px;padding:8px}#zooms [aria-pressed=true]{background:var(--gold);border-color:var(--gold)}
+.modes{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:26px;overflow:hidden}.modes button{border:0;border-radius:0;background:none}.modes [aria-pressed=true]{background:var(--lift);color:var(--gold)}
+.deck{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}.deck>div{display:flex;gap:8px;justify-content:space-evenly;flex-wrap:wrap}
+.ic{flex-direction:column;gap:2px;padding:6px 4px;min-width:58px;font-size:13.5px;background:none;border:0;color:var(--ivory)!important}.ic svg{width:25px;height:25px;fill:none;stroke:var(--gold);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.ic[aria-pressed=true]{background:var(--lift);color:var(--ivory)}
+#shoot{width:84px;height:84px;border-radius:50%;background:var(--gold);border:5px solid var(--bg);box-shadow:0 0 0 4px var(--gold);padding:0;color:#1c1705;font-size:14px;font-weight:600}#shoot.on{background:var(--red);box-shadow:0 0 0 4px var(--red);color:#fff}
+#shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}#shots button{padding:0;aspect-ratio:1;overflow:hidden;border-radius:4px;display:block;position:relative}
+#shots img{width:100%;height:100%;object-fit:cover;display:block}#shots span{position:absolute;left:0;right:0;bottom:0;background:#000a;font-size:13px;padding:3px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+<section id="camera" hidden>
+  <div id="view"><video id="vid" playsinline muted autoplay></video>
+    <svg id="grid" viewBox="0 0 300 400" preserveAspectRatio="none"><path d="M100 0V400M200 0V400M0 133H300M0 267H300" stroke="#fff8" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>
+    <svg viewBox="-100 -100 200 200"><path id="lev" d="M-34 0H-8M8 0H34" stroke="#d3ac58" stroke-width="2"/></svg>
+    <div id="vmsg">Camera is off</div><div id="rec" hidden></div><div id="hud"></div></div>
+  <div id="zooms"></div>
+  <div class="modes"><button id="mp" aria-pressed="true">Photo</button><button id="mv" aria-pressed="false">Video</button></div>
+  <div class="deck">
+    <div><button class="ic" id="gridb" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM9.300 4v16M14.700 4v16M4 9.300h16M4 14.700h16"/></svg>Grid</button>
+      <button class="ic" id="torch" hidden aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M13 3L5 13.500h6L10 21l8-10.500h-6z"/></svg>Torch</button></div>
+    <button id="shoot">Open</button>
+    <div><label class="ic" for="gal" style="display:flex;align-items:center;cursor:pointer"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 16l5-5 4 4 2.500-2.500L20 17"/><circle cx="15" cy="9" r="1.300"/></svg>Gallery<input id="gal" type="file" accept="image/*" multiple hidden></label>
+      <button class="ic" id="camon" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>Close</button></div>
+  </div>
+  <label id="exl" hidden>Exposure<input id="ex" type="range" style="padding:0"></label>
+  <select id="lens" hidden aria-label="Lens"></select>
+  <label class="btn" for="native" style="color:var(--ivory);font-size:16px">Use phone's own camera<input id="native" type="file" accept="image/*" capture="environment" hidden></label>
+  <p class="note">The phone's own camera gives full HDR, 0.5×, telephoto and panorama. The site camera here stamps the exact bearing it is looking along.</p>
+  <label>Save to project<select id="cproj"></select></label>
+  <div class="two"><label>File under<select id="cat"><option>Site</option><option>Direction</option><option>Boundary</option><option>Entrance</option><option>Room</option><option>Defect</option><option>Before</option><option>After</option><option>Reference</option></select></label>
+  <label>Shows<select id="tag"></select></label></div>
+  <label>Stamp details on photo<select id="stamp"><option value="1">Yes</option><option value="">No</option></select></label>
+  <h3 id="pch">Project photos</h3>
+  <div id="shots"></div>
+</section>
+
+<style>
+#stage{width:100%;max-height:72vh;display:block;background:var(--ivory);border-radius:4px;touch-action:manipulation}
+#roomlist b{font-weight:500}#info{background:var(--lift);border-radius:8px;padding:14px;display:grid;gap:8px}
+#bars div{display:grid;grid-template-columns:48px 1fr 56px;gap:8px;align-items:center;font-size:15px;padding:2px 0}#bars i{height:14px;background:var(--gold);display:block}#bars b{font-weight:400;text-align:right}
+</style>
+<section id="plan" hidden>
+  <h2>Plan and Mandala</h2>
+  <svg id="stage" role="img" aria-label="Floor plan with Vastu overlay"></svg>
+  <p id="hint" class="note" role="status"></p>
+  <div id="info" hidden></div>
+  <label>Show on plan<select id="layers"><option value="zones">16 zones</option><option value="s32">32 divisions</option><option value="mandala">45 Devata Mandala</option><option value="">Plan only</option></select></label>
+  <h3>Look up</h3>
+  <div class="two"><label>Entrance<select id="fent"></select></label><label>Room<select id="frm"></select></label>
+  <label>Direction<select id="fdir"></select></label><label>Devata<select id="fdev"></select></label></div>
+  <h3>Set up the plan</h3>
+  <div class="two"><label>Top of the plan points to (° true)<input id="up" inputmode="decimal" placeholder="0 = north"></label>
+  <label>Building front is at plan's<select id="fs"><option value="180">Bottom</option><option value="0">Top</option><option value="270">Left</option><option value="90">Right</option></select></label></div>
+  <button id="useb">Set from saved facing</button>
+  <div class="row"><label class="btn" for="pimg" style="color:var(--ivory);font-size:16px">Upload plan image<input id="pimg" type="file" accept="image/*" hidden></label><button id="setr">Mark outer walls</button><button id="setp">Mark irregular outline</button></div>
+  <button id="pdone" class="main" hidden>Finish outline</button>
+  <div class="two"><label>Judge entrance by<select id="dm"><option value="wall">Ninths of the wall (house)</option><option value="angle">Angle from centre (flat)</option></select></label><label>Length of entrance wall<input id="wl" placeholder="30' 0&quot;"></label></div>
+  <h3>Place rooms</h3>
+  <div class="two"><label>Room<select id="room"></select></label><div style="align-self:end"><button id="place" class="main" style="width:100%">Tap on plan to place</button></div></div>
+  <div id="roomlist"></div>
+  <h3>Area in each zone</h3>
+  <div id="bars"></div>
+  <p class="note">The Mandala is the 81-square Paramasayika of the Brihat Samhita: 9 squares to Brahma, 3 to each of the four inner lords, 2 to the middle five on each side. Some texts and present-day consultants divide the inner squares differently. Entrance effects are from chapter 53 of the same text. Room placement follows common practice, and schools disagree, so treat it as a guide. It is a traditional assessment, not an engineering or code check.</p>
+</section>
+
+<section id="projects" hidden>
+  <h2>Projects</h2>
+  <div class="row"><input id="q" type="search" placeholder="Search projects" aria-label="Search projects" style="flex:2 1 180px"><button class="main" id="newp">New project</button></div>
+  <div id="plist"></div>
+  <h3>This project</h3>
+  <div class="two"><label>Project name<input id="name"></label><label>Client<input id="client"></label></div>
+  <div class="row"><button class="main" id="rep">Open report</button><button id="delp">Delete project</button></div>
+  <h3>Survey history</h3><div id="hist"></div>
+  <h3>Backup</h3>
+  <p class="note">Records and photos are stored only on this phone. Clearing browser data or changing phones loses them, so save a backup after each site visit. Videos are not included in the backup: share those from the photo gallery.</p>
+  <div class="row"><button id="bak">Save backup</button><label class="btn" for="res" style="color:var(--ivory);font-size:16px">Restore backup<input id="res" type="file" accept=".json,application/json" hidden></label></div>
+  <details><summary style="padding:10px 0;cursor:pointer">Version 1.1.0, update log</summary><p class="note"><b>1.1.0</b>, 24 Dec 2026. Dropdowns for entrances, rooms, directions and Devatas. All 32 entrances with their effects; W5 Varuna added, S3 and W3 now marked as current practice only. Room check on the live compass. Irregular outlines and zone areas. New camera layout and video. Project cards.</p><p class="note"><b>1.0.0</b>, 24 Dec 2026. First version.</p></details>
+  <p class="note">By <a href="https://revroomstudio.online/" style="color:var(--gold)">RevRoom.Studio</a></p>
+</section>
+</main>
+<style>.pc{display:grid;grid-template-columns:64px 1fr;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}.pc .th{width:64px;height:64px;border-radius:6px;background:var(--lift);object-fit:cover;display:grid;place-content:center;color:var(--gold)}.pc .th svg{width:30px;fill:none;stroke:currentColor;stroke-width:1.6}.pc b{font-weight:500;font-size:18px}.pc .row{grid-column:1/-1;margin-top:6px}</style>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--deep);border-top:1px solid var(--line);display:flex;justify-content:center;z-index:5;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;max-width:150px;background:none;border:0;border-radius:0;flex-direction:column;gap:3px;font-size:13.5px;padding:8px 2px;min-height:62px;color:var(--dim)}
+nav button[aria-current=page]{color:var(--gold)}nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ivory);width:min(94vw,560px);max-height:92vh;padding:18px}dialog::backdrop{background:#000a}
+dialog form,dialog>div{display:grid;gap:14px}#pv{width:100%;max-height:58vh;object-fit:contain;touch-action:none;background:#000}
+#toast{position:fixed;left:16px;right:16px;bottom:92px;margin:auto;max-width:480px;background:var(--ivory);color:var(--ink);padding:12px 16px;border-radius:8px;z-index:20;transition:opacity .2s;opacity:0;pointer-events:none}
+#report{position:fixed;inset:0;overflow:auto;background:#fff;color:#1b241f;z-index:10;color-scheme:light}
+#report[hidden]{display:none}#report article{max-width:800px;margin:auto;padding:20px 18px 60px;display:grid;gap:18px}
+#report h2{font-size:30px}#report h3{color:#7b5a12;border-bottom:1px solid #cdbb8c;padding-bottom:4px}#report table{width:100%;border-collapse:collapse;font-size:15px}#report td,#report th{text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid #ddd;vertical-align:top;font-weight:400}#report th{color:#56635b;width:36%}#report thead th{width:auto}
+#report svg{width:100%;max-height:640px}.lh{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:3px solid #0f2e24;padding-bottom:10px;font-size:14px}.lh b{font:400 21px Playfair,serif}
+.ph{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;font-size:14px}.ph img{width:100%;display:block}
+.bar{position:sticky;top:0;background:#0f2e24;padding:10px 16px;display:flex;gap:10px;z-index:2}
+@media print{@page{size:A4;margin:14mm}body{background:#fff;padding:0}header,main,nav,.bar,#toast{display:none!important}#report{position:static;overflow:visible}#report article{padding:0;max-width:none;display:block}#report article>*{margin-bottom:14px}#report svg{max-height:440px}figure,svg,tr{break-inside:avoid}h3{break-after:avoid}}
+</style>
+<nav></nav>
+<div id="toast" role="status"></div>
+<div id="report" hidden></div>
+<dialog id="dlg"></dialog>
+<script src="wmm.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
