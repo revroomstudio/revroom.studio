@@ -113,16 +113,28 @@ async function startSensor(){
   addEventListener('ondeviceorientationabsolute' in window?'deviceorientationabsolute':'deviceorientation',onOri);
   navigator.wakeLock?.request('screen').catch(()=>{});
   $('start').textContent='Starting…';
-  setTimeout(()=>{if(S.src==='live'){$('start').hidden=true;draw()}else{S.src='manual';$('start').textContent='Try the sensor again';msg('No compass sensor is reaching this page. Drag the dial, or type a bearing, to work by hand.');draw()}},1800);
+  setTimeout(()=>{if(S.src==='live'){$('start').hidden=true;draw()}else{S.src='manual';$('start').textContent='Try the sensor again';msg('No compass sensor is reaching this page. Turn the dial with your finger instead.');draw()}},1800);
 }
 const msg=m=>$('state').textContent=m;
+const SHORT={'Pooja room':'Pooja','Master bedroom':'Master bed','Children\'s bedroom':'Kids bed','Guest bedroom':'Guest bed','Living room':'Living','Staircase':'Stairs','Locker or cash':'Locker','Inverter or meter':'Inverter','Borewell or sump':'Borewell','Overhead tank':'Water tank'};
+let ring='rooms';try{ring=localStorage.vastuRing||ring}catch{}
+function drawRing(){
+  const p=(r,d)=>`${(r*Math.sin(d*R)).toFixed(2)} ${(-r*Math.cos(d*R)).toFixed(2)}`,rooms=ring==='rooms',n=rooms?16:32,w=360/n,o=rooms?-w/2:45;let h='';
+  for(let i=0;i<n;i++){const s=o+i*w,m=s+w/2,fl=norm(m)>180;let fill=i%2?'#efe3c2':'#f6efdc',ls;
+    if(rooms){const g=rel(Z16[i]),b=g.best.length?g.best:g.ok;ls=b.slice(0,3).map(x=>[SHORT[x]||x,g.best.length?'#14291f':'#7c6a3c'])}
+    else if(ring==='ent'){fill={best:'#9fd0ae',ok:'#ecca7c',avoid:'#f0b3a5',none:'#d5d6cc'}[entV(i)];ls=[[code(i),'#14291f']]}
+    else ls=[[D32[i],'#14291f']];
+    h+=`<path d="M${p(146,s)}A146 146 0 0 1 ${p(146,s+w)}L${p(88,s+w)}A88 88 0 0 0 ${p(88,s)}Z" fill="${fill}" stroke="#b9974a" stroke-width=".6"/>`;
+    const ent=ring==='ent';ls.forEach((l,k)=>{const y=(k-(ls.length-1)/2)*11.5;h+=ent?`<text transform="rotate(${m}) translate(0,-117)" text-anchor="middle" dy="4" font-size="13" font-weight="600" fill="${l[1]}">${l[0]}</text>`:`<text transform="rotate(${m}) translate(0,-117) rotate(${fl?90:-90})" text-anchor="middle" y="${y}" dy="3.4" font-size="10" fill="${l[1]}" font-weight="500">${l[0]}</text>`})}
+  $('rg').innerHTML=h;$('ring').value=ring;
+}
+const setRing=v=>{ring=v;try{localStorage.vastuRing=v}catch{}drawRing();if($('find').value)$('find').onchange();draw()};
+$('ring').onchange=e=>setRing(e.target.value);
 function buildDial(){
   const p=(r,d)=>[(r*Math.sin(d*R)).toFixed(2),(-r*Math.cos(d*R)).toFixed(2)];let h='<circle r="177" fill="#f6efdc" stroke="#d3ac58" stroke-width="5"/>';
   for(let d=0;d<360;d+=2){const L=d%30===0?11:d%10===0?8:4;h+=`<path d="M${p(173,d)}L${p(173-L,d)}" stroke="#14291f" stroke-width="${d%10?0.6:1.3}"/>`}
   for(let d=0;d<360;d+=30)h+=`<text transform="rotate(${d}) translate(0,-151)" text-anchor="middle" font-size="11" fill="#14291f">${d}</text>`;
-  for(let i=0;i<32;i++){const s=45+i*11.25,m=s+5.625,[a,b]=[p(146,s),p(146,s+11.25)],[c,d]=[p(88,s+11.25),p(88,s)];
-    h+=`<path d="M${a}A146 146 0 0 1 ${b}L${c}A88 88 0 0 0 ${d}Z" fill="${i%2?'#efe3c2':'#f6efdc'}" stroke="#b9974a" stroke-width=".6"/>`;
-    const fl=norm(m)>180;h+=`<text transform="rotate(${m}) translate(0,-117) rotate(${fl?90:-90})" text-anchor="middle" dy="3.4" font-size="10" fill="#14291f" font-weight="500">${D32[i]}</text>`}
+  h+='<g id="rg"></g>';
   Z16.forEach((z,i)=>{const d=i*22.5,main=z.length<3;h+=`<path d="M${p(88,d+11.25)}L${p(60,d+11.25)}" stroke="#b9974a" stroke-width=".7"/><text transform="rotate(${d}) translate(0,-69)" text-anchor="middle" font-size="${main?16:9.5}" font-family="Playfair,serif" fill="${z==='N'?'#c8432b':'#14291f'}">${z}</text>`});
   h+='<g id="mark"></g><circle r="60" fill="#0f2e24"/>';
   for(let i=0;i<8;i++){const d=i*45,L=i%2?34:54;h+=`<path d="M0 0L${p(9,d+45)}L${p(L,d)}Z" fill="${i?'#d3ac58':'#c8432b'}"/><path d="M0 0L${p(9,d-45)}L${p(L,d)}Z" fill="${i?'#8a6a24':'#8f2c1b'}"/>`}
@@ -131,21 +143,21 @@ function buildDial(){
 function draw(){
   if(!P)return;const t=trueH(S.mag),i=pada(t),dc=decl(),j=jitter();
   $('dial').style.transform=`rotate(${-t}deg)`;$('deg').textContent=(Math.round(t)%360)+'°';
-  $('zone').textContent=ZN[zone(t)];$('pada').textContent=`${lord(t)} · ${code(i)} ${D32[i]}`;
+  $('zone').textContent=ZN[zone(t)];{const g=rel(zone(t));$('pada').textContent=ring==='rooms'?(g.best.length?'Best for: '+g.best.join(', ').toLowerCase():'Suitable for: '+g.ok.join(', ').toLowerCase()):ring==='ent'?`Entrance ${code(i)} ${D32[i]}. ${ENTT[entV(i)]}.`:`${lord(t)} · ${code(i)} ${D32[i]}`}
   if(S.src==='live'){const flat=S.tilt<35;msg(!flat?'Hold the phone flat for an accurate reading.':S.acc>15||j>6?'Unsteady. Move the phone in a figure of eight, and step away from metal.':'Live. Rotate until the red line points where you want to measure.')}
-  $('cf').innerHTML=[['Magnetic heading',S.mag.toFixed(1)+'°'],['Correction to true north',dc==null?'Needs GPS position':(dc>=0?'+':'−')+Math.abs(dc).toFixed(2)+'°'],['Sensor',S.src==='live'?'Live':S.src==='manual'?'By hand':'Not started'],['Steadiness',S.src==='live'?(S.acc>0?'± '+Math.round(S.acc)+'° (phone)':j==null?'Reading':'± '+j.toFixed(1)+'° over 2 s'):'—']].map(x=>`<div><small>${x[0]}</small><b>${x[1]}</b></div>`).join('');
+  $('cf').innerHTML=[['Compass reading',S.mag.toFixed(1)+'°'],['True north correction',dc==null?'Needs GPS position':(dc>=0?'+':'−')+Math.abs(dc).toFixed(2)+'°'],['Sensor',S.src==='live'?'Live':S.src==='manual'?'By hand':'Not started'],['Steadiness',S.src==='live'?(S.acc>0?'± '+Math.round(S.acc)+'° (phone)':j==null?'Reading':'± '+j.toFixed(1)+'° over 2 s'):'—']].map(x=>`<div><small>${x[0]}</small><b>${x[1]}</b></div>`).join('');
   if(tab==='camera')hud();showFind(t);
 }
 const FC={best:'#2e9a5b',ok:'#d3a02c',avoid:'#d1452f',none:'#8a968f'};
 function showFind(t){const v=$('find').value;$('found').hidden=!v;const k=v[0],x=v.slice(2);$('froom').hidden=k!=='r';if(!v)return;
   if(k==='r'){const g=ROOMS[x],z=zone(t),r=x==='Main entrance'?entV(pada(t)):g?.best.includes(z)?'best':g?.ok.includes(z)?'ok':g?.avoid.includes(z)?'avoid':'none';
-    $('found').innerHTML=`<b style="font-weight:600;color:${{best:'var(--ok)',avoid:'var(--bad)'}[r]||'var(--ivory)'}">${esc(x)} here: ${x==='Main entrance'?ENTT[r]:V[r][0]}.</b> <span class="note">Stand at the centre of the building and point at the room.</span>`;return}
+    $('found').innerHTML=`<b style="font-weight:600;color:${{best:'var(--ok)',avoid:'var(--bad)'}[r]||'var(--ivory)'}">${esc(x)} here: ${x==='Main entrance'?ENTT[r]:V[r][0]}.</b> <span class="note">Stand at the centre of the building and point the phone at it.</span>`;return}
   const to=k==='d'?Z16.indexOf(x)*22.5:45+x*11.25+5.625,half=k==='d'?11.25:5.625,d=diff(to,t);
   $('found').innerHTML=Math.abs(d)<=half?'<b class="good" style="font-weight:600">You are pointing at it.</b>':`Turn ${d>0?'right':'left'} <b>${Math.abs(d).toFixed(0)}°</b>`}
 $('find').innerHTML=opt('','Choose a room, direction or entrance')+grp('Rooms',RN.filter(r=>r!=='Other').map(r=>opt('r:'+r,r)).join(''))+grp('Directions',Z16.map(z=>opt('d:'+z,`${z}, ${ZN[z]}`)).join(''))+[0,1,2,3].map(w=>grp(`${WALL[w][0].toUpperCase()+WALL[w].slice(1)} entrances`,D32.slice(w*8,w*8+8).map((n,j)=>opt('e:'+(w*8+j),`${code(w*8+j)} ${n}`)).join(''))).join('');
-$('find').onchange=()=>{const v=$('find').value,k=v[0],x=v.slice(2),q=(r,d)=>`${(r*Math.sin(d*R)).toFixed(2)} ${(-r*Math.cos(d*R)).toFixed(2)}`,arc=(a,b,c,r0=60,r1=88,o=.55)=>`<path d="M${q(r1,a)}A${r1} ${r1} 0 0 1 ${q(r1,b)}L${q(r0,b)}A${r0} ${r0} 0 0 0 ${q(r0,a)}Z" fill="${c}" fill-opacity="${o}"/>`;let m='';
+$('find').onchange=()=>{const v=$('find').value,k=v[0],x=v.slice(2),q=(r,d)=>`${(r*Math.sin(d*R)).toFixed(2)} ${(-r*Math.cos(d*R)).toFixed(2)}`,arc=(a,b,c,r0=60,r1=88,o=.55)=>`<path d="M${q(r1,a)}A${r1} ${r1} 0 0 1 ${q(r1,b)}L${q(r0,b)}A${r0} ${r0} 0 0 0 ${q(r0,a)}Z" fill="${c}" fill-opacity="${o}"/>`;let m='';if(((k==='r'&&x==='Main entrance')||k==='e')&&ring==='rooms')return setRing('ent');if(k==='r'&&x!=='Main entrance'&&ring==='ent')return setRing('rooms');
   if(k==='r'&&x==='Main entrance')for(let i=0;i<32;i++)m+=arc(45+i*11.25,56.25+i*11.25,FC[entV(i)],88,146,.4);
-  else if(k==='r'){const g=ROOMS[x];Z16.forEach((z,i)=>{for(const c of['best','ok','avoid'])if(g[c].includes(z))m+=arc(i*22.5-11.25,i*22.5+11.25,FC[c])})}
+  else if(k==='r'){const g=ROOMS[x];Z16.forEach((z,i)=>{for(const c of['best','ok','avoid'])if(g[c].includes(z))m+=arc(i*22.5-11.25,i*22.5+11.25,FC[c],60,ring==='rooms'?146:88,.45)})}
   else if(k==='d'){const i=Z16.indexOf(x);m=arc(i*22.5-11.25,i*22.5+11.25,FC.best,60,146,.5)}else if(k==='e')m=arc(45+x*11.25,56.25+x*11.25,FC[entV(+x)],60,146,.5);
   $('mark').innerHTML=m;draw()};
 $('froom').onclick=()=>{if(S.src==='none')return toast('Start the compass first, or drag the dial.');const t=trueH(S.mag),x=$('find').value.slice(2),[W,H]=dims(),p=rayAt(t,x==='Main entrance'?1:.75);if(x==='Main entrance')P.rooms=P.rooms.filter(r=>r.t!==x);P.rooms.push({t:x,x:p[0]/W,y:p[1]/H,b:t});save();toast(`${x} saved at ${Math.round(t)}°. It is now on the Plan tab.`)};
@@ -156,14 +168,15 @@ $('dialbox').onpointerup=$('dialbox').onpointercancel=()=>drag=null;
 $('start').onclick=startSensor;
 let reads=[];
 function drawReads(){
-  const l=reads.map(r=>r.v);let h=reads.map((r,i)=>`<div class="item"><div>Reading ${i+1}: <b>${r.v.toFixed(1)}°</b> magnetic${r.src==='live'?'':', by hand'}</div><button data-x="${i}">Remove</button></div>`).join('');
-  if(l.length){const m=circ(l),s=spread(l),t=trueH(m);h+=`<p style="padding-top:12px">Average facing <b>${t.toFixed(1)}° ${decl()==null?'magnetic':'true'}</b>, ${ZN[zone(t)]}. `+(l.length<3?`<span class="note">Take ${3-l.length} more to check for interference.</span>`:s>3?`<span class="warn">Readings disagree by up to ${s.toFixed(1)}° from the average. Something nearby is magnetic: move and repeat.</span>`:`<span class="good">Readings agree within ${s.toFixed(1)}°.</span>`)+'</p>'}
+  const l=reads.map(r=>r.v);let h=reads.map((r,i)=>`<div class="item"><div>Reading ${i+1}: <b>${r.v.toFixed(1)}°</b> ${ZN[zone(r.v)]}${r.src==='live'?'':', by hand'}</div><button data-x="${i}">Remove</button></div>`).join('');
+  if(l.length){const m=circ(l),s=spread(l),t=trueH(m);h+=`<p style="padding-top:12px">The building faces <b>${ZN[zone(t)]}, ${t.toFixed(1)}°</b>. `+(l.length<3?`<span class="note">Take ${3-l.length} more to check for interference.</span>`:s>3?`<span class="warn">Readings disagree by up to ${s.toFixed(1)}° from the average. Something nearby is magnetic: move and repeat.</span>`:`<span class="good">Readings agree within ${s.toFixed(1)}°.</span>`)+'</p>'}
   $('readings').innerHTML=h;$('saveb').disabled=!l.length;
 }
 $('readings').onclick=e=>{const i=e.target.dataset.x;if(i!=null){reads.splice(i,1);drawReads()}};
 $('take').onclick=()=>{if(S.src==='none')return toast('Start the compass first, or drag the dial.');reads.push({v:S.src==='live'&&S.hist.length?circ(S.hist.map(h=>h[1])):S.mag,src:S.src});drawReads()};
-$('typed').onclick=async()=>{const v=await ask('Type a bearing','Magnetic bearing in degrees','','decimal');if(v==null)return;const n=parseFloat(v);if(!isFinite(n)||n<0||n>360)return toast('Enter a number from 0 to 360.');reads.push({v:norm(n),src:'manual'});drawReads()};
-$('saveb').onclick=()=>{const l=reads.map(r=>r.v),m=circ(l),d=decl();P.front={mag:m,decl:d,tru:norm(m+(d||0)),spread:spread(l),n:l.length,manual:reads.some(r=>r.src!=='live'),at:Date.now()};P.surveys.push({...P.front});reads=[];drawReads();save();fill();toast(d==null?'Facing saved as magnetic. Save a GPS position to correct it to true north.':'Facing saved to '+P.name)};
+const askDir=()=>new Promise(r=>{const d=$('dlg');d.innerHTML=`<form><h2>Which way does it face?</h2><label>Direction<select id="as">${opt('','Choose')+Z16.map((z,i)=>opt(i*22.5,`${ZN[z]}, ${i*22.5}°`)).join('')}</select></label><label>Or exact degrees, 0 to 360<input id="av" inputmode="decimal"></label><p class="note">0 is North, 90 East, 180 South, 270 West.</p><div class="row"><button type="button" id="no">Cancel</button><button class="main">Save</button></div></form>`;let v=null;$('as').onchange=e=>$('av').value=e.target.value;d.querySelector('form').onsubmit=e=>{e.preventDefault();v=$('av').value.trim();d.close()};$('no').onclick=()=>d.close();d.addEventListener('close',()=>r(v||null),{once:true});d.showModal();$('as').focus()});
+$('typed').onclick=async()=>{const v=await askDir();if(v==null)return;const n=parseFloat(v);if(!isFinite(n)||n<0||n>360)return toast('Enter a number from 0 to 360.');reads.push({v:norm(n),src:'manual'});drawReads()};
+$('saveb').onclick=()=>{const l=reads.map(r=>r.v),m=circ(l),d=decl();P.front={mag:m,decl:d,tru:norm(m+(d||0)),spread:spread(l),n:l.length,manual:reads.some(r=>r.src!=='live'),at:Date.now()};P.surveys.push({...P.front});reads=[];drawReads();save();fill();toast(d==null?'Direction saved. Get the GPS position on the Site tab to fine-tune it.':'Facing saved to '+P.name)};
 const reFront=()=>{if(P.front&&P.lat!=null){P.front.decl=declAt(P.lat,P.lon,P.alt);P.front.tru=norm(P.front.mag+P.front.decl)}};
 
 /* ---------- GPS and plot ---------- */
@@ -180,7 +193,7 @@ function drawGps(){
   const f=fix||(P.lat!=null?P:null),d=f?declAt(f.lat,f.lon,f.alt):null;
   $('gf').innerHTML=[['Latitude',f?f.lat.toFixed(6)+'°':'—'],['Longitude',f?f.lon.toFixed(6)+'°':'—'],['GPS accuracy',f?'± '+Math.round(f.acc)+' m':'—'],['Altitude (GPS)',f&&f.alt!=null?Math.round(f.alt)+' m':'—'],['Magnetic declination',d==null?'—':Math.abs(d).toFixed(2)+'° '+(d>=0?'east':'west')],['Model','WMM2025, valid to 2030']].map(x=>`<div><small>${x[0]}</small><b>${x[1]}</b></div>`).join('');
   if(fix)$('gs').textContent=(watch!=null?'Improving… ':'')+(fix.acc<=8?'Good fix.':'Weak fix. Wait under open sky, or try again.')+' Not saved yet.';else if(f)$('gs').textContent='Saved with this project.';
-  $('savep').disabled=!fix;$('maps').hidden=$('addrb').hidden=!f;if(f)$('maps').href=`https://www.google.com/maps/search/?api=1&query=${f.lat},${f.lon}`;
+  $('savep').disabled=!fix;$('maps').hidden=$('addrb').hidden=!f;if(f){const m=mapHref(f.lat,f.lon,pinName(P));$('maps').href=m;if(m.startsWith('geo'))$('maps').removeAttribute('target')}
 }
 $('gps').onclick=()=>gpsStart();
 $('savep').onclick=()=>{if(!fix)return;Object.assign(P,fix);fix=null;reFront();save();fill();toast('Position saved to '+P.name)};
@@ -198,14 +211,20 @@ $('undoc').onclick=()=>{P.corners.pop();save();drawCorners()};
 
 /* ---------- camera ---------- */
 let stream=null,track=null,zoomV=1;
+let cfix=null,cw=null;
+function camGps(){if(cw!=null||!navigator.geolocation)return;cw=navigator.geolocation.watchPosition(p=>{const c=p.coords;cfix={lat:c.latitude,lon:c.longitude,acc:c.accuracy,alt:c.altitude,at:Date.now()};hud()},e=>{if(e.code===1)cfix={no:1};hud()},{enableHighAccuracy:true,maximumAge:5000,timeout:30000})}
+function camGpsStop(){if(cw!=null)navigator.geolocation.clearWatch(cw);cw=null}
+const hereNow=()=>cfix&&cfix.lat!=null&&Date.now()-cfix.at<120000?{lat:cfix.lat,lon:cfix.lon,acc:Math.round(cfix.acc),alt:cfix.alt}:null;
+const pinName=p=>[p.client||p.name||'Site',p.ptype].filter(Boolean).join(' - ');
+const mapHref=(la,lo,n)=>/Android/i.test(navigator.userAgent)?`geo:${la},${lo}?q=${la},${lo}(${encodeURIComponent(n.replace(/[()]/g,' '))})`:`https://www.google.com/maps/search/?api=1&query=${la},${lo}`;
 const bearingNow=()=>S.src==='live'&&S.camOk?trueH(S.cam):null;
-function hud(){const b=bearingNow();$('hud').textContent=(b==null?'Bearing: '+(S.src==='live'?'raise the phone to the view':'start the compass first'):`Looking ${Math.round(b)}° ${zone(b)}`)+(P.lat!=null?` · ${P.lat.toFixed(5)}, ${P.lon.toFixed(5)}`:'');
+function hud(){const b=bearingNow();$('hud').textContent=(b==null?(S.src==='live'?'Hold the phone up to see the direction':'Compass not started'):`Looking ${Math.round(b)}° ${zone(b)}`)+' · '+(cfix?.no?'Location not allowed':hereNow()?`${cfix.lat.toFixed(5)}, ${cfix.lon.toFixed(5)} ± ${Math.round(cfix.acc)} m`:'Finding GPS…');
   $('lev').setAttribute('transform',`rotate(${-S.roll||0})`);$('lev').setAttribute('stroke',Math.abs(S.roll)<1.2?'#8fd19e':'#d3ac58')}
 let vmode=false,rec=null,recT;
 const shut=()=>{$('shoot').textContent=!stream?'Open':rec?'Stop':vmode?'Record':'Capture';$('shoot').classList.toggle('on',!!rec);$('camon').hidden=!stream};
 function camStop(){if(rec)rec.stop();stream?.getTracks().forEach(t=>t.stop());stream=track=null;$('vid').srcObject=null;$('vmsg').textContent='Camera is off';$('vmsg').style.display='';$('zooms').innerHTML='';$('torch').hidden=$('lens').hidden=$('exl').hidden=true;shut()}
 async function camStart(id){
-  camStop();if(!S.on)startSensor();
+  camStop();if(!S.on)startSensor();camGps();
   try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{...(id?{deviceId:{exact:id}}:{facingMode:{ideal:'environment'}}),width:{ideal:vmode?1920:4096},height:{ideal:vmode?1080:3072}}})}
   catch{$('vmsg').textContent="Camera access was refused, or isn't available on this page. Use the phone's own camera below.";return}
   if(tab!=='camera'){camStop();return}
@@ -232,23 +251,38 @@ async function record(){
   if(!stream){mic?.getTracks().forEach(t=>t.stop());return}
   const type=['video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t)),parts=[],r=new MediaRecorder(new MediaStream([...stream.getVideoTracks(),...(mic?.getAudioTracks()||[])]),{mimeType:type,videoBitsPerSecond:6e6}),t0=Date.now();
   r.ondataavailable=e=>e.data.size&&parts.push(e.data);
-  r.onstop=async()=>{clearInterval(recT);$('rec').hidden=true;mic?.getTracks().forEach(t=>t.stop());rec=null;shut();try{await put('photos',{id:uid(),pid,at:t0,cat,tag,cap:'',b,video:true,poster,blob:new Blob(parts,{type:(type||'video/webm').split(';')[0]})});await loadPhotos();toast('Video saved to '+name)}catch{toast('Video could not be saved. The phone may be out of space.')}};
+  r.onstop=async()=>{clearInterval(recT);$('rec').hidden=true;mic?.getTracks().forEach(t=>t.stop());rec=null;shut();try{await put('photos',{id:uid(),pid,at:t0,cat,tag,cap:'',b,g:hereNow(),video:true,poster,blob:new Blob(parts,{type:(type||'video/webm').split(';')[0]})});await loadPhotos();toast('Video saved to '+name)}catch{toast('Video could not be saved. The phone may be out of space.')}};
   rec=r;r.start(1000);shut();$('rec').hidden=false;const tick=()=>{const s=Math.floor((Date.now()-t0)/1000);$('rec').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} of 2:00`;if(s>=120)r.state==='recording'&&r.stop()};tick();recT=setInterval(tick,500);
+}
+// Writes GPS, direction and time into the JPEG itself, so Google Photos and similar apps can place it on a map.
+async function exif(blob,g,b,at){
+  if(!g&&b==null)return blob;
+  const d=new Date(at),z=n=>String(n).padStart(2,'0'),ds=`${d.getFullYear()}:${z(d.getMonth()+1)}:${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}\0`;
+  const asc=t=>[2,t.length,[...t].map(c=>c.charCodeAt(0))],u32=n=>[n>>>24&255,n>>>16&255,n>>>8&255,n&255],rat=l=>[5,l.length,l.flatMap(([n,m])=>[...u32(n),...u32(m)])];
+  const dms=v=>{v=Math.abs(v);let D=Math.floor(v),M=Math.floor((v-D)*60),S=Math.round(((v-D)*60-M)*60*1000);if(S>=60000){S=0;M++}if(M>=60){M=0;D++}return rat([[D,1],[M,1],[S,1000]])};
+  const gps=[[0,[1,4,[2,3,0,0]]]];
+  if(g){gps.push([1,asc((g.lat<0?'S':'N')+'\0')],[2,dms(g.lat)],[3,asc((g.lon<0?'W':'E')+'\0')],[4,dms(g.lon)]);if(g.alt!=null)gps.push([5,[1,1,[g.alt<0?1:0]]],[6,rat([[Math.round(Math.abs(g.alt)*10),10]])])}
+  if(b!=null)gps.push([16,asc((decl()==null?'M':'T')+'\0')],[17,rat([[Math.round(b*100),100]])]);
+  const ifd=(es,off)=>{const head=2+es.length*12+4,data=[];const o=[es.length>>8,es.length&255];for(const[t,[ty,n,v]]of es){o.push(t>>8,t&255,0,ty,...u32(n));if(v.length<=4)o.push(...v,...Array(4-v.length).fill(0));else{o.push(...u32(off+head+data.length));data.push(...v);if(data.length%2)data.push(0)}}return[...o,0,0,0,0,...data]};
+  const mk=o=>ifd([[0x132,asc(ds)],[0x8825,[4,1,u32(o)]]],8),i0=mk(8+mk(0).length),t=[0x4d,0x4d,0,42,0,0,0,8,...i0,...ifd(gps,8+i0.length)],body=[0x45,0x78,0x69,0x66,0,0,...t],L=body.length+2;
+  const src=new Uint8Array(await blob.arrayBuffer());return new Blob([src.slice(0,2),new Uint8Array([0xff,0xe1,L>>8,L&255,...body]),src.slice(2)],{type:'image/jpeg'});
 }
 async function addPhoto(src,b,approx,live){
   const im=src instanceof Blob?await createImageBitmap(src):src,W=im.videoWidth||im.width,H=im.videoHeight||im.height,k=Math.min(1,4096/Math.max(W,H));
   const c=document.createElement('canvas');c.width=W*k;c.height=H*k;const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);
-  if($('stamp').value){const u=Math.max(c.width,c.height)/62,l=[[P.name,$('cat').value,$('tag').value].filter(Boolean).join(' · '),[b!=null?`${approx?'Approx. ':''}${Math.round(b)}° ${decl()==null?'magnetic':'true'} ${zone(b)}`:'',live&&P.lat!=null?`${P.lat.toFixed(5)}, ${P.lon.toFixed(5)}`:'',fmtD(Date.now())].filter(Boolean).join(' · ')];
-    x.fillStyle='rgba(10,34,26,.78)';x.fillRect(0,c.height-u*3.5,c.width,u*3.5);x.fillStyle='#f6efdc';l.forEach((t,i)=>{x.font=`${i?400:600} ${u*(i?.95:1.15)}px Archivo,sans-serif`;x.fillText(t,u,c.height-u*(i?.8:2.1),c.width-2*u)})}
-  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));
-  await put('photos',{id:uid(),pid:P.id,at:Date.now(),cat:$('cat').value,tag:$('tag').value,cap:'',b,approx,blob});
+  const g=live?hereNow():null,now=Date.now();
+  if($('stamp').value){const u=Math.max(c.width,c.height)/62,l=[[P.client,P.name,P.ptype].filter((v,i,a)=>v&&a.indexOf(v)===i).join(' · '),[g?`GPS ${g.lat.toFixed(6)}, ${g.lon.toFixed(6)} (± ${g.acc} m)`:'',b!=null?`${approx?'Approx. ':''}${Math.round(b)}° ${ZN[zone(b)]}`:''].filter(Boolean).join(' · '),live?P.address:'',[fmtD(now),$('cat').value,$('tag').value].filter(Boolean).join(' · ')].filter(Boolean);
+    const H=u*(1.2+l.length*1.55);x.fillStyle='rgba(10,34,26,.78)';x.fillRect(0,c.height-H,c.width,H);x.fillStyle='#f6efdc';l.forEach((t,i)=>{x.font=`${i?400:600} ${u*(i?1:1.2)}px Archivo,sans-serif`;while(x.measureText(t).width>c.width-2*u&&t.length>8)t=t.slice(0,-2).trimEnd()+(t.endsWith('…')?'':'…');x.fillText(t,u,c.height-H+u*(1.65+i*1.55))})}
+  let blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));blob=await exif(blob,g,b,now);
+  if(g&&P.lat==null&&g.acc<=20){Object.assign(P,{lat:g.lat,lon:g.lon,acc:g.acc,alt:g.alt});reFront();save();drawGps();setTimeout(()=>toast('Photo saved. Its GPS is now the project position too.'),600)}
+  await put('photos',{id:uid(),pid:P.id,at:Date.now(),cat:$('cat').value,tag:$('tag').value,cap:'',b,approx,g,blob});
 }
 const wrap=async f=>{try{await f();await loadPhotos();toast('Photo saved to '+P.name)}catch{toast('Photo could not be saved.')}};
 let busy=false;
 $('shoot').onclick=()=>{if(busy)return;if(!stream)return camStart();if(rec)return rec.stop();if(vmode){busy=true;return record().finally(()=>busy=false)}
   wrap(async()=>{const b=bearingNow();busy=true;try{let s=$('vid');try{if(window.ImageCapture)s=await new ImageCapture(track).takePhoto()}catch{}await addPhoto(s,b,false,true)}finally{busy=false}})};
 $('cproj').onchange=async e=>{if(rec){e.target.value=P.id;return toast('Stop recording first.')}const p=projects.find(p=>p.id===e.target.value);if(p){await open(p);toast('Now saving to '+p.name)}};
-let natB=null;$('native').onclick=()=>{natB=bearingNow();camStop()};
+let natB=null;$('native').onclick=()=>{natB=bearingNow();camGps();camStop()};
 $('native').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)wrap(()=>addPhoto(f,natB,true,true))};
 $('gal').onchange=e=>{const l=[...e.target.files];e.target.value='';if(l.length)wrap(async()=>{for(const f of l)await addPhoto(f,null,false,false)})};
 const urls=new Map,url=p=>{if(!urls.has(p.id))urls.set(p.id,URL.createObjectURL(p.blob));return urls.get(p.id)};
@@ -257,16 +291,16 @@ async function loadPhotos(){photos=(await photosOf(P.id)).filter(p=>p.cat!=='__p
 $('shots').onclick=e=>{const b=e.target.closest('button');if(b)openPhoto(photos[b.dataset.i])};
 async function openPhoto(p){
   if(p.video){$('dlg').innerHTML=`<div><video controls playsinline src="${url(p)}" style="width:100%;max-height:58vh;background:#000"></video><p class="note">${fmtD(p.at)}${p.b!=null?', started looking '+Math.round(p.b)+'°':''}</p><label>Caption<input id="cp" value="${esc(p.cap)}"></label><div class="row"><button id="dl">Share or download</button><button id="rm">Delete video</button><button class="main" id="ok">Save and close</button></div></div>`;$('dl').onclick=()=>give(p.blob,`${safe(P.name)}_${p.id}.${p.blob.type.includes('mp4')?'mp4':'webm'}`);$('rm').onclick=async()=>{if($('rm').textContent!=='Tap again to delete'){$('rm').textContent='Tap again to delete';return}await del('photos',p.id);$('dlg').close();loadPhotos()};$('ok').onclick=async()=>{p.cap=$('cp').value.trim();await put('photos',p);$('dlg').close();loadPhotos()};$('dlg').showModal();return}
-  $('dlg').innerHTML=`<div><canvas id="pv"></canvas><p class="note">Drag on the photo to draw an arrow. ${fmtD(p.at)}</p><label>Arrow label<input id="al" placeholder="North wall, crack, 12' 4&quot;"></label><label>Caption<input id="cp" value="${esc(p.cap)}"></label><div class="row"><button id="un">Undo arrow</button><button id="dl">Share or download</button><button id="rm">Delete photo</button><button class="main" id="ok">Save and close</button></div></div>`;
+  $('dlg').innerHTML=`<div><canvas id="pv"></canvas><p class="note">Drag on the photo to draw an arrow. ${fmtD(p.at)}${p.g?`<br><a style="color:var(--gold)" href="${esc(mapHref(p.g.lat,p.g.lon,pinName(P)))}">${p.g.lat.toFixed(6)}, ${p.g.lon.toFixed(6)}</a> (± ${p.g.acc} m)`:''}</p><label>Arrow label<input id="al" placeholder="North wall, crack, 12' 4&quot;"></label><label>Caption<input id="cp" value="${esc(p.cap)}"></label><div class="row"><button id="un">Undo arrow</button><button id="dl">Share or download</button><button id="rm">Delete photo</button><button class="main" id="ok">Save and close</button></div></div>`;
   const im=await createImageBitmap(p.blob),c=$('pv'),x=c.getContext('2d'),A=[];c.width=im.width;c.height=im.height;const u=Math.max(im.width,im.height)/110;
   const paint=l=>{x.drawImage(im,0,0);l.forEach(([a,b,d,e,t])=>{const g=Math.atan2(e-b,d-a);x.strokeStyle=x.fillStyle='#ff4a2b';x.lineWidth=u*.6;x.beginPath();x.moveTo(a,b);x.lineTo(d,e);x.stroke();x.beginPath();x.moveTo(d+Math.cos(g)*u,e+Math.sin(g)*u);for(const s of[2.7,-2.7])x.lineTo(d+Math.cos(g+s)*u*2.6,e+Math.sin(g+s)*u*2.6);x.fill();if(t){x.font=`600 ${u*2.6}px Archivo,sans-serif`;const w=x.measureText(t).width,tx=Math.min(Math.max(a-w/2,u),im.width-w-u),ty=Math.min(Math.max(b+(e<b?u*3:-u),u*3),im.height-u);x.fillStyle='#fff';x.fillRect(tx-u*.5,ty-u*2.4,w+u,u*3.2);x.fillStyle='#b32c12';x.fillText(t,tx,ty)}})};
   paint([]);$('dlg').showModal();
   const pt=e=>{const r=c.getBoundingClientRect(),s=Math.min(r.width/c.width,r.height/c.height);return[(e.clientX-r.left-(r.width-c.width*s)/2)/s,(e.clientY-r.top-(r.height-c.height*s)/2)/s]};let st=null;
   c.onpointerdown=e=>{st=pt(e);c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(st)paint([...A,[...st,...pt(e),$('al').value]])};c.onpointerup=e=>{if(!st)return;const q=pt(e);if(Math.hypot(q[0]-st[0],q[1]-st[1])>u*3)A.push([...st,...q,$('al').value]);st=null;paint(A)};
   const jpg=()=>new Promise(r=>c.toBlob(r,'image/jpeg',.9));
-  $('un').onclick=()=>{A.pop();paint(A)};$('dl').onclick=async()=>give(A.length?await jpg():p.blob,`${safe(P.name)}_${p.id}.jpg`);
+  $('un').onclick=()=>{A.pop();paint(A)};$('dl').onclick=async()=>give(A.length?await exif(await jpg(),p.g,p.b,p.at):p.blob,`${safe(P.name)}_${p.id}.jpg`);
   $('rm').onclick=async()=>{if($('rm').textContent!=='Tap again to delete'){$('rm').textContent='Tap again to delete';return}await del('photos',p.id);$('dlg').close();loadPhotos()};
-  $('ok').onclick=async()=>{p.cap=$('cp').value.trim();if(A.length){p.blob=await jpg();urls.delete(p.id)}await put('photos',p);$('dlg').close();loadPhotos()};
+  $('ok').onclick=async()=>{p.cap=$('cp').value.trim();if(A.length){p.blob=await exif(await jpg(),p.g,p.b,p.at);urls.delete(p.id)}await put('photos',p);$('dlg').close();loadPhotos()};
 }
 const safe=s=>s.replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'project';
 async function give(blob,name){if(window.top!==window)return toast('Saving files works in the installed app, not in this preview.');const f=new File([blob],name,{type:blob.type});try{if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e.name==='AbortError')return}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}
@@ -377,16 +411,16 @@ $('stage').onclick=e=>{const m=$('stage').getScreenCTM().inverse(),p=new DOMPoin
 $('roomlist').onclick=e=>{if(e.target.dataset.x!=null){P.rooms.splice(e.target.dataset.x,1);save();drawPlan()}};
 $('up').oninput=e=>{const n=parseFloat(e.target.value);P.upSet=isFinite(n);P.up=P.upSet?norm(n):0;save();drawPlan()};
 $('fs').onchange=e=>{P.frontSide=+e.target.value;save();drawPlan()};
-$('useb').onclick=()=>{if(!P.front)return toast('Record the facing on the Compass tab first.');P.up=norm(P.front.tru-P.frontSide);P.upSet=true;$('up').value=P.up.toFixed(1);save();drawPlan();toast(`Front faces ${P.front.tru.toFixed(1)}°, so the plan's top points to ${P.up.toFixed(1)}°.`)};
+$('useb').onclick=()=>{if(!P.front)return toast('Record the direction on the Compass tab first.');P.up=norm(P.front.tru-P.frontSide);P.upSet=true;$('up').value=P.up.toFixed(1);save();drawPlan();toast(`Front faces ${P.front.tru.toFixed(1)}°, so the plan's top points to ${P.up.toFixed(1)}°.`)};
 $('pimg').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const b=await createImageBitmap(f),k=Math.min(1,2400/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));await put('photos',{id:'plan-'+P.id,pid:P.id,at:Date.now(),cat:'__plan',cap:'',b:null,blob});P.rooms=[];P.poly=null;mode='rect';first=null;save();await loadPlan()}catch{toast('That file is not a readable image. Export the plan as JPG or PNG.')}};
 
 /* ---------- projects ---------- */
 function ask(title,lab,val='',im='text'){return new Promise(r=>{$('dlg').innerHTML=`<form><h2>${esc(title)}</h2><label>${esc(lab)}<input id="av" inputmode="${im}" value="${esc(val)}"></label><div class="row"><button type="button" id="no">Cancel</button><button class="main">Save</button></div></form>`;const d=$('dlg');let v=null;d.querySelector('form').onsubmit=e=>{e.preventDefault();v=$('av').value.trim();d.close()};$('no').onclick=()=>d.close();d.addEventListener('close',()=>r(v||null),{once:true});d.showModal()})}
-const bind={address:'address',notes:'notes',name:'name',client:'client',pw:'w',pd:'d'};
-for(const i in bind)$(i).oninput=e=>{P[bind[i]]=e.target.value;if(i==='name'){$('pick').firstChild.textContent=P.name||'Untitled';drawList()}if(i==='pw'||i==='pd')drawArea();save()};
+const bind={address:'address',notes:'notes',name:'name',client:'client',ptype:'ptype',pw:'w',pd:'d'};
+for(const i in bind)$(i).oninput=e=>{P[bind[i]]=e.target.value;if(i==='name'){$('pick').firstChild.textContent=P.name||'Untitled';drawList()}if(i==='client'||i==='ptype'){drawList();drawGps()}if(i==='pw'||i==='pd')drawArea();save()};
 const FOLD='<svg viewBox="0 0 24 24"><path d="M4 6h6l2 2.500h8V19H4z"/></svg>';
 function drawList(){const q=$('q').value.toLowerCase();$('cproj').innerHTML=projects.map(p=>opt(p.id,p.name||'Untitled')).join('');$('cproj').value=P.id;
-  $('plist').innerHTML=projects.filter(p=>(p.name+p.client+p.address).toLowerCase().includes(q)).sort((a,b)=>b.updated-a.updated).map(p=>{const c=cnt[p.id]||{n:0};return`<div class="pc">${c.t?`<img class="th" src="${thumb(c.t)}" alt="">`:`<div class="th">${FOLD}</div>`}<div><b>${esc(p.name||'Untitled')}</b><br><span class="note">${p.front?`Faces ${Math.round(p.front.tru)%360}° ${zone(p.front.tru)}`:'Facing not recorded'} · ${c.n} photo${c.n===1?'':'s'}<br>${fmtD(p.updated)}</span></div><div class="row">${p===P?'<button disabled>Open now</button>':`<button data-id="${p.id}">Open project</button>`}<button data-r="${p.id}">Report</button></div></div>`}).join('')||'<p class="note">No project matches.</p>'}
+  $('plist').innerHTML=projects.filter(p=>(p.name+p.client+p.address).toLowerCase().includes(q)).sort((a,b)=>b.updated-a.updated).map(p=>{const c=cnt[p.id]||{n:0};return`<div class="pc">${c.t?`<img class="th" src="${thumb(c.t)}" alt="">`:`<div class="th">${FOLD}</div>`}<div><b>${esc(p.name||'Untitled')}</b><br><span class="note">${esc([p.client,p.ptype].filter(Boolean).join(' · '))}${p.client||p.ptype?'<br>':''}${p.front?`Faces ${Math.round(p.front.tru)%360}° ${zone(p.front.tru)}`:'Facing not recorded'} · ${c.n} photo${c.n===1?'':'s'}<br>${fmtD(p.updated)}</span></div><div class="row">${p===P?'<button disabled>Open now</button>':`<button data-id="${p.id}">Open project</button>`}<button data-r="${p.id}">Report</button>${p.lat!=null?`<a class="btn" href="${esc(mapHref(p.lat,p.lon,pinName(p)))}">Map</a>`:''}</div></div>`}).join('')||'<p class="note">No project matches.</p>'}
 function fill(){
   for(const i in bind)$(i).value=P[bind[i]]||'';$('pick').firstChild.textContent=P.name||'Untitled';$('up').value=P.upSet?P.up.toFixed(1):'';$('fs').value=P.frontSide;$('dm').value=P.dm||'wall';$('wl').value=P.wl||'';
   $('hist').innerHTML=P.surveys.length?P.surveys.map(s=>`<div class="item"><div>${fmtD(s.at)}<br><span class="note">${s.tru.toFixed(1)}° ${s.decl==null?'magnetic':'true'}, ${ZN[zone(s.tru)]}, ${s.n} reading${s.n>1?'s':''}, within ${s.spread.toFixed(1)}°${s.manual?', by hand':''}</span></div></div>`).join(''):'<p class="note">Facings you save on the Compass tab are listed here.</p>';
@@ -394,7 +428,10 @@ function fill(){
 }
 async function open(p){if(P)await flush();P=p;fix=null;reads=[];mode=first=null;pts=[];$('pdone').hidden=true;drawReads();try{localStorage.vastuLast=p.id}catch{}fill();await loadPhotos();drawList();await loadPlan()}
 const create=async n=>{const p=blank(n);projects.push(p);await put('projects',p);await open(p)};
-$('newp').onclick=async()=>{const n=await ask('New project','Project name');if(n){await create(n);toast('Project created')}};
+$('newp').onclick=()=>{const d=$('dlg');d.innerHTML=`<form><h2>New project</h2><label>Project name<input id="av" required></label><label>Client name<input id="nc"></label><label>Project type<select id="nt">${$('ptype').innerHTML}</select></label><div class="row"><button type="button" id="no">Cancel</button><button class="main">Create</button></div></form>`;
+  $('no').onclick=()=>d.close();d.querySelector('form').onsubmit=async e=>{e.preventDefault();const n=$('av').value.trim(),c=$('nc').value.trim(),t=$('nt').value;if(!n)return;d.close();await create(n);P.client=c;P.ptype=t;await flush();fill();toast('Project created')};d.showModal()};
+$('kml').onclick=()=>{const l=projects.filter(p=>p.lat!=null);if(!l.length)return toast('No project has a GPS position yet.');
+  const x=`<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Project sites</name>${l.map(p=>`<Placemark><name>${esc(pinName(p))}</name><description>${esc([p.name,p.front?'Faces '+ZN[zone(p.front.tru)]:'',p.address].filter(Boolean).join(', '))}</description><Point><coordinates>${p.lon},${p.lat},0</coordinates></Point></Placemark>`).join('')}</Document></kml>`;give(new Blob([x],{type:'application/vnd.google-earth.kml+xml'}),'Project sites.kml');const m=projects.length-l.length;if(m)toast(`${m} project${m>1?'s have':' has'} no GPS position, so left out.`)};
 $('plist').onclick=async e=>{const d=e.target.dataset,p=projects.find(p=>p.id===(d.id||d.r));if(!p)return;if(p!==P)await open(p);if(d.r)$('rep').click();else toast('Opened '+p.name)};
 $('q').oninput=drawList;$('pick').onclick=()=>go('projects');
 $('delp').onclick=async()=>{const v=await ask(`Delete ${P.name}?`,'This removes its photos and records from this phone for good. Type DELETE to confirm');if(v!=='DELETE')return;clearTimeout(saveT);for(const p of await photosOf(P.id))await del('photos',p.id);await del('projects',P.id);projects=projects.filter(p=>p!==P);P=null;projects.length?await open(projects[0]):await create('Site 1');toast('Project deleted')};
@@ -413,13 +450,13 @@ $('rep').onclick=()=>{
   $('report').innerHTML=`<div class="bar"><button id="rc">Close</button><button class="main" id="pr">Print or save as PDF</button></div><article>
   <div class="lh"><div><b>RevRoom.Studio</b><br>House plans, interiors and 3D visualization</div><div>revroomstudio.online<br>revroom.studio@gmail.com</div></div>
   <div><h2>Site orientation and Vastu report</h2><p>${esc(P.name)}${P.client?' for '+esc(P.client):''}, ${fmtD(Date.now())}</p></div>
-  <h3>Orientation</h3>${f?rows([['Building faces',`<b>${f.tru.toFixed(1)}° ${f.decl==null?'(magnetic, not corrected)':'true'}, ${ZN[zone(f.tru)]}</b>`],['Magnetic bearing',f.mag.toFixed(1)+'°'],['Declination applied',f.decl!=null?`${Math.abs(f.decl).toFixed(2)}° ${f.decl>=0?'east':'west'}, World Magnetic Model 2025`:''],['Method',`${f.n} reading${f.n>1?'s':''}, within ${f.spread.toFixed(1)}° of their average${f.manual?', entered by hand':', phone compass'}`],['Measured',fmtD(f.at)]]):'<p>Facing has not been recorded.</p>'}
-  <h3>Site</h3>${rows([['Address',esc(P.address)],['Coordinates',P.lat!=null?`${P.lat.toFixed(6)}, ${P.lon.toFixed(6)} (± ${Math.round(P.acc)} m)`:'Not recorded'],['Plot',w&&d?`${esc(P.w)} × ${esc(P.d)}<br>${areaText(w*d)}`:''],['Observations',esc(P.notes).replace(/\n/g,'<br>')]])}${P.corners.length>2?cornerSvg('#14291f'):''}
+  <h3>Orientation</h3>${f?rows([['Building faces',`<b>${f.tru.toFixed(1)}° ${f.decl==null?'(magnetic, not corrected)':'true'}, ${ZN[zone(f.tru)]}</b>`],['Compass reading',f.mag.toFixed(1)+'°'],['Declination applied',f.decl!=null?`${Math.abs(f.decl).toFixed(2)}° ${f.decl>=0?'east':'west'}, World Magnetic Model 2025`:''],['Method',`${f.n} reading${f.n>1?'s':''}, within ${f.spread.toFixed(1)}° of their average${f.manual?', entered by hand':', phone compass'}`],['Measured',fmtD(f.at)]]):'<p>Facing has not been recorded.</p>'}
+  <h3>Site</h3>${rows([['Client',esc(P.client)],['Project type',esc(P.ptype)],['Address',esc(P.address)],['Coordinates',P.lat!=null?`${P.lat.toFixed(6)}, ${P.lon.toFixed(6)} (± ${Math.round(P.acc)} m)`:'Not recorded'],['Plot',w&&d?`${esc(P.w)} × ${esc(P.d)}<br>${areaText(w*d)}`:''],['Observations',esc(P.notes).replace(/\n/g,'<br>')]])}${P.corners.length>2?cornerSvg('#14291f'):''}
   <h3>Directional zones</h3>${P.upSet?'':'<p>Plan orientation has not been set. The top of the plan is assumed to be north.</p>'}${z}
   ${rr.length?`<table><thead><tr><th>Space</th><th>Position</th><th>Traditional view</th></tr></thead><tbody>${rr.map(({i,q,a})=>`<tr><td>${i+1}. ${esc(q.t)}</td><td>${posT(a)}</td><td>${a.txt}</td></tr>`).join('')}</tbody></table>`:''}
   ${rr.length?`<p>${rr.filter(r=>r.a.v==='best').length} of ${rr.length} spaces are in a preferred position, ${rr.filter(r=>r.a.v==='avoid').length} in one usually avoided.</p>`:''}
   <h3>Vastu Purusha Mandala</h3>${m}
-  ${photos.length?`<h3>Site photographs</h3><div class="ph">${photos.map(p=>`<figure style="margin:0"><img src="${thumb(p)}" alt="">${p.video?'Video. ':''}${esc([p.cat,p.tag,p.cap].filter(Boolean).join(': '))}${p.b!=null?`, looking ${p.approx?'approx. ':''}${Math.round(p.b)}° ${zone(p.b)}`:''}</figure>`).join('')}</div>`:''}
+  ${photos.length?`<h3>Site photographs</h3><div class="ph">${photos.map(p=>`<figure style="margin:0"><img src="${thumb(p)}" alt="">${p.video?'Video. ':''}${esc([p.cat,p.tag,p.cap].filter(Boolean).join(': '))}${p.b!=null?`, looking ${p.approx?'approx. ':''}${Math.round(p.b)}° ${zone(p.b)}`:''}${p.g?`<br>${p.g.lat.toFixed(6)}, ${p.g.lon.toFixed(6)}`:''}</figure>`).join('')}</div>`:''}
   <p style="font-size:13.5px;color:#56635b">Bearings are from a phone compass and suit orientation studies only. Confirm by total station before setting out. GPS positions are approximate. Vastu observations follow common traditional practice, which varies between texts, and do not replace structural, fire, ventilation or building-rule requirements.</p></article>`;
   $('report').hidden=false;$('report').scrollTop=0;document.body.style.overflow='hidden';
   $('rc').onclick=()=>{$('report').hidden=true;document.body.style.overflow=''};
@@ -430,10 +467,10 @@ $('rep').onclick=()=>{
 let tab='compass';
 const TABS=[['compass','Compass','<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'],['site','Site','<path d="M12 21s7-6.2 7-11.5A7 7 0 005 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>'],['camera','Camera','<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.500"/>'],['plan','Plan','<path d="M4 4h16v16H4zM4 9.300h16M4 14.700h16M9.300 4v16M14.700 4v16"/>'],['projects','Projects','<path d="M4 6h6l2 2.500h8V19H4z"/>']];
 document.querySelector('nav').innerHTML=TABS.map(t=>`<button data-t="${t[0]}"><svg viewBox="0 0 24 24" aria-hidden="true">${t[2]}</svg>${t[1]}</button>`).join('');
-function go(t){if(tab==='camera'&&t!=='camera')camStop();tab=t;for(const s of document.querySelectorAll('main section'))s.hidden=s.id!==t;for(const b of document.querySelectorAll('nav button'))b.dataset.t===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');scrollTo(0,0);if(t==='plan')drawPlan();if(t==='projects')drawList();if(t==='camera')hud();draw()}
+function go(t){if(tab==='camera'&&t!=='camera'){camStop();camGpsStop()}if(t==='camera'&&S.on)camGps();tab=t;for(const s of document.querySelectorAll('main section'))s.hidden=s.id!==t;for(const b of document.querySelectorAll('nav button'))b.dataset.t===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');scrollTo(0,0);if(t==='plan')drawPlan();if(t==='projects')drawList();if(t==='camera')hud();draw()}
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
 (async()=>{
-  buildDial();db=await openDb();
+  buildDial();drawRing();db=await openDb();
   try{projects=await all('projects')}catch{db=null;projects=[]}
   for(const p of await all('photos'))if(p.cat!=='__plan'){const c=cnt[p.pid]??={n:0,t:p};c.n++}
   let l=null;try{l=localStorage.vastuLast}catch{}
