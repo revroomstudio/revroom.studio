@@ -175,9 +175,20 @@ function drawReads(){
 $('readings').onclick=e=>{const i=e.target.dataset.x;if(i!=null){reads.splice(i,1);drawReads()}};
 $('take').onclick=()=>{if(S.src==='none')return toast('Start the compass first, or drag the dial.');reads.push({v:S.src==='live'&&S.hist.length?circ(S.hist.map(h=>h[1])):S.mag,src:S.src});drawReads()};
 const askDir=()=>new Promise(r=>{const d=$('dlg');d.innerHTML=`<form><h2>Which way does it face?</h2><label>Direction<select id="as">${opt('','Choose')+Z16.map((z,i)=>opt(i*22.5,`${ZN[z]}, ${i*22.5}°`)).join('')}</select></label><label>Or exact degrees, 0 to 360<input id="av" inputmode="decimal"></label><p class="note">0 is North, 90 East, 180 South, 270 West.</p><div class="row"><button type="button" id="no">Cancel</button><button class="main">Save</button></div></form>`;let v=null;$('as').onchange=e=>$('av').value=e.target.value;d.querySelector('form').onsubmit=e=>{e.preventDefault();v=$('av').value.trim();d.close()};$('no').onclick=()=>d.close();d.addEventListener('close',()=>r(v||null),{once:true});d.showModal();$('as').focus()});
-$('typed').onclick=async()=>{const v=await askDir();if(v==null)return;const n=parseFloat(v);if(!isFinite(n)||n<0||n>360)return toast('Enter a number from 0 to 360.');reads.push({v:norm(n),src:'manual'});drawReads()};
-$('saveb').onclick=()=>{const l=reads.map(r=>r.v),m=circ(l),d=decl();P.front={mag:m,decl:d,tru:norm(m+(d||0)),spread:spread(l),n:l.length,manual:reads.some(r=>r.src!=='live'),at:Date.now()};P.surveys.push({...P.front});reads=[];drawReads();save();fill();toast(d==null?'Direction saved. Get the GPS position on the Site tab to fine-tune it.':'Facing saved to '+P.name)};
-const reFront=()=>{if(P.front&&P.lat!=null){P.front.decl=declAt(P.lat,P.lon,P.alt);P.front.tru=norm(P.front.mag+P.front.decl)}};
+const autoUp=()=>{if(P.upAuto&&P.front){P.up=norm(P.front.tru-P.frontSide);P.upSet=true;$('up').value=P.up.toFixed(1)}};
+function saveDir(l,manual){
+  const m=circ(l),d=decl();P.front={mag:m,decl:d,tru:norm(m+(d||0)),spread:spread(l),n:l.length,manual,at:Date.now()};P.surveys.push({...P.front});
+  if(!P.upSet)P.upAuto=true;autoUp();
+  save();fill();toast(`Saved. ${P.name} faces ${ZN[zone(P.front.tru)]}.`)}
+$('typed').onclick=async()=>{const v=await askDir();if(v==null)return;const n=parseFloat(v);if(!isFinite(n)||n<0||n>360)return toast('Enter a number from 0 to 360.');saveDir([norm(n)],true)};
+$('saveb').onclick=()=>{const l=reads.map(r=>r.v),m=reads.some(r=>r.src!=='live');reads=[];saveDir(l,m);drawReads()};
+$('savedir').onclick=()=>{
+  if(S.src==='none'){startSensor();return toast('Starting the compass. Hold the phone flat, then tap again.')}
+  if(S.src==='manual')return saveDir([S.mag],true);
+  if(S.tilt>=35)return toast('Hold the phone flat, then tap again.');
+  if(jitter()>8)return toast('Hold the phone still for two seconds, then tap again.');
+  saveDir([circ(S.hist.map(h=>h[1]))],false)};
+const reFront=()=>{if(P.front&&P.lat!=null){P.front.decl=declAt(P.lat,P.lon,P.alt);P.front.tru=norm(P.front.mag+P.front.decl);autoUp()}};
 
 /* ---------- GPS and plot ---------- */
 let watch=null,want=null;
@@ -409,9 +420,9 @@ $('stage').onclick=e=>{const m=$('stage').getScreenCTM().inverse(),p=new DOMPoin
   else if(!first)first=[x,y];else{const r=[Math.min(first[0],x),Math.min(first[1],y),Math.max(first[0],x),Math.max(first[1],y)];first=null;if(r[2]-r[0]<.1||r[3]-r[1]<.1)toast('Those corners are too close. Try again.');else{P.rect=r;P.poly=null;mode=null}}
   save();drawPlan()};
 $('roomlist').onclick=e=>{if(e.target.dataset.x!=null){P.rooms.splice(e.target.dataset.x,1);save();drawPlan()}};
-$('up').oninput=e=>{const n=parseFloat(e.target.value);P.upSet=isFinite(n);P.up=P.upSet?norm(n):0;save();drawPlan()};
-$('fs').onchange=e=>{P.frontSide=+e.target.value;save();drawPlan()};
-$('useb').onclick=()=>{if(!P.front)return toast('Record the direction on the Compass tab first.');P.up=norm(P.front.tru-P.frontSide);P.upSet=true;$('up').value=P.up.toFixed(1);save();drawPlan();toast(`Front faces ${P.front.tru.toFixed(1)}°, so the plan's top points to ${P.up.toFixed(1)}°.`)};
+$('up').oninput=e=>{const n=parseFloat(e.target.value);P.upAuto=false;P.upSet=isFinite(n);P.up=P.upSet?norm(n):0;save();drawPlan()};
+$('fs').onchange=e=>{P.frontSide=+e.target.value;autoUp();save();drawPlan()};
+$('useb').onclick=()=>{if(!P.front)return toast('Record the direction on the Compass tab first.');P.upAuto=true;autoUp();save();drawPlan();toast(`Front faces ${P.front.tru.toFixed(1)}°, so the plan's top points to ${P.up.toFixed(1)}°.`)};
 $('pimg').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const b=await createImageBitmap(f),k=Math.min(1,2400/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));await put('photos',{id:'plan-'+P.id,pid:P.id,at:Date.now(),cat:'__plan',cap:'',b:null,blob});P.rooms=[];P.poly=null;mode='rect';first=null;save();await loadPlan()}catch{toast('That file is not a readable image. Export the plan as JPG or PNG.')}};
 
 /* ---------- projects ---------- */
@@ -424,6 +435,7 @@ function drawList(){const q=$('q').value.toLowerCase();$('cproj').innerHTML=proj
 function fill(){
   for(const i in bind)$(i).value=P[bind[i]]||'';$('pick').firstChild.textContent=P.name||'Untitled';$('up').value=P.upSet?P.up.toFixed(1):'';$('fs').value=P.frontSide;$('dm').value=P.dm||'wall';$('wl').value=P.wl||'';
   $('hist').innerHTML=P.surveys.length?P.surveys.map(s=>`<div class="item"><div>${fmtD(s.at)}<br><span class="note">${s.tru.toFixed(1)}° ${s.decl==null?'magnetic':'true'}, ${ZN[zone(s.tru)]}, ${s.n} reading${s.n>1?'s':''}, within ${s.spread.toFixed(1)}°${s.manual?', by hand':''}</span></div></div>`).join(''):'<p class="note">Facings you save on the Compass tab are listed here.</p>';
+  $('bdir').innerHTML=P.front?`Faces <b style="font-weight:600;color:var(--gold)">${ZN[zone(P.front.tru)]}, ${Math.round(P.front.tru)%360}°</b>`:'Not saved yet';
   drawList();drawArea();drawCorners();drawGps();draw();
 }
 async function open(p){if(P)await flush();P=p;fix=null;reads=[];mode=first=null;pts=[];$('pdone').hidden=true;drawReads();try{localStorage.vastuLast=p.id}catch{}fill();await loadPhotos();drawList();await loadPlan()}

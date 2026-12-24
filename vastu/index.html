@@ -58,12 +58,20 @@ header h1{font-size:20px;flex:1}#pick{flex:0 1 auto;max-width:56%;min-height:44p
   <p id="found" role="status" hidden></p>
   <button id="froom" hidden>Save this room here</button>
   <p id="state" class="note" role="status"></p>
-  <details><summary style="padding:10px 0;cursor:pointer;color:var(--dim)">Sensor details</summary><div class="facts" id="cf"></div></details>
-  <h3>Which way does the building face?</h3>
-  <p class="note">1. Stand at the front door, looking out, with the phone flat.<br>2. Tap Record direction.<br>3. Do it at three spots along the front. If the numbers differ, steel or a magnetic phone cover is disturbing the compass.</p>
-  <div class="row"><button class="main" id="take">Record direction</button><button id="typed">Choose or type it</button></div>
-  <div id="readings"></div>
-  <button id="saveb" disabled>Save to project</button>
+  <h3>Building direction</h3>
+  <p id="bdir" role="status" style="font-size:20px"></p>
+  <p class="note">Stand at the front door, look out, hold the phone flat and tap the button.</p>
+  <button class="main" id="savedir">Save building direction</button>
+  <details id="more"><summary style="padding:10px 0;cursor:pointer;color:var(--dim)">More options</summary>
+    <div style="display:grid;gap:14px">
+      <button id="typed">Enter the direction by hand</button>
+      <p class="note">For a more exact result, add a reading at three spots along the front, then save the average.</p>
+      <button id="take">Add a reading</button>
+      <div id="readings"></div>
+      <button id="saveb" disabled>Save the average</button>
+      <div class="facts" id="cf"></div>
+    </div>
+  </details>
 </section>
 
 <section id="site" hidden>
@@ -167,7 +175,7 @@ header h1{font-size:20px;flex:1}#pick{flex:0 1 auto;max-width:56%;min-height:44p
   <h3>Backup</h3>
   <p class="note">Records and photos are stored only on this phone. Clearing browser data or changing phones loses them, so save a backup after each site visit. Videos are not included in the backup: share those from the photo gallery.</p>
   <div class="row"><button id="bak">Save backup</button><label class="btn" for="res" style="color:var(--ivory);font-size:16px">Restore backup<input id="res" type="file" accept=".json,application/json" hidden></label></div>
-  <details><summary style="padding:10px 0;cursor:pointer">Version 1.2.1, update log</summary><p class="note"><b>1.2.1</b>, 24 Dec 2026. New versions now load by themselves.</p><p class="note"><b>1.2.0</b>, 24 Dec 2026. The dial can show rooms, Devatas or entrances. Simpler wording. Fixed the page sliding sideways on phones. Photos now carry live GPS, client and project type. Labelled Google Maps pins and a map file of all projects.</p><p class="note"><b>1.1.0</b>, 24 Dec 2026. Dropdowns for entrances, rooms, directions and Devatas. All 32 entrances with their effects; W5 Varuna added, S3 and W3 now marked as current practice only. Room check on the live compass. Irregular outlines and zone areas. New camera layout and video. Project cards.</p><p class="note"><b>1.0.0</b>, 24 Dec 2026. First version.</p></details>
+  <details><summary style="padding:10px 0;cursor:pointer">Version 1.2.2, update log</summary><p class="note"><b>1.2.2</b>, 24 Dec 2026. Building direction is now saved with one button.</p><p class="note"><b>1.2.1</b>, 24 Dec 2026. New versions now load by themselves.</p><p class="note"><b>1.2.0</b>, 24 Dec 2026. The dial can show rooms, Devatas or entrances. Simpler wording. Fixed the page sliding sideways on phones. Photos now carry live GPS, client and project type. Labelled Google Maps pins and a map file of all projects.</p><p class="note"><b>1.1.0</b>, 24 Dec 2026. Dropdowns for entrances, rooms, directions and Devatas. All 32 entrances with their effects; W5 Varuna added, S3 and W3 now marked as current practice only. Room check on the live compass. Irregular outlines and zone areas. New camera layout and video. Project cards.</p><p class="note"><b>1.0.0</b>, 24 Dec 2026. First version.</p></details>
   <p class="note">By <a href="https://revroomstudio.online/" style="color:var(--gold)">RevRoom.Studio</a></p>
 </section>
 </main>
