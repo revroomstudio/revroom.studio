@@ -430,7 +430,7 @@ function ask(title,lab,val='',im='text'){return new Promise(r=>{$('dlg').innerHT
 const bind={address:'address',notes:'notes',pw:'w',pd:'d'};
 for(const i in bind)$(i).oninput=e=>{P[bind[i]]=e.target.value;if(i==='pw'||i==='pd')drawArea();save()};
 const FOLD='<svg viewBox="0 0 24 24"><path d="M4 6h6l2 2.500h8V19H4z"/></svg>';
-function drawList(){$('pbk').hidden=$('pick').hidden=$('delp').hidden=!entered;$('pick').hidden=!entered;$('ptitle').hidden=!projects.length;$('q').hidden=projects.length<5;const q=$('q').value.toLowerCase();$('cproj').innerHTML=projects.map(p=>opt(p.id,p.name||'Untitled')).join('');$('cproj').value=P.id;
+function drawList(){$('pbk').hidden=$('pick').hidden=$('delp').hidden=!entered;$('pick').hidden=!entered;$('intro').hidden=$('justc').hidden=entered;$('ptitle').textContent=projects.length?'Saved on this phone':'Restore a backup';$('q').hidden=projects.length<5;const q=$('q').value.toLowerCase();$('cproj').innerHTML=projects.map(p=>opt(p.id,p.name||'Untitled')).join('');$('cproj').value=P.id;
   $('plist').innerHTML=projects.filter(p=>(p.name+p.client+p.address).toLowerCase().includes(q)).sort((a,b)=>b.updated-a.updated).map(p=>{const c=cnt[p.id]||{n:0};return`<div class="pc">${c.t?`<img class="th" src="${thumb(c.t)}" alt="">`:`<div class="th">${FOLD}</div>`}<div><b>${esc(p.name||'Untitled')}</b><br><span class="note">${(x=>x?esc(x)+'<br>':'')([p.client===p.name?'':p.client,p.ptype].filter(Boolean).join(' · '))}${p.front?`Faces ${Math.round(p.front.tru)%360}° ${zone(p.front.tru)}`:'Direction not saved'} · ${c.n} photo${c.n===1?'':'s'}<br>${fmtD(p.updated)}</span></div><div class="row">${p===P?'<button disabled>Open now</button>':`<button data-id="${p.id}">Open project</button>`}<button data-r="${p.id}">Report</button>${p.lat!=null?`<a class="btn" href="${esc(mapHref(p.lat,p.lon,pinName(p)))}">Map</a>`:''}</div></div>`}).join('')||(projects.length?'<p class="note">No project matches.</p>':'')}
 function fill(){
   for(const i in bind)$(i).value=P[bind[i]]||'';$('pick').firstChild.textContent=P.name||'Untitled';$('up').value=P.upSet?P.up.toFixed(1):'';$('fs').value=P.frontSide;$('dm').value=P.dm||'wall';$('wl').value=P.wl||'';
@@ -439,7 +439,7 @@ function fill(){
   drawList();drawArea();drawCorners();drawGps();draw();
 }
 async function open(p){if(P)await flush();P=p;entered=projects.includes(p);gpsMsg='';try{entered?sessionStorage.vastuOpen=p.id:sessionStorage.removeItem('vastuOpen')}catch{}fix=null;reads=[];mode=first=null;pts=[];$('pdone').hidden=true;drawReads();fill();await loadPhotos();drawList();await loadPlan()}
-const leave=async back=>{await open(blank(''));go('projects',back)};
+const leave=async back=>{await open(blank(''));$('saved').open=false;go('projects',back)};
 const create=async n=>{const p=blank(n);projects.push(p);await put('projects',p);await open(p)};
 const TY=['Residence','Apartment','Shop','Commercial','Office','Interior','Renovation','Healthcare','School','Godown','Plot','Other'];
 function projForm(p){const d=$('dlg'),blankName=p&&/^Site \d+$/.test(p.name);d.innerHTML=`<form><h2>${p?'Project details':'New project'}</h2><label>Client name<input id="nc" value="${esc(p?.client)}"></label><label>Project name<input id="av" value="${blankName?'':esc(p?.name)}" placeholder="Leave empty to use the client name"></label><label>Project type<select id="nt">${opt('','Choose')+TY.map(t=>opt(t,t)).join('')}</select></label><div class="row"><button type="button" id="no">Cancel</button><button class="main">Save</button></div></form>`;
@@ -448,7 +448,8 @@ $('newp').onclick=$('newp2').onclick=()=>projForm(null);
 $('kml').onclick=()=>{const l=projects.filter(p=>p.lat!=null);if(!l.length)return toast('No project has a GPS position yet.');
   const x=`<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Project sites</name>${l.map(p=>`<Placemark><name>${esc(pinName(p))}</name><description>${esc([p.name,p.front?'Faces '+ZN[zone(p.front.tru)]:'',p.address].filter(Boolean).join(', '))}</description><Point><coordinates>${p.lon},${p.lat},0</coordinates></Point></Placemark>`).join('')}</Document></kml>`;give(new Blob([x],{type:'application/vnd.google-earth.kml+xml'}),'Project sites.kml');const m=projects.length-l.length;if(m)toast(`${m} project${m>1?'s have':' has'} no GPS position, so left out.`)};
 $('plist').onclick=async e=>{const d=e.target.dataset,p=projects.find(p=>p.id===(d.id||d.r));if(!p)return;if(p!==P)await open(p);if(d.r)report();else{go('home');toast('Opened '+p.name)}};
-$('q').oninput=drawList;$('pick').onclick=()=>go('projects');
+$('q').oninput=drawList;$('pick').onclick=()=>{go('projects');$('saved').open=true};
+$('justc').onclick=()=>document.querySelector('nav [data-t=compass]').click();
 $('delp').onclick=async()=>{const v=await ask(`Delete ${P.name}?`,'This removes its photos and records from this phone for good. Type DELETE to confirm');if(v!=='DELETE')return;clearTimeout(saveT);for(const p of await photosOf(P.id))await del('photos',p.id);await del('projects',P.id);projects=projects.filter(p=>p!==P);P=null;await leave();toast('Project deleted')};
 const toData=b=>new Promise(r=>{const f=new FileReader;f.onload=()=>r(f.result);f.readAsDataURL(b)});
 $('bak').onclick=async()=>{await flush();toast('Preparing backup…');const ph=[];for(const p of await all('photos'))if(!p.video)ph.push({...p,blob:await toData(p.blob)});give(new Blob([JSON.stringify({app:'vastu-compass',v:1,at:Date.now(),projects,photos:ph})],{type:'application/json'}),`Vastu Compass backup ${new Date().toLocaleDateString('en-CA')}.json`)};
@@ -513,7 +514,7 @@ function drawSteps(){if(!P)return;$('hname').textContent=P.name||'Untitled';$('h
    ['report','Report',false,'See it, print it or share as PDF']];
   const nx=L.findIndex(x=>!x[2]);$('steps').innerHTML=L.map((x,i)=>`<button class="st${x[2]?' done':i===nx?' next':''}" data-s="${x[0]}"><i>${x[2]?ICON.ok:i+1}</i><div><b>${x[1]}</b><span>${esc(x[3])}</span></div>${ICON.go}</button>`).join('')}
 $('steps').onclick=e=>{const k=e.target.closest('button')?.dataset.s;if(k==='proj')projForm(P);if(k==='dir'||k==='rooms')step(k);if(k==='photos'){go('camera');if(!stream)camStart()}if(k==='report')report()};
-document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(!g)return;go(g.dataset.go);if(g.dataset.go==='projects')$('saved').open=true});
 const TABS=[['home','Home','<path d="M4 11l8-7 8 7v9h-5.500v-6h-5v6H4z"/>'],['compass','Compass','<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'],['camera','Camera','<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.500"/>']];
 document.querySelector('nav').innerHTML=TABS.map(t=>`<button data-t="${t[0]}"><svg viewBox="0 0 24 24" aria-hidden="true">${t[2]}</svg>${t[1]}</button>`).join('');
 function go(t,back){

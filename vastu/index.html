@@ -181,8 +181,10 @@ header h1{font-size:19px;flex:none;white-space:nowrap}#pick{flex:0 1 auto;margin
 
 <section id="projects" hidden>
   <button class="bk" id="pbk" data-go="home">Back</button>
-  <button class="main" id="newp2" style="min-height:64px;font-size:19px">New project</button>
-  <h2 id="ptitle">Saved projects</h2>
+  <div id="intro"><h2 style="font-size:32px">Check the Vastu of any site</h2><p style="margin-top:8px">Find the building's direction, check each room, take photos and get a report.</p></div>
+  <button class="main" id="newp2" style="min-height:64px;font-size:19px">Start new project</button>
+  <button id="justc">Just use the compass</button>
+  <details id="saved"><summary id="ptitle" style="padding:10px 0;cursor:pointer;color:var(--dim)"></summary><div style="display:grid;gap:16px">
   <input id="q" type="search" placeholder="Search projects" aria-label="Search projects">
   <div id="plist"></div>
   <h3>Backup</h3>
@@ -193,7 +195,8 @@ header h1{font-size:19px;flex:none;white-space:nowrap}#pick{flex:0 1 auto;margin
   <p class="note">Import it at mymaps.google.com to see every project as a named pin. The map is private unless you share it.</p>
   <button id="delp">Delete the open project</button>
   <h3>Survey history</h3><div id="hist"></div>
-  <details><summary style="padding:10px 0;cursor:pointer">Version 1.4.0, update log</summary><p class="note"><b>1.4.0</b>, 24 Dec 2026. Opens on a start screen with New project and your saved projects.</p><p class="note"><b>1.3.0</b>, 24 Dec 2026. Step-by-step site visit. Three tabs in place of five. Compass and camera open by themselves, and location is saved automatically. Shorter report with a much smaller PDF.</p><p class="note"><b>1.2.2</b>, 24 Dec 2026. Building direction is now saved with one button.</p><p class="note"><b>1.2.1</b>, 24 Dec 2026. New versions now load by themselves.</p><p class="note"><b>1.2.0</b>, 24 Dec 2026. The dial can show rooms, Devatas or entrances. Simpler wording. Fixed the page sliding sideways on phones. Photos now carry live GPS, client and project type. Labelled Google Maps pins and a map file of all projects.</p><p class="note"><b>1.1.0</b>, 24 Dec 2026. Dropdowns for entrances, rooms, directions and Devatas. All 32 entrances with their effects; W5 Varuna added, S3 and W3 now marked as current practice only. Room check on the live compass. Irregular outlines and zone areas. New camera layout and video. Project cards.</p><p class="note"><b>1.0.0</b>, 24 Dec 2026. First version.</p></details>
+  <details><summary style="padding:10px 0;cursor:pointer">Version 1.4.1, update log</summary><p class="note"><b>1.4.1</b>, 24 Dec 2026. Clean front page. Saved projects are no longer shown on it.</p><p class="note"><b>1.4.0</b>, 24 Dec 2026. Opens on a start screen with New project and your saved projects.</p><p class="note"><b>1.3.0</b>, 24 Dec 2026. Step-by-step site visit. Three tabs in place of five. Compass and camera open by themselves, and location is saved automatically. Shorter report with a much smaller PDF.</p><p class="note"><b>1.2.2</b>, 24 Dec 2026. Building direction is now saved with one button.</p><p class="note"><b>1.2.1</b>, 24 Dec 2026. New versions now load by themselves.</p><p class="note"><b>1.2.0</b>, 24 Dec 2026. The dial can show rooms, Devatas or entrances. Simpler wording. Fixed the page sliding sideways on phones. Photos now carry live GPS, client and project type. Labelled Google Maps pins and a map file of all projects.</p><p class="note"><b>1.1.0</b>, 24 Dec 2026. Dropdowns for entrances, rooms, directions and Devatas. All 32 entrances with their effects; W5 Varuna added, S3 and W3 now marked as current practice only. Room check on the live compass. Irregular outlines and zone areas. New camera layout and video. Project cards.</p><p class="note"><b>1.0.0</b>, 24 Dec 2026. First version.</p></details>
+  </div></details>
   </div></details>
   <p class="note">By <a href="https://revroomstudio.online/" style="color:var(--gold)">RevRoom.Studio</a></p>
 </section>
