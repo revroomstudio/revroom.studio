@@ -477,6 +477,9 @@ document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(
   const p=projects.find(p=>p.id===l)||projects[0];p?await open(p):await create('Site 1');go('compass');
   msg('Start the compass, or drag the dial to look around it.');
   if(!db)toast('This browser is not keeping records. Save a backup before you leave.');
-  if(window.top===window&&'serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.storage?.persist?.()}
+  if(window.top===window&&'serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;let due=false;
+    const swap=()=>{if(due&&!stream&&!rec&&!reads.length&&!$('dlg').open&&$('report').hidden)flush().finally(()=>location.reload())};
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){due=true;swap();setInterval(swap,4000)}});
+    navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{});navigator.storage?.persist?.()}
 })();
 }
