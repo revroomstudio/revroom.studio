@@ -74,7 +74,8 @@ const photosOf=async pid=>(db?await run('photos','readonly',s=>s.index('pid').ge
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 let projects=[],P=null,photos=[],saveT;
 const blank=n=>({id:uid(),name:n,client:'',address:'',notes:'',created:Date.now(),updated:Date.now(),corners:[],rooms:[],surveys:[],up:0,upSet:false,frontSide:180,rect:[.08,.08,.92,.92],w:'',d:''});
-const flush=async()=>{clearTimeout(saveT);P.updated=Date.now();try{await put('projects',P)}catch{toast('Could not save. The phone may be out of space.')}};
+let entered=false;
+const flush=async()=>{clearTimeout(saveT);if(!P||!projects.includes(P))return;P.updated=Date.now();try{await put('projects',P)}catch{toast('Could not save. The phone may be out of space.')}};
 const save=()=>{clearTimeout(saveT);saveT=setTimeout(flush,350)};
 addEventListener('visibilitychange',()=>{if(document.hidden&&P)flush()});
 
@@ -429,31 +430,32 @@ function ask(title,lab,val='',im='text'){return new Promise(r=>{$('dlg').innerHT
 const bind={address:'address',notes:'notes',pw:'w',pd:'d'};
 for(const i in bind)$(i).oninput=e=>{P[bind[i]]=e.target.value;if(i==='pw'||i==='pd')drawArea();save()};
 const FOLD='<svg viewBox="0 0 24 24"><path d="M4 6h6l2 2.500h8V19H4z"/></svg>';
-function drawList(){const q=$('q').value.toLowerCase();$('cproj').innerHTML=projects.map(p=>opt(p.id,p.name||'Untitled')).join('');$('cproj').value=P.id;
-  $('plist').innerHTML=projects.filter(p=>(p.name+p.client+p.address).toLowerCase().includes(q)).sort((a,b)=>b.updated-a.updated).map(p=>{const c=cnt[p.id]||{n:0};return`<div class="pc">${c.t?`<img class="th" src="${thumb(c.t)}" alt="">`:`<div class="th">${FOLD}</div>`}<div><b>${esc(p.name||'Untitled')}</b><br><span class="note">${esc([p.client,p.ptype].filter(Boolean).join(' · '))}${p.client||p.ptype?'<br>':''}${p.front?`Faces ${Math.round(p.front.tru)%360}° ${zone(p.front.tru)}`:'Facing not recorded'} · ${c.n} photo${c.n===1?'':'s'}<br>${fmtD(p.updated)}</span></div><div class="row">${p===P?'<button disabled>Open now</button>':`<button data-id="${p.id}">Open project</button>`}<button data-r="${p.id}">Report</button>${p.lat!=null?`<a class="btn" href="${esc(mapHref(p.lat,p.lon,pinName(p)))}">Map</a>`:''}</div></div>`}).join('')||'<p class="note">No project matches.</p>'}
+function drawList(){$('pbk').hidden=$('pick').hidden=$('delp').hidden=!entered;$('pick').hidden=!entered;$('ptitle').hidden=!projects.length;$('q').hidden=projects.length<5;const q=$('q').value.toLowerCase();$('cproj').innerHTML=projects.map(p=>opt(p.id,p.name||'Untitled')).join('');$('cproj').value=P.id;
+  $('plist').innerHTML=projects.filter(p=>(p.name+p.client+p.address).toLowerCase().includes(q)).sort((a,b)=>b.updated-a.updated).map(p=>{const c=cnt[p.id]||{n:0};return`<div class="pc">${c.t?`<img class="th" src="${thumb(c.t)}" alt="">`:`<div class="th">${FOLD}</div>`}<div><b>${esc(p.name||'Untitled')}</b><br><span class="note">${(x=>x?esc(x)+'<br>':'')([p.client===p.name?'':p.client,p.ptype].filter(Boolean).join(' · '))}${p.front?`Faces ${Math.round(p.front.tru)%360}° ${zone(p.front.tru)}`:'Direction not saved'} · ${c.n} photo${c.n===1?'':'s'}<br>${fmtD(p.updated)}</span></div><div class="row">${p===P?'<button disabled>Open now</button>':`<button data-id="${p.id}">Open project</button>`}<button data-r="${p.id}">Report</button>${p.lat!=null?`<a class="btn" href="${esc(mapHref(p.lat,p.lon,pinName(p)))}">Map</a>`:''}</div></div>`}).join('')||(projects.length?'<p class="note">No project matches.</p>':'')}
 function fill(){
   for(const i in bind)$(i).value=P[bind[i]]||'';$('pick').firstChild.textContent=P.name||'Untitled';$('up').value=P.upSet?P.up.toFixed(1):'';$('fs').value=P.frontSide;$('dm').value=P.dm||'wall';$('wl').value=P.wl||'';
   $('hist').innerHTML=P.surveys.length?P.surveys.map(s=>`<div class="item"><div>${fmtD(s.at)}<br><span class="note">${s.tru.toFixed(1)}° ${s.decl==null?'magnetic':'true'}, ${ZN[zone(s.tru)]}, ${s.n} reading${s.n>1?'s':''}, within ${s.spread.toFixed(1)}°${s.manual?', by hand':''}</span></div></div>`).join(''):'<p class="note">Facings you save on the Compass tab are listed here.</p>';
   drawSteps();
   drawList();drawArea();drawCorners();drawGps();draw();
 }
-async function open(p){if(P)await flush();P=p;fix=null;reads=[];mode=first=null;pts=[];$('pdone').hidden=true;drawReads();try{localStorage.vastuLast=p.id}catch{}fill();await loadPhotos();drawList();await loadPlan()}
+async function open(p){if(P)await flush();P=p;entered=projects.includes(p);gpsMsg='';try{entered?sessionStorage.vastuOpen=p.id:sessionStorage.removeItem('vastuOpen')}catch{}fix=null;reads=[];mode=first=null;pts=[];$('pdone').hidden=true;drawReads();fill();await loadPhotos();drawList();await loadPlan()}
+const leave=async back=>{await open(blank(''));go('projects',back)};
 const create=async n=>{const p=blank(n);projects.push(p);await put('projects',p);await open(p)};
 const TY=['Residence','Apartment','Shop','Commercial','Office','Interior','Renovation','Healthcare','School','Godown','Plot','Other'];
 function projForm(p){const d=$('dlg'),blankName=p&&/^Site \d+$/.test(p.name);d.innerHTML=`<form><h2>${p?'Project details':'New project'}</h2><label>Client name<input id="nc" value="${esc(p?.client)}"></label><label>Project name<input id="av" value="${blankName?'':esc(p?.name)}" placeholder="Leave empty to use the client name"></label><label>Project type<select id="nt">${opt('','Choose')+TY.map(t=>opt(t,t)).join('')}</select></label><div class="row"><button type="button" id="no">Cancel</button><button class="main">Save</button></div></form>`;
   $('nt').value=p?.ptype||'';$('no').onclick=()=>d.close();d.querySelector('form').onsubmit=async e=>{e.preventDefault();const c=$('nc').value.trim(),n=$('av').value.trim()||c||p?.name,t=$('nt').value;if(!n)return toast('Enter the client name.');d.close();if(!p)await create(n);P.name=n;P.client=c;P.ptype=t;await flush();fill();go('home')};d.showModal()}
-$('newp').onclick=()=>projForm(null);
+$('newp').onclick=$('newp2').onclick=()=>projForm(null);
 $('kml').onclick=()=>{const l=projects.filter(p=>p.lat!=null);if(!l.length)return toast('No project has a GPS position yet.');
   const x=`<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Project sites</name>${l.map(p=>`<Placemark><name>${esc(pinName(p))}</name><description>${esc([p.name,p.front?'Faces '+ZN[zone(p.front.tru)]:'',p.address].filter(Boolean).join(', '))}</description><Point><coordinates>${p.lon},${p.lat},0</coordinates></Point></Placemark>`).join('')}</Document></kml>`;give(new Blob([x],{type:'application/vnd.google-earth.kml+xml'}),'Project sites.kml');const m=projects.length-l.length;if(m)toast(`${m} project${m>1?'s have':' has'} no GPS position, so left out.`)};
 $('plist').onclick=async e=>{const d=e.target.dataset,p=projects.find(p=>p.id===(d.id||d.r));if(!p)return;if(p!==P)await open(p);if(d.r)report();else{go('home');toast('Opened '+p.name)}};
 $('q').oninput=drawList;$('pick').onclick=()=>go('projects');
-$('delp').onclick=async()=>{const v=await ask(`Delete ${P.name}?`,'This removes its photos and records from this phone for good. Type DELETE to confirm');if(v!=='DELETE')return;clearTimeout(saveT);for(const p of await photosOf(P.id))await del('photos',p.id);await del('projects',P.id);projects=projects.filter(p=>p!==P);P=null;projects.length?await open(projects[0]):await create('Site 1');go('home');toast('Project deleted')};
+$('delp').onclick=async()=>{const v=await ask(`Delete ${P.name}?`,'This removes its photos and records from this phone for good. Type DELETE to confirm');if(v!=='DELETE')return;clearTimeout(saveT);for(const p of await photosOf(P.id))await del('photos',p.id);await del('projects',P.id);projects=projects.filter(p=>p!==P);P=null;await leave();toast('Project deleted')};
 const toData=b=>new Promise(r=>{const f=new FileReader;f.onload=()=>r(f.result);f.readAsDataURL(b)});
 $('bak').onclick=async()=>{await flush();toast('Preparing backup…');const ph=[];for(const p of await all('photos'))if(!p.video)ph.push({...p,blob:await toData(p.blob)});give(new Blob([JSON.stringify({app:'vastu-compass',v:1,at:Date.now(),projects,photos:ph})],{type:'application/json'}),`Vastu Compass backup ${new Date().toLocaleDateString('en-CA')}.json`)};
 $('res').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(j.app!=='vastu-compass')throw 0;let n=0;
   for(const p of j.projects){const id=String(p.id).replace(/[^a-z0-9]/gi,''),o=projects.find(x=>x.id===id);if(o&&o.updated>=p.updated)continue;const m={...blank(''),...p,id};await put('projects',m);if(o)projects[projects.indexOf(o)]=m;else projects.push(m);n++}
   for(const p of j.photos){const[h,d]=p.blob.split(','),b=Uint8Array.from(atob(d),c=>c.charCodeAt(0));await put('photos',{...p,blob:new Blob([b],{type:h.slice(5).split(';')[0]})})}
-  const cur=projects.find(p=>p.id===P.id);P=null;await open(cur);toast(`Restored ${n} project${n===1?'':'s'}. Newer records on this phone were kept.`)}catch{toast('That is not a Vastu Compass backup file.')}};
+  const cur=projects.find(p=>p.id===P.id);P=null;if(cur)await open(cur);else await leave();toast(`Restored ${n} project${n===1?'':'s'}. Newer records on this phone were kept.`)}catch{toast('That is not a Vastu Compass backup file.')}};
 
 /* ---------- report ---------- */
 async function report(force){
@@ -514,16 +516,20 @@ $('steps').onclick=e=>{const k=e.target.closest('button')?.dataset.s;if(k==='pro
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
 const TABS=[['home','Home','<path d="M4 11l8-7 8 7v9h-5.500v-6h-5v6H4z"/>'],['compass','Compass','<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'],['camera','Camera','<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.500"/>']];
 document.querySelector('nav').innerHTML=TABS.map(t=>`<button data-t="${t[0]}"><svg viewBox="0 0 24 24" aria-hidden="true">${t[2]}</svg>${t[1]}</button>`).join('');
-function go(t,back){if(!back&&t!==tab){if(t==='home'&&history.state?.t)history.replaceState({},'');else if(tab==='home')history.pushState({t},'');else history.replaceState({t},'')}
+function go(t,back){
+  if(t==='home'&&!entered)t='projects';
+  if(t==='camera'&&!entered){toast('Choose or create a project first.');t='projects'}
+  if(!back&&t!==tab){if(history.state?.t&&tab!=='home')history.replaceState({t},'');else history.pushState({t},'')}
   const mine=t==='compass'||t==='camera'?t:'home';if(tab==='camera'&&t!=='camera'){camStop();camGpsStop()}if(t==='camera'&&S.on)camGps();tab=t;for(const s of document.querySelectorAll('main section'))s.hidden=s.id!==t;for(const b of document.querySelectorAll('nav button'))b.dataset.t===mine?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');scrollTo(0,0);if(t==='plan')drawPlan();if(t==='projects')drawList();if(t==='camera')hud();if(t==='home')drawSteps();draw()}
-addEventListener('popstate',e=>{if(!$('report').hidden){shutReport();return}if($('dlg').open)$('dlg').close();go(e.state?.t||'home',true)});
-document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t;go(t);if(t==='compass'){setC('free');if(!S.on)startSensor()}if(t==='camera'&&!stream)camStart()};
+addEventListener('popstate',e=>{if(!$('report').hidden){shutReport();return}if($('dlg').open)$('dlg').close();if(e.state?.t)go(e.state.t,true);else leave(true)});
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t;go(t);if(t==='compass'){setC('free');if(!S.on)startSensor()}if(t==='camera'&&entered&&!stream)camStart()};
 (async()=>{
   buildDial();drawRing();db=await openDb();
   try{projects=await all('projects')}catch{db=null;projects=[]}
   for(const p of await all('photos'))if(p.cat!=='__plan'){const c=cnt[p.pid]??={n:0,t:p};c.n++}
-  let l=null;try{l=localStorage.vastuLast}catch{}
-  const p=projects.find(p=>p.id===l)||projects[0];p?await open(p):await create('Site 1');history.replaceState({},'');go('home');
+  let l=null;try{l=sessionStorage.vastuOpen}catch{} // only when the page reloads during a visit
+  const p=projects.find(p=>p.id===l);
+  if(p){await open(p);history.replaceState({t:'home'},'');go('home',true)}else{history.replaceState({},'');await leave(true)}
   if(!db)toast('This browser is not keeping records. Save a backup before you leave.');
   if(window.top===window&&'serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;let due=false;
     const swap=()=>{if(due&&!stream&&!rec&&!reads.length&&!$('dlg').open&&$('report').hidden)flush().finally(()=>location.reload())};
