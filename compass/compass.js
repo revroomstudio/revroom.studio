@@ -89,13 +89,13 @@ const wa = t => 'https://wa.me/' + WA + '?text=' + encodeURIComponent(t);
    (set in each page's "Redirect the page" box). Instamojo may add payment_id and payment_status.
    Link to the page itself, never to its /checkout address: that one can show the last page's price. */
 const PAY = {
-  self:  'https://revroomstudio.mojo.page/vastu-self-check', // ₹199 self check, one home
-  pack3: 'https://revroomstudio.mojo.page/compare-3-flats',  // ₹499 compare 3 flats, three checks
-  plan:  'https://revroomstudio.mojo.page/vastu-plan-check'  // ₹799 plan check by RevRoom
+  self:  'https://revroomstudio.mojo.page/vastu-self-check', // ₹199 Quick Vastu Check, one home
+  pack3: 'https://revroomstudio.mojo.page/compare-3-flats',  // ₹999 Smart Vastu Compare · 3 Flats, three checks
+  plan:  'https://revroomstudio.mojo.page/vastu-plan-check'  // ₹499 Vastu Plan Check
 };
-const PRICE = {self: '₹199', pack3: '₹499', plan: '₹799'};
-const REG = {self: '₹299', pack3: '₹699', plan: '₹1,199'}; // regular prices
-const SAVE = {self: '₹100', pack3: '₹200', plan: '₹400'};
+const PRICE = {self: '₹199', pack3: '₹999', plan: '₹499'};
+const REG = {self: '₹299', pack3: '₹1,499', plan: '₹699'}; // regular prices
+const SAVE = {self: '₹100', pack3: '₹500', plan: '₹200'};
 const offer = k => `<span class="offer"><s>${REG[k]}</s> <b>${PRICE[k]}</b> · ${tr('Save', 'বাঁচবে')} ${SAVE[k]}<br>${tr('Special introductory price', 'শুরুর বিশেষ দাম')}</span>`;
 const GRANT = {self: 1, pack3: 3, plan: 1};
 
@@ -725,21 +725,21 @@ function lineForEn(it) {
 function reportText(res) {
   const {items, di} = res, L = [];
   if (LANG === 'bn') {
-    L.push('RevRoom Compass নিজে চেক' + (H.name ? ': ' + H.name : ''));
+    L.push('RevRoom বাস্তু চেক' + (H.name ? ': ' + H.name : ''));
     L.push(kindTxt(H.kind) + '। সদর দরজা ' + dirName(H.facing) + ' মুখী (' + H.facing + '°' + (H.method === 'hand' ? ', নিজে বেছে নেওয়া' : '') + ')।');
     if (H.dim) L.push('মাপ: সামনের দেওয়াল ' + ftIn(H.dim.w) + ', পাশের দেওয়াল ' + ftIn(H.dim.d));
     L.push('সদর দরজার জায়গা: ' + vt(di.v));
     items.forEach(it => L.push(it.name + ': ' + (it.v === 'out' ? 'বসানো হয়নি' : zn(it.z) + ', ' + vt(it.v))));
     return L.join('\n');
   }
-  L.push('RevRoom Compass self check' + (H.name ? ': ' + H.name : ''));
+  L.push('RevRoom Vastu Check' + (H.name ? ': ' + H.name : ''));
   L.push(KINDTXT_EN[H.kind] + '. Front door faces ' + dirName(H.facing) + ' (' + H.facing + '°' + (H.method === 'hand' ? ', chosen by hand' : '') + ').');
   if (H.dim) L.push('Size: front wall ' + ftIn(H.dim.w) + ', side wall ' + ftIn(H.dim.d));
   L.push('Front door position: ' + VT_EN[di.v]);
   items.forEach(it => L.push(it.name + ': ' + (it.v === 'out' ? 'not placed' : (it.z === 'C' ? 'Centre' : ZN[it.z]) + ', ' + VT_EN[it.v])));
   return L.join('\n');
 }
-/* ----- plan upload for the ₹799 plan check (private Supabase store, public key only) ----- */
+/* ----- plan upload for the ₹499 plan check (private Supabase store, public key only) ----- */
 const SB = 'https://cffrdtyyuhcbipwdvxcf.supabase.co';
 const SB_KEY = 'sb_publishable_6P0hg0f9OxAdUhkIcpi14w_HR1dsDHk'; // public key: it can only add uploads, never read them
 const SB_H = {apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY};
@@ -770,14 +770,14 @@ async function markPlanPaid(h) {
 }
 function planForm(paidAlready, noBuyer) {
   return `<div class="upl" id="upl">
-    <p class="lockline">${paidAlready ? tr('Your plan check is paid. Upload your plan to start it.', 'আপনার প্ল্যান চেকের টাকা দেওয়া হয়ে গেছে। শুরু করতে প্ল্যানটা আপলোড করুন।') : tr('Plan check by RevRoom: upload your plan, then pay.', 'RevRoom-এর প্ল্যান চেক: আগে প্ল্যান আপলোড করুন, তারপর পেমেন্ট।')}</p>${paidAlready ? '' : `<p class="price">${offer('plan')}</p>`}
+    <p class="lockline">${paidAlready ? tr('Your Vastu Plan Check is paid. Upload your plan to start it.', 'আপনার বাস্তু প্ল্যান চেকের টাকা দেওয়া হয়ে গেছে। শুরু করতে প্ল্যানটা আপলোড করুন।') : tr('Vastu Plan Check: upload your plan, then pay.', 'বাস্তু প্ল্যান চেক: আগে প্ল্যান আপলোড করুন, তারপর পেমেন্ট।')}</p>${paidAlready ? '' : `<p class="price">${offer('plan')}</p>`}
     <p class="small">${tr('One flat, or one floor of a house, per check. A photo or PDF, up to 3 MB.', 'একটা চেকে একটা ফ্ল্যাট, বা বাড়ির একটা ফ্লোর। ছবি বা PDF, 3 MB পর্যন্ত।')}</p>
     <label class="btn" for="upFile">${tr('Choose plan (photo or PDF)', 'প্ল্যান বেছে নিন (ছবি বা PDF)')}</label><input type="file" id="upFile" accept="image/jpeg,image/png,image/webp,application/pdf" hidden>
     <p class="small" id="upName">${tr('No file chosen yet.', 'এখনও কোনও ফাইল বাছা হয়নি।')}</p>
     ${noBuyer ? `<p class="small">${tr('We use your details above.', 'ওপরে দেওয়া আপনার তথ্যই ব্যবহার হবে।')}</p>` : buyerBox()}
-    <button class="btn main" id="upGo">${paidAlready ? tr('Upload my plan', 'প্ল্যান আপলোড করুন') : tr('Upload plan and pay ₹799', 'প্ল্যান আপলোড করে ₹799 দিন')}</button>
+    <button class="btn main" id="upGo">${paidAlready ? tr('Upload my plan', 'প্ল্যান আপলোড করুন') : tr(`Upload plan and pay ${PRICE.plan}`, `প্ল্যান আপলোড করে ${PRICE.plan} দিন`)}</button>
     <p class="small" id="upMsg" role="status"></p>
-    <p class="price">${paidAlready ? tr('RevRoom marks the rooms on your plan for an exact result. Payment is taken by Instamojo.', 'একদম ঠিক ফলাফলের জন্য RevRoom আপনার প্ল্যানে ঘরগুলো দাগ দিয়ে দেখাবে। পেমেন্ট হয় Instamojo-তে।') : tr('RevRoom marks the rooms on your plan for an exact result, and your self check opens too. Payment is taken by Instamojo.', 'একদম ঠিক ফলাফলের জন্য RevRoom আপনার প্ল্যানে ঘরগুলো দাগ দিয়ে দেখাবে, আর আপনার নিজের চেকের ফলাফলও খুলে যাবে। পেমেন্ট হয় Instamojo-তে।')}</p>
+    <p class="price">${paidAlready ? tr('RevRoom marks the rooms on your plan for an exact result. Payment is taken by Instamojo.', 'একদম ঠিক ফলাফলের জন্য RevRoom আপনার প্ল্যানে ঘরগুলো দাগ দিয়ে দেখাবে। পেমেন্ট হয় Instamojo-তে।') : tr('RevRoom marks the rooms on your plan for an exact result, and your Vastu Check opens too. Payment is taken by Instamojo.', 'একদম ঠিক ফলাফলের জন্য RevRoom আপনার প্ল্যানে ঘরগুলো দাগ দিয়ে দেখাবে, আর আপনার নিজের চেকের ফলাফলও খুলে যাবে। পেমেন্ট হয় Instamojo-তে।')}</p>
   </div>`;
 }
 const planDone = () => `<div class="note ok"><b>${tr('Plan uploaded successfully.', 'প্ল্যান আপলোড হয়ে গেছে।')}</b><br>${tr('RevRoom will check your plan and contact you on the phone number you gave.', 'RevRoom আপনার প্ল্যান দেখে আপনার দেওয়া ফোন নম্বরে যোগাযোগ করবে।')}</div>`;
@@ -802,7 +802,7 @@ function wirePlanForm(txt) {
     try { id = await uploadPlan(file, name, phone, H, inEn(() => reportText(results()))); }
     catch (e) {
       btn.disabled = false;
-      const waL = `<a class="link" href="${wa(tr("Hi RevRoom, I'd like a plan check but the upload did not work.", 'নমস্কার RevRoom, আমি প্ল্যান চেক করাতে চাই, কিন্তু আপলোড হচ্ছে না।'))}" target="_blank" rel="noopener">${tr('message RevRoom on WhatsApp', 'WhatsApp-এ RevRoom-কে মেসেজ করুন')}</a>`;
+      const waL = `<a class="link" href="${wa(tr("Hi RevRoom, I'd like a Vastu Plan Check but the upload did not work.", 'নমস্কার RevRoom, আমি বাস্তু প্ল্যান চেক করাতে চাই, কিন্তু আপলোড হচ্ছে না।'))}" target="_blank" rel="noopener">${tr('message RevRoom on WhatsApp', 'WhatsApp-এ RevRoom-কে মেসেজ করুন')}</a>`;
       $('upMsg').innerHTML = tr(`Your plan did not upload, and you have not been charged. Check your internet and try again. If it still does not work, ${waL}.`, `আপনার প্ল্যান আপলোড হয়নি, আর আপনার কোনও টাকা কাটা হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন। তাও না হলে ${waL}।`);
       $('upMsg').style.color = '#F0A59C'; return;
     }
@@ -917,9 +917,9 @@ function renderLocked(res) {
   const use = S.credits > 0 ? `<button class="btn main" id="useCredit">${tr(`Use 1 of your ${S.credits} check${S.credits === 1 ? '' : 's'} on this home`, `আপনার ${S.credits}টা চেকের 1টা এই বাড়িতে ব্যবহার করুন`)}</button>` : '';
   $('next').innerHTML = `<h3>${tr('See your result', 'আপনার ফলাফল দেখুন')}</h3>${use}
     ${buyerBox()}
-    ${payBtn('self', tr('See my result', 'আমার ফলাফল দেখুন'), !use)}<p class="price">${offer('self')}<br>${tr('For this home.', 'এই বাড়ির জন্য।')}</p>
-    ${payBtn('pack3', tr('Compare 3 flats', '3টে ফ্ল্যাট মিলিয়ে দেখুন'), false)}<p class="price">${offer('pack3')}<br>${tr('3 checks, to see up to 3 homes side by side.', '3টে চেক, 3টে পর্যন্ত বাড়ি পাশাপাশি মিলিয়ে দেখার জন্য।')}</p>
+    ${payBtn('self', tr('See my result', 'আমার ফলাফল দেখুন'), !use)}<p class="price"><b>${tr('Quick Vastu Check · Drag n Drop', 'দ্রুত বাস্তু চেক · ড্র্যাগ এন ড্রপ')}</b><br>${offer('self')}<br>${tr('For this home.', 'এই বাড়ির জন্য।')}</p>
     ${planForm(false, true)}
+    ${payBtn('pack3', tr('Smart Vastu Compare · 3 Flats', 'স্মার্ট বাস্তু তুলনা · 3টে ফ্ল্যাট'), false)}<p class="price">${offer('pack3')}<br>${tr('3 checks, to see up to 3 homes side by side.', '3টে চেক, 3টে পর্যন্ত বাড়ি পাশাপাশি মিলিয়ে দেখার জন্য।')}</p>
     <a class="btn" href="${wa(tr("Hi RevRoom, I'd like remedies advice for my home.\n\n", 'নমস্কার RevRoom, আমি আমার বাড়ির জন্য প্রতিকারের পরামর্শ চাই।\n\n') + shortSum(res, false))}" target="_blank" rel="noopener">${tr('Ask about remedies on WhatsApp', 'প্রতিকারের ব্যাপারে WhatsApp-এ জিজ্ঞেস করুন')}</a><p class="price">${REMEDY()}</p>
     <p class="price">${tr('Payments are taken by Instamojo. After paying, you come back here and your result opens on this phone.', 'পেমেন্ট হয় Instamojo-তে। টাকা দেওয়ার পরে এখানে ফিরে আসবেন, আর এই ফোনেই ফলাফল খুলে যাবে।')}</p>`;
   if (use) $('useCredit').onclick = () => { unlock(H); renderResult(); toast(tr('Unlocked', 'খুলে গেছে')); };
@@ -950,7 +950,7 @@ function renderResult() {
     ${block(tr('Good points', 'ভালো দিকগুলো'), [...(di.v === 'best' || di.v === 'ok' ? [doorIt] : []), ...good.map(i => ({...lineFor(i), cls: i.v}))], 'best')}
     ${block(tr('Mixed guidance', 'বাস্তুর মত আলাদা'), [...(di.v === 'none' ? [doorIt] : []), ...toL(fine)], 'none')}
     ${block(tr('Not checked', 'চেক করা হয়নি'), toL(out), '')}
-    <p class="fine-print">${tr("This is a self check, based on where you placed the rooms by eye. Vastu is a traditional practice: this check describes its traditional preferences and doesn't predict anything about your life. For an exact check, RevRoom can mark it on your plan.", 'এটা নিজে করা চেক। আপনি আন্দাজে ঘরগুলো যেখানে বসিয়েছেন, সেটা দেখেই ফলাফল। বাস্তু একটা পুরনো রীতি। এই চেক শুধু বাস্তুর নিয়মগুলো জানায়, আপনার জীবনে কী হবে তা বলে না। একদম ঠিক ফলাফলের জন্য RevRoom আপনার প্ল্যানে দাগ দিয়ে দেখিয়ে দিতে পারে।')}</p>
+    <p class="fine-print">${tr("This Vastu Check is based on where you placed the rooms by eye. Vastu is a traditional practice: this check describes its traditional preferences and doesn't predict anything about your life. For an exact check, RevRoom can mark it on your plan.", 'এই বাস্তু চেক আপনার বসানো ঘর দেখে করা। আপনি আন্দাজে ঘরগুলো যেখানে বসিয়েছেন, সেটা দেখেই ফলাফল। বাস্তু একটা পুরনো রীতি। এই চেক শুধু বাস্তুর নিয়মগুলো জানায়, আপনার জীবনে কী হবে তা বলে না। একদম ঠিক ফলাফলের জন্য RevRoom আপনার প্ল্যানে দাগ দিয়ে দেখিয়ে দিতে পারে।')}</p>
     <p class="small fixednote">${tr('This result is paid for, so its rooms stay as they are. To try a different layout, tap Check another home.', 'এই ফলাফলের টাকা দেওয়া হয়ে গেছে, তাই এর ঘরগুলো আর বদলানো যাবে না। অন্যভাবে সাজিয়ে দেখতে চাইলে "আরেকটা বাড়ি চেক করুন" চাপুন।')}</p>`;
   const txt = reportText(res);
   const sum = shortSum(res, true);
@@ -964,14 +964,14 @@ function renderResult() {
   $('copy').onclick = () => copyText(reportTextFrom(reportModel(H)));
 }
 /* ===== report template =====
-   One layout for every paid report (self check ₹199, comparison from the 3-check pack ₹499, plan check ₹799).
+   One layout for every paid report (self check ₹199, comparison from the 3-check pack ₹999, plan check ₹499).
    reportModel()/compareModel() describe the report as sections; the same description becomes the copied text
    (reportTextFrom) and the A4 PDF pages (reportPages). The WhatsApp number is never written as text. */
 const SITE = 'revroomstudio.online';
 const repNo = h => 'RR-' + new Date(h.unlocked || h.created || Date.now()).toISOString().slice(2, 10).replace(/-/g, '') + '-' + String(h.id).replace(/[^a-z0-9]/gi, '').slice(-4).toUpperCase();
 const repDate = t => new Date(t || Date.now()).toLocaleDateString(LANG === 'bn' ? 'bn-IN' : 'en-IN', {day: 'numeric', month: 'long', year: 'numeric'});
-const ABOUT = () => tr("About this report: this is a self check made from the details you entered on your phone, where you placed the rooms by eye and the direction your phone's compass read. It is not a site survey or a measured drawing. Vastu is a traditional practice: this report describes its traditional preferences and does not predict anything about your life. For an exact check, RevRoom can mark the rooms on your plan.",
-  'এই রিপোর্ট সম্পর্কে: এটা আপনার ফোনে দেওয়া তথ্য থেকে করা নিজে চেক। ঘরগুলো আপনি আন্দাজে বসিয়েছেন, আর দিক মেপেছে আপনার ফোনের কম্পাস। এটা সাইট সার্ভে বা মাপা নকশা নয়। বাস্তু একটা পুরনো রীতি: এই রিপোর্ট শুধু বাস্তুর প্রচলিত নিয়মগুলো জানায়, আপনার জীবনে কী হবে তা বলে না। একদম ঠিক ফলাফলের জন্য RevRoom আপনার প্ল্যানে ঘরগুলো দাগ দিয়ে দেখিয়ে দিতে পারে।');
+const ABOUT = () => tr("About this report: this Vastu Check is made from the details you entered on your phone, where you placed the rooms by eye and the direction your phone's compass read. It is not a site survey or a measured drawing. Vastu is a traditional practice: this report describes its traditional preferences and does not predict anything about your life. For an exact check, RevRoom can mark the rooms on your plan.",
+  'এই রিপোর্ট সম্পর্কে: এটা আপনার ফোনে দেওয়া তথ্য থেকে করা বাস্তু চেক। ঘরগুলো আপনি আন্দাজে বসিয়েছেন, আর দিক মেপেছে আপনার ফোনের কম্পাস। এটা সাইট সার্ভে বা মাপা নকশা নয়। বাস্তু একটা পুরনো রীতি: এই রিপোর্ট শুধু বাস্তুর প্রচলিত নিয়মগুলো জানায়, আপনার জীবনে কী হবে তা বলে না। একদম ঠিক ফলাফলের জন্য RevRoom আপনার প্ল্যানে ঘরগুলো দাগ দিয়ে দেখিয়ে দিতে পারে।');
 const FOOT = () => tr(`RevRoom Studio · ${SITE} · Message us on WhatsApp from the website`, `RevRoom Studio · ${SITE} · ওয়েবসাইট থেকে WhatsApp-এ মেসেজ করুন`);
 const shortWhy = (it) => { const w = lineFor(it).w; return w.replace(/\s+/g, ' ').trim(); };
 function reportModel(h) {
@@ -1004,9 +1004,9 @@ function reportModel(h) {
       {h: tr('Room by room', 'ঘর ধরে ধরে'), table: {cols: [tr('Room', 'ঘর'), tr('Zone', 'দিক'), tr('Verdict', 'ফলাফল'), tr('Reason', 'কারণ')], rows}}
     ];
     if (out.length) secs.push({h: tr('Not checked', 'চেক করা হয়নি'), p: [out.map(i => i.name).join(', ') + tr(': placed outside the outline.', ': বাড়ির ছকের বাইরে বসানো।')]});
-    if (plan) secs.push({h: tr('Plan check', 'প্ল্যান চেক'), p: [h.planUpload ? tr('Your plan was received. RevRoom will mark the rooms on your plan and contact you on the phone number you gave with the exact result.', 'আপনার প্ল্যান পাওয়া গেছে। RevRoom আপনার প্ল্যানে ঘরগুলো দাগ দিয়ে একদম ঠিক ফলাফল নিয়ে আপনার দেওয়া ফোন নম্বরে যোগাযোগ করবে।') : tr('Paid. Upload your plan from the result page so RevRoom can mark the rooms on it.', 'টাকা দেওয়া হয়ে গেছে। ফলাফলের পাতা থেকে আপনার প্ল্যানটা আপলোড করুন, যাতে RevRoom তাতে ঘরগুলো দাগ দিতে পারে।')]});
-    secs.push({h: tr('Next steps', 'এরপর কী করবেন'), p: [REMEDY(), ...(h.kind === 'build' ? [tr('Redesign to Vastu, before you start building: from ₹2,999.', 'বাড়ি বানানো শুরুর আগে বাস্তু মেনে নতুন করে সাজানো: ₹2,999 থেকে।')] : []), ...(plan ? [] : [tr('Exact check on your plan by RevRoom: ₹799.', 'RevRoom-এর তরফে আপনার প্ল্যানে একদম ঠিক চেক: ₹799।')])]});
-    return {title: plan ? tr('Vastu Plan Check Report', 'বাস্তু প্ল্যান চেক রিপোর্ট') : tr('Vastu Self Check Report', 'বাস্তু নিজে চেক রিপোর্ট'), no: repNo(h), date: repDate(h.unlocked), secs, about: ABOUT(), foot: FOOT()};
+    if (plan) secs.push({h: tr('Vastu Plan Check', 'বাস্তু প্ল্যান চেক'), p: [h.planUpload ? tr('Your plan was received. RevRoom will mark the rooms on your plan and contact you on the phone number you gave with the exact result.', 'আপনার প্ল্যান পাওয়া গেছে। RevRoom আপনার প্ল্যানে ঘরগুলো দাগ দিয়ে একদম ঠিক ফলাফল নিয়ে আপনার দেওয়া ফোন নম্বরে যোগাযোগ করবে।') : tr('Paid. Upload your plan from the result page so RevRoom can mark the rooms on it.', 'টাকা দেওয়া হয়ে গেছে। ফলাফলের পাতা থেকে আপনার প্ল্যানটা আপলোড করুন, যাতে RevRoom তাতে ঘরগুলো দাগ দিতে পারে।')]});
+    secs.push({h: tr('Next steps', 'এরপর কী করবেন'), p: [REMEDY(), ...(h.kind === 'build' ? [tr('Redesign to Vastu, before you start building: from ₹2,999.', 'বাড়ি বানানো শুরুর আগে বাস্তু মেনে নতুন করে সাজানো: ₹2,999 থেকে।')] : []), ...(plan ? [] : [tr(`Vastu Plan Check, an exact check of your plan by RevRoom: ${PRICE.plan}.`, `বাস্তু প্ল্যান চেক, RevRoom আপনার প্ল্যান একদম ঠিকভাবে দেখবে: ${PRICE.plan}।`)])]});
+    return {title: plan ? tr('Vastu Plan Check Report', 'বাস্তু প্ল্যান চেক রিপোর্ট') : tr('Vastu Check Report', 'বাস্তু চেক রিপোর্ট'), no: repNo(h), date: repDate(h.unlocked), secs, about: ABOUT(), foot: FOOT()};
   } finally { H = keep; }
 }
 function compareModel(homes) {
@@ -1018,11 +1018,11 @@ function compareModel(homes) {
   const secs = [
     {h: tr('Homes compared', 'যে বাড়িগুলো মেলানো হল'), table: {cols: [tr('Home', 'বাড়ি'), tr('Door faces', 'দরজা'), tr('Room verdicts', 'ঘরের ফলাফল'), tr('Main points to look at', 'যা দেখে নিতে হবে')],
       rows: rows.map(r => { const m = reportModel(r.h), look = m.secs[2].table.rows.filter(x => x.v === 'avoid').map(x => x.c[0] + ' (' + x.c[1] + ')'); return {c: [nm(r.h), `${dirName(r.h.facing)} (${r.h.facing}°)`, vCount(r.c, '\n'), look.join(', ') || tr('None', 'কিছু নেই')], v: r === best && !tie ? 'best' : 'none'}; })}},
-    {h: tr('Summary', 'সারাংশ'), p: [tie ? tr('Two or more homes score the same. Look at the rooms listed against each one to decide.', 'দুই বা তার বেশি বাড়ির ফলাফল সমান। প্রতিটার পাশে লেখা ঘরগুলো দেখে ঠিক করুন।') : tr(`By the traditional preferences, ${nm(best.h)} sits best (${vt('best')}: ${best.c.best}, ${vt('ok')}: ${best.c.ok}, ${vt('avoid')}: ${best.c.avoid}).`, `বাস্তুর প্রচলিত নিয়মে ${nm(best.h)} সবচেয়ে ভালো (${vt('best')}: ${best.c.best}, ${vt('ok')}: ${best.c.ok}, ${vt('avoid')}: ${best.c.avoid})।`), tr('Each home also has its own self check report with the room-by-room reasons.', 'প্রতিটা বাড়ির ঘর ধরে ধরে কারণসহ নিজের আলাদা রিপোর্টও আছে।')]},
-    {h: tr('Next steps', 'এরপর কী করবেন'), p: [REMEDY(), tr('Exact check on your chosen plan by RevRoom: ₹799.', 'আপনার বেছে নেওয়া প্ল্যানে RevRoom-এর একদম ঠিক চেক: ₹799।')]}
+    {h: tr('Summary', 'সারাংশ'), p: [tie ? tr('Two or more homes score the same. Look at the rooms listed against each one to decide.', 'দুই বা তার বেশি বাড়ির ফলাফল সমান। প্রতিটার পাশে লেখা ঘরগুলো দেখে ঠিক করুন।') : tr(`By the traditional preferences, ${nm(best.h)} sits best (${vt('best')}: ${best.c.best}, ${vt('ok')}: ${best.c.ok}, ${vt('avoid')}: ${best.c.avoid}).`, `বাস্তুর প্রচলিত নিয়মে ${nm(best.h)} সবচেয়ে ভালো (${vt('best')}: ${best.c.best}, ${vt('ok')}: ${best.c.ok}, ${vt('avoid')}: ${best.c.avoid})।`), tr('Each home also has its own Vastu Check report with the room-by-room reasons.', 'প্রতিটা বাড়ির ঘর ধরে ধরে কারণসহ নিজের আলাদা রিপোর্টও আছে।')]},
+    {h: tr('Next steps', 'এরপর কী করবেন'), p: [REMEDY(), tr(`Vastu Plan Check, an exact check of your chosen plan by RevRoom: ${PRICE.plan}.`, `বাস্তু প্ল্যান চেক, RevRoom আপনার বেছে নেওয়া প্ল্যান একদম ঠিকভাবে দেখবে: ${PRICE.plan}।`)]}
   ];
   const first = homes.map(h => h.unlocked || 0).filter(Boolean).sort().pop();
-  return {title: tr('Vastu Comparison Report', 'বাস্তু তুলনা রিপোর্ট'), no: 'RR-CMP-' + new Date(first || Date.now()).toISOString().slice(2, 10).replace(/-/g, '') + '-' + homes.length, date: repDate(), secs, about: ABOUT(), foot: FOOT()};
+  return {title: tr('Smart Vastu Compare Report', 'স্মার্ট বাস্তু তুলনা রিপোর্ট'), no: 'RR-CMP-' + new Date(first || Date.now()).toISOString().slice(2, 10).replace(/-/g, '') + '-' + homes.length, date: repDate(), secs, about: ABOUT(), foot: FOOT()};
 }
 function reportTextFrom(m) {
   const L = ['RevRoom Studio · ' + m.title, tr('Report no. ', 'রিপোর্ট নং ') + m.no + ' · ' + m.date];
