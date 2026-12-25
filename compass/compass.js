@@ -118,60 +118,64 @@ const ftIn = f => { let ft = Math.floor(f + 1e-6), inch = Math.round((f - ft) * 
 /* ===== Vastu data (same room rules as the RevRoom survey compass) ===== */
 const Z16 = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
 const ZN = {N:'North',NNE:'North-north-east',NE:'North-east',ENE:'East-north-east',E:'East',ESE:'East-south-east',SE:'South-east',SSE:'South-south-east',S:'South',SSW:'South-south-west',SW:'South-west',WSW:'West-south-west',W:'West',WNW:'West-north-west',NW:'North-west',NNW:'North-north-west',C:'Centre'};
-const G = (best, ok, avoid) => ({best: best.split(' '), ok: ok.split(' '), avoid: avoid.split(' ')});
+// Room table checked by Atish on 25 Dec 2026: one verdict per zone, in the order of ZC below.
+// B = best, G = ok (Good), D = none (Doubtful), A = avoid.
+const ZC = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW','C'];
+const VMAP = {B: 'best', G: 'ok', D: 'none', A: 'avoid'};
+const G = s => { const a = s.split(' '), o = {best: [], ok: [], none: [], avoid: [], at: {}}; ZC.forEach((z, i) => { const v = VMAP[a[i]]; o[v].push(z); o.at[z] = v; }); return o; };
 const ROOMS = {
-  'Kitchen': G('SE','ESE SSE NW','NE SW N NNE C'),
-  'Master bedroom': G('SW','S W WSW','NE SE ENE C'),
-  'Bedroom': G('W NW','S SW N E WNW NNW','NE SE C'),
-  'Toilet': G('SSW WNW ESE','NW W S','NE SW E N NNE ENE C'),
-  'Pooja room': G('NE','ENE NNE E N W','S SSW SW SE C'),
-  'Living room': G('N E NE','NW NNE ENE C','SW'),
-  'Dining': G('W','E SE S WNW WSW','SW C'),
-  'Staircase': G('S SW W','SSW WSW SE NW','NE NNE ENE C'),
-  "Children's bedroom": G('W NW','N E WNW NNW','SW SE C'),
-  'Guest bedroom': G('NW','WNW NNW W N','SW NE C'),
-  'Study': G('E N NE WSW','W ENE NNE','SW SE C'),
-  'Store': G('SW S W','NW SSW WSW','NE C'),
-  'Balcony': G('N E NE','NW NNE ENE','SW'),
-  'Locker or cash': G('N','E NE NNE','SE SW C'),
-  'Inverter or meter': G('SE','ESE SSE','NE C'),
-  'Borewell or sump': G('NE N E','NNE ENE','SW S SE SSW C'),
-  'Overhead tank': G('SW W','S WSW SSW','NE SE C'),
-  'Septic tank': G('WNW NW','NNW W','NE SW SE E N C'),
-  'Parking': G('NW SE','E N W','SW NE')
+  'Kitchen': G('A A A A D D B G G D A D G G G D A'),
+  'Master bedroom': G('G D A D G A A D G A B G G A D G A'),
+  'Bedroom': G('G D A D G A A D G A B G G A B G A'),
+  "Children's bedroom": G('G G B G G A A D D A A G G A G G A'),
+  'Guest bedroom': G('G D A D G A A D D A A G G A B G A'),
+  'Toilet': G('A A A A A B D A G B A D G B G D A'),
+  'Pooja room': G('G G B G G D A A A A A D G D A D G'),
+  'Staircase': G('A A A A D D G G B G B G B G G G A'),
+  'Living room': G('G G G B B D D D D A A D G A B G G'),
+  'Dining': G('G G G G G G G G G D D G B A G G A'),
+  'Study': G('G G B G B G D D D A G G G A D D A'),
+  'Store': G('A A A A A D G G G G B G G G G G A'),
+  'Balcony': G('B G B G B A D D A A A D D D G G A'),
+  'Locker or cash': G('G D A D D D A D G G B G G D A D A'),
+  'Inverter or meter': G('D A A A D G B G D D D D D D G D A'),
+  'Borewell or sump': G('G G B G G D A A A A A A A A A D A'),
+  'Overhead tank': G('A A A A A A A D G G B G G D D D A'),
+  'Septic tank': G('A A A A A G A D A G A D D B G D A'),
+  'Parking': G('G D A D G G G G D A A A D G B G A')
 };
 const FIRST = 8; // rooms shown before "More rooms"
 const SHORT = {'Master bedroom':'Master bed',"Children's bedroom":"Kids' bed",'Guest bedroom':'Guest bed','Locker or cash':'Locker','Inverter or meter':'Meter','Borewell or sump':'Sump','Overhead tank':'OH tank','Septic tank':'Septic','Living room':'Living','Pooja room':'Pooja'};
 const WHY = {
   'Kitchen': 'Tradition links the South-east with Agni, the fire, so the kitchen is placed there.',
   'Master bedroom': 'Tradition gives the South-west, the heaviest and most stable corner, to the head of the family.',
-  'Toilet': 'Tradition keeps toilets away from the North-east and the centre of the home.',
+  'Toilet': 'Tradition places toilets in in-between zones such as the East-south-east, South-south-west or West-north-west, away from the North-east and the centre.',
   'Pooja room': 'Tradition keeps the North-east light, clean and calm, which suits prayer.',
-  'Living room': 'Tradition prefers the North and East for the most used, open rooms.',
+  'Living room': 'Tradition prefers the East side, and the North-west, for the most used, open rooms.',
   'Staircase': 'Tradition places the heavy staircase in the South or West, and keeps the North-east light.',
   'Borewell or sump': 'Tradition places water underground in the North-east.',
   'Overhead tank': 'Tradition places heavy weight on top in the South-west.',
-  'Locker or cash': 'Tradition links the North with Kubera, the keeper of wealth.'
+  'Locker or cash': 'Tradition keeps cash and the locker in the South-west, opening towards the North.'
 };
 const CENTRE_WHY = 'Tradition keeps the centre of the home (Brahmasthan) open and light.';
 const WHYB = {
   'Kitchen': 'বাস্তু মতে দক্ষিণ-পূর্ব (অগ্নি কোণ) আগুনের দিক, তাই রান্নাঘর ওখানে রাখা হয়।',
   'Master bedroom': 'বাস্তু মতে দক্ষিণ-পশ্চিম কোণ বাড়ির সবচেয়ে ভারী আর মজবুত কোণ। এটা বাড়ির কর্তার ঘরের জন্য।',
-  'Toilet': 'বাস্তু মতে টয়লেট উত্তর-পূর্ব (ঈশান কোণ) আর বাড়ির মাঝখান থেকে দূরে রাখা হয়।',
+  'Toilet': 'বাস্তু মতে টয়লেট পূর্ব-দক্ষিণ-পূর্ব, দক্ষিণ-দক্ষিণ-পশ্চিম বা পশ্চিম-উত্তর-পশ্চিমের মতো মাঝের দিকে রাখা হয়, উত্তর-পূর্ব (ঈশান কোণ) আর মাঝখান থেকে দূরে।',
   'Pooja room': 'বাস্তু মতে উত্তর-পূর্ব (ঈশান কোণ) হালকা, পরিষ্কার আর শান্ত রাখা হয়। পুজোর জন্য এটাই ঠিক জায়গা।',
-  'Living room': 'বাস্তু মতে যে ঘরে সবাই বেশি বসে, সেই খোলামেলা ঘর উত্তর আর পূর্বে রাখা ভালো।',
+  'Living room': 'বাস্তু মতে যে ঘরে সবাই বেশি বসে, সেই খোলামেলা ঘর পূর্ব দিকে বা উত্তর-পশ্চিমে রাখা ভালো।',
   'Staircase': 'বাস্তু মতে ভারী সিঁড়ি দক্ষিণ বা পশ্চিমে রাখা হয়, আর উত্তর-পূর্ব হালকা রাখা হয়।',
   'Borewell or sump': 'বাস্তু মতে মাটির নিচের জল উত্তর-পূর্বে (ঈশান কোণে) রাখা হয়।',
   'Overhead tank': 'বাস্তু মতে ছাদের ভারী জিনিস দক্ষিণ-পশ্চিমে রাখা হয়।',
-  'Locker or cash': 'বাস্তু মতে উত্তর দিক টাকাপয়সার দেবতা কুবেরের দিক।'
+  'Locker or cash': 'বাস্তু মতে টাকাপয়সা আর লকার দক্ষিণ-পশ্চিমে রাখা হয়, মুখ থাকে উত্তরের দিকে।'
 };
 const CENTRE_WHYB = 'বাস্তু মতে বাড়ির মাঝখান (ব্রহ্মস্থান) খোলা আর হালকা রাখা হয়।';
 // main door: 32 parts of the outer edge, clockwise from the north-east corner.
 // TEXT = favourable in Brihat Samhita. PRACT = accepted by many consultants today.
 const TEXT = [2,3,11,19,20,26,27,28], PRACT = [10,18];
 const doorV = i => TEXT.includes(i) ? 'best' : PRACT.includes(i) ? 'ok' : i === 1 ? 'none' : 'avoid';
-const VT_EN = {best:'Preferred', ok:'Acceptable', avoid:'Usually avoided', none:'No firm rule', out:'Outside the home'};
-const VT_BN = {best:'ভালো জায়গা', ok:'চলতে পারে', avoid:'সাধারণত রাখা হয় না', none:'বাঁধা নিয়ম নেই', out:'বাড়ির বাইরে'};
+const VT_EN = {best:'Best', ok:'Good', avoid:'Avoid', none:'Doubtful', out:'Outside the home'};
+const VT_BN = {best:'সবচেয়ে ভালো', ok:'ভালো', avoid:'এড়ানো ভালো', none:'নিশ্চিত নয়', out:'বাড়ির বাইরে'};
 const vt = v => (LANG === 'bn' ? VT_BN : VT_EN)[v];
 const vCount = (c, sep = ', ') => ['best', 'ok', 'none', 'avoid'].map(v => `${vt(v)}: ${c[v]}`).join(sep); // same labels as the report's Verdict column
 const ZNB = {N:'উত্তর',NNE:'উত্তর-উত্তর-পূর্ব',NE:'উত্তর-পূর্ব',ENE:'পূর্ব-উত্তর-পূর্ব',E:'পূর্ব',ESE:'পূর্ব-দক্ষিণ-পূর্ব',SE:'দক্ষিণ-পূর্ব',SSE:'দক্ষিণ-দক্ষিণ-পূর্ব',S:'দক্ষিণ',SSW:'দক্ষিণ-দক্ষিণ-পশ্চিম',SW:'দক্ষিণ-পশ্চিম',WSW:'পশ্চিম-দক্ষিণ-পশ্চিম',W:'পশ্চিম',WNW:'পশ্চিম-উত্তর-পশ্চিম',NW:'উত্তর-পশ্চিম',NNW:'উত্তর-উত্তর-পশ্চিম',C:'মাঝখান'};
@@ -183,8 +187,8 @@ const rn = t => LANG === 'bn' ? (RNB[t] || t) : t;
 const rnShort = t => LANG === 'bn' ? (SHORTB[t] || RNB[t] || t) : (SHORT[t] || t);
 const BLAB = {N:'উ',NE:'উ-পূ',E:'পূ',SE:'দ-পূ',S:'দ',SW:'দ-প',W:'প',NW:'উ-প'}; // board letters
 const zoneOf = b => Z16[Math.round(norm(b) / 22.5) % 16];
-const rate = (type, z) => { const g = ROOMS[type]; if (!g) return 'none'; for (const k of ['best','ok','avoid']) if (g[k].includes(z)) return k; return 'none'; };
-const prefText = type => ROOMS[type].best.map(zn).join(tr(' or ', ' বা '));
+const rate = (type, z) => { const g = ROOMS[type]; return (g && g.at[z]) || 'none'; };
+const prefText = type => { const b = ROOMS[type].best.map(zn); return b.length > 1 ? b.slice(0, -1).join(', ') + tr(' or ', ' বা ') + b[b.length - 1] : b[0]; };
 const D8 = [['N',0],['NE',45],['E',90],['SE',135],['S',180],['SW',225],['W',270],['NW',315]];
 const dirName = d => zn(zoneOf(d));
 
@@ -233,14 +237,14 @@ function renderHome() {
   const done = S.homes.filter(h => h.facing != null || h.kind);
   $('saved').hidden = !done.length;
   const open = done.filter(h => h.unlocked && h.rooms.length && h.facing != null);
-  const cmp = open.length >= 2 ? `<div class="cmp"><h3>${tr('Compare your homes', 'আপনার বাড়িগুলো পাশাপাশি দেখুন')}</h3><div class="cmpRow head"><span>${tr('Home', 'বাড়ি')}</span><span>${tr('Good', 'ভালো')}</span><span>${tr('Fine', 'চলবে')}</span><span>${tr('To look at', 'দেখে নিন')}</span></div>${open.map(h => { const c = summaryOf(h); return `<div class="cmpRow"><span>${esc(h.name || tr('Unnamed home', 'নাম দেওয়া হয়নি'))}<br><span class="small">${tr('Door faces ' + dirName(h.facing), 'দরজা ' + dirName(h.facing) + ' মুখী')}</span></span><b class="g">${c.g}</b><b class="o">${c.f}</b><b class="a">${c.l}</b></div>`; }).join('')}<div class="row"><button data-cmp="pdf">${tr('Comparison report (PDF)', 'তুলনা রিপোর্ট (PDF)')}</button><button data-cmp="copy">${tr('Copy comparison', 'তুলনা কপি করুন')}</button></div></div>` : '';
+  const cmp = open.length >= 2 ? `<div class="cmp"><h3>${tr('Compare your homes', 'আপনার বাড়িগুলো পাশাপাশি দেখুন')}</h3><div class="cmpRow head"><span>${tr('Home', 'বাড়ি')}</span><span>${tr('Good', 'ভালো')}</span><span>${vt('none')}</span><span>${tr('To look at', 'দেখে নিন')}</span></div>${open.map(h => { const c = summaryOf(h); return `<div class="cmpRow"><span>${esc(h.name || tr('Unnamed home', 'নাম দেওয়া হয়নি'))}<br><span class="small">${tr('Door faces ' + dirName(h.facing), 'দরজা ' + dirName(h.facing) + ' মুখী')}</span></span><b class="g">${c.g}</b><b class="o">${c.f}</b><b class="a">${c.l}</b></div>`; }).join('')}<div class="row"><button data-cmp="pdf">${tr('Comparison report (PDF)', 'তুলনা রিপোর্ট (PDF)')}</button><button data-cmp="copy">${tr('Copy comparison', 'তুলনা কপি করুন')}</button></div></div>` : '';
   const cr = S.credits > 0 ? `<p class="small">${tr(`You have ${S.credits} paid check${S.credits === 1 ? '' : 's'} to use.`, `আপনার ${S.credits}টা কেনা চেক এখনও বাকি আছে।`)}</p>` : '';
   $('savedList').innerHTML = cr + cmp + done.map(h => `<div class="it"><span>${esc(h.name || tr('Unnamed home', 'নাম দেওয়া হয়নি'))}<br><span class="small">${tr(`${h.rooms.length} room${h.rooms.length === 1 ? '' : 's'} placed${h.unlocked ? ' · result open' : ''}`, `${h.rooms.length}টা ঘর বসানো${h.unlocked ? ' · ফলাফল খোলা' : ''}`)}</span></span><button data-open="${h.id}">${tr('Open', 'খুলুন')}</button><button data-del="${h.id}" aria-label="${tr('Delete', 'মুছুন')}">${tr('Delete', 'মুছুন')}</button></div>`).join('');
   if (open.length >= 2 || S.credits) $('saved').open = true;
 }
 function summaryOf(h) {
   const keep = H; H = h;
-  try { const {items, di} = results(); const n = v => items.filter(i => i.v === v).length + (di.v === v); return {g: n('best'), f: n('ok') + n('none'), l: n('avoid'), best: n('best'), ok: n('ok'), none: n('none'), avoid: n('avoid')}; }
+  try { const {items, di} = results(); const n = v => items.filter(i => i.v === v).length + (di.v === v); return {g: n('best') + n('ok'), f: n('none'), l: n('avoid'), best: n('best'), ok: n('ok'), none: n('none'), avoid: n('avoid')}; }
   finally { H = keep; }
 }
 $('savedList').addEventListener('click', e => {
@@ -539,7 +543,7 @@ function renderInfo() {
   if (!r) { box.innerHTML = `<span class="small">${H.rooms.length ? tr('Tap a room on the plan to see its result, or add more rooms below.', 'কোনও ঘরের ফলাফল দেখতে প্ল্যানে সেটার উপর চাপুন, বা নিচ থেকে আরও ঘর যোগ করুন।') : tr('Tap a room below to add it, or drag it straight onto the plan.', 'নিচের কোনও ঘরে চাপলে সেটা যোগ হবে, বা সোজা টেনে প্ল্যানে বসান।')}</span>`; return; }
   const pi = placeInfo(r);
   const where = pi.v === 'out' ? tr('Move it inside the outline', 'বাড়ির ছকের ভিতরে আনুন') : zn(pi.z);
-  const nearTxt = pi.near && pi.nearV !== pi.v ? tr(`Close to the ${ZN[pi.near]}, where it would be ${VT_EN[pi.nearV].toLowerCase()}.`, `${ZNB[pi.near]} দিকের খুব কাছে। ওখানে হলে: ${VT_BN[pi.nearV]}।`) : '';
+  const nearTxt = pi.near && pi.nearV !== pi.v ? tr(`Close to the ${ZN[pi.near]}, where it would be rated ${VT_EN[pi.nearV]}.`, `${ZNB[pi.near]} দিকের খুব কাছে। ওখানে হলে: ${VT_BN[pi.nearV]}।`) : '';
   box.innerHTML = `<span class="t"><b><span class="dot ${pi.v}"></span>${esc(fullLabel(r))}: ${where}</b><span class="small">${pi.v === 'out' ? '' : vt(pi.v) + tr('. ', '। ')}${nearTxt}</span></span><button id="delTok">${tr('Remove', 'সরান')}</button>`;
   $('delTok').onclick = () => { H.rooms = H.rooms.filter(x => x.id !== r.id); sel = null; save(); renderRooms(); drawBoard(); };
 }
@@ -704,9 +708,9 @@ function lineForBn(it) {
   const near = it.near && it.nearV !== it.v ? ` এটা ${ZNB[it.near]} দিকের খুব কাছে, তাই প্ল্যানে একবার মিলিয়ে নিন।` : '';
   const t = `${it.name} ${at}`;
   if (it.v === 'best') return {t, w: why + near};
-  if (it.v === 'avoid') return {t, w: `এখানে সাধারণত রাখা হয় না। ভালো দিক: ${prefText(it.r.type)}।${near}`};
-  if (it.v === 'ok') return {t, w: `চলতে পারে। সবচেয়ে ভালো দিক: ${prefText(it.r.type)}।${near}`};
-  return {t, w: `এই জায়গার জন্য বাঁধা নিয়ম নেই।${near}`};
+  if (it.v === 'avoid') return {t, w: `এখানে সাধারণত রাখা হয় না। সবচেয়ে ভালো দিক: ${prefText(it.r.type)}।${near}`};
+  if (it.v === 'ok') return {t, w: `এখানে ভালো। সবচেয়ে ভালো দিক: ${prefText(it.r.type)}।${near}`};
+  return {t, w: `এই জায়গা নিয়ে বাস্তুর মত আলাদা আলাদা। সবচেয়ে ভালো দিক: ${prefText(it.r.type)}।${near}`};
 }
 function lineForEn(it) {
   if (it.v === 'out') return {t: `${it.name} is outside the outline`, w: 'Go back and move it inside the home to check it.'};
@@ -714,9 +718,9 @@ function lineForEn(it) {
   const why = it.z === 'C' && it.v === 'avoid' ? CENTRE_WHY : (WHY[it.r.type] || `Tradition prefers the ${prefText(it.r.type)} for this.`);
   const near = it.near && it.nearV !== it.v ? ` It sits close to the ${ZN[it.near]}, so check it on the plan.` : '';
   if (it.v === 'best') return {t: `${it.name} in ${where}`, w: why + near};
-  if (it.v === 'avoid') return {t: `${it.name} in ${where}`, w: `Usually avoided here. Preferred: ${prefText(it.r.type)}.${near}`};
-  if (it.v === 'ok') return {t: `${it.name} in ${where}`, w: `Acceptable. The first choice is the ${prefText(it.r.type)}.${near}`};
-  return {t: `${it.name} in ${where}`, w: `No firm rule for this place.${near}`};
+  if (it.v === 'avoid') return {t: `${it.name} in ${where}`, w: `Usually avoided here. The first choice is the ${prefText(it.r.type)}.${near}`};
+  if (it.v === 'ok') return {t: `${it.name} in ${where}`, w: `Good here. The first choice is the ${prefText(it.r.type)}.${near}`};
+  return {t: `${it.name} in ${where}`, w: `Traditional guidance is mixed for this place. The first choice is the ${prefText(it.r.type)}.${near}`};
 }
 function reportText(res) {
   const {items, di} = res, L = [];
@@ -895,7 +899,7 @@ function shortSum(res, open) {
   const size = H.dim ? (LANG === 'bn' ? ` মাপ ${ftIn(H.dim.w)} × ${ftIn(H.dim.d)}।` : ` Size ${ftIn(H.dim.w)} × ${ftIn(H.dim.d)}.`) : '';
   const head = tr(`${KINDTXT_EN[H.kind] || 'Home'}. Front door faces ${dirName(H.facing)} (${H.facing}°).${size}`, `${kindTxt(H.kind)}। সদর দরজা ${dirName(H.facing)} মুখী (${H.facing}°)।${size}`);
   if (!open) return who + head + tr(` ${n} room${n === 1 ? '' : 's'} placed.`, ` ${n}টা ঘর বসানো হয়েছে।`);
-  const look = items.filter(i => i.v === 'avoid'), nGood = items.filter(i => i.v === 'best').length + (di.v === 'best'), nLook = look.length + (di.v === 'avoid');
+  const look = items.filter(i => i.v === 'avoid'), nGood = items.filter(i => i.v === 'best' || i.v === 'ok').length + (di.v === 'best' || di.v === 'ok'), nLook = look.length + (di.v === 'avoid');
   const where = it => it.z === 'C' ? tr('Centre', 'মাঝখান') : zn(it.z);
   const list = [...(di.v === 'avoid' ? [tr('Front door position', 'সদর দরজার জায়গা')] : []), ...look.map(i => i.name + ' (' + where(i) + ')')];
   return who + head + '\n' + tr(`${nGood} good point${nGood === 1 ? '' : 's'}, ${nLook} to look at${list.length ? ': ' + list.join(', ') : ''}.`, `${nGood}টা ভালো দিক, ${nLook}টা দেখে নেওয়ার মতো${list.length ? ': ' + list.join(', ') : ''}।`);
@@ -926,13 +930,13 @@ function renderResult() {
   const res = results(), {items, di} = res;
   if (!H.unlocked) return renderLocked(res);
   $('copy').hidden = false; $('print').hidden = false; $('resBack').hidden = true;
-  const good = items.filter(i => i.v === 'best'), fine = items.filter(i => i.v === 'ok' || i.v === 'none'), look = items.filter(i => i.v === 'avoid'), out = items.filter(i => i.v === 'out');
+  const good = [...items.filter(i => i.v === 'best'), ...items.filter(i => i.v === 'ok')], fine = items.filter(i => i.v === 'none'), look = items.filter(i => i.v === 'avoid'), out = items.filter(i => i.v === 'out');
   const doorIt = LANG === 'bn'
-    ? {t: 'সদর দরজা', w: di.v === 'best' ? 'বাস্তু মতে দেওয়ালের এই অংশে সদর দরজা ভালো।' : di.v === 'avoid' ? `দেওয়ালের এই অংশে সাধারণত সদর দরজা রাখা হয় না।${di.hint ? (di.hint === 'left' ? ' একই দেওয়ালে আরও বাঁদিকে হলে ভালো।' : ' একই দেওয়ালে আরও ডানদিকে হলে ভালো।') : ''}` : di.v === 'ok' ? 'এখন অনেক বাস্তু বিশেষজ্ঞ দেওয়ালের এই অংশে সদর দরজা মেনে নেন।' : 'দেওয়ালের এই অংশের জন্য বাঁধা নিয়ম নেই।'}
-    : {t: 'Front door', w: di.v === 'best' ? 'This part of the wall is traditionally favoured for the main door.' : di.v === 'avoid' ? `This part of the wall is usually avoided for the main door.${di.hint ? ' A spot further ' + di.hint + ' along the same wall is preferred.' : ''}` : di.v === 'ok' ? 'Many consultants today accept this part of the wall for the main door.' : 'No firm rule for this part of the wall.'};
+    ? {t: 'সদর দরজা', w: di.v === 'best' ? 'বাস্তু মতে দেওয়ালের এই অংশে সদর দরজা ভালো।' : di.v === 'avoid' ? `দেওয়ালের এই অংশে সাধারণত সদর দরজা রাখা হয় না।${di.hint ? (di.hint === 'left' ? ' একই দেওয়ালে আরও বাঁদিকে হলে ভালো।' : ' একই দেওয়ালে আরও ডানদিকে হলে ভালো।') : ''}` : di.v === 'ok' ? 'এখন অনেক বাস্তু বিশেষজ্ঞ দেওয়ালের এই অংশে সদর দরজা মেনে নেন।' : 'দেওয়ালের এই অংশ নিয়ে বাস্তুর মত আলাদা আলাদা।'}
+    : {t: 'Front door', w: di.v === 'best' ? 'This part of the wall is traditionally favoured for the main door.' : di.v === 'avoid' ? `This part of the wall is usually avoided for the main door.${di.hint ? ' A spot further ' + di.hint + ' along the same wall is preferred.' : ''}` : di.v === 'ok' ? 'Many consultants today accept this part of the wall for the main door.' : 'Traditional guidance is mixed for this part of the wall.'};
   if (di.skew) doorIt.w += tr(' Your home faces between two directions, so treat the door result as a guide.', ' আপনার বাড়ি দুটো দিকের মাঝামাঝি মুখ করে আছে, তাই দরজার ফলাফলটা মোটামুটি হিসেবে ধরুন।');
-  const nGood = good.length + (di.v === 'best'), nLook = look.length + (di.v === 'avoid'), nFine = fine.length + (di.v === 'ok' || di.v === 'none');
-  const block = (title, arr, cls) => arr.length ? `<div class="grp"><h3>${title}</h3>${arr.map(x => `<div class="it2 ${cls}"><b>${esc(x.t)}</b><span class="w">${esc(x.w)}</span></div>`).join('')}</div>` : '';
+  const nGood = good.length + (di.v === 'best' || di.v === 'ok'), nLook = look.length + (di.v === 'avoid'), nFine = fine.length + (di.v === 'none');
+  const block = (title, arr, cls) => arr.length ? `<div class="grp"><h3>${title}</h3>${arr.map(x => `<div class="it2 ${x.cls || cls}"><b>${esc(x.t)}</b><span class="w">${esc(x.w)}</span></div>`).join('')}</div>` : '';
   const toL = a => a.map(lineFor);
   $('report').innerHTML = `
     <div class="sum">
@@ -940,11 +944,11 @@ function renderResult() {
       <span class="small">${esc(kindTxt(H.kind))}${H.name ? ' · ' + esc(H.name) : ''}</span>
       <h2>${tr(`Your home has ${nGood} good point${nGood === 1 ? '' : 's'} and ${nLook} point${nLook === 1 ? '' : 's'} to look at.`, `আপনার বাড়িতে ${nGood}টা ভালো দিক আর ${nLook}টা দেখে নেওয়ার মতো দিক আছে।`)}</h2>
       <span class="small">${tr(`Front door faces ${dirName(H.facing)}, ${H.facing}°${H.method === 'hand' ? ' (chosen by hand)' : ''}`, `সদর দরজা ${dirName(H.facing)} মুখী, ${H.facing}°${H.method === 'hand' ? ' (নিজে বেছে নেওয়া)' : ''}`)}${H.dim ? tr(` · Size ${ftIn(H.dim.w)} × ${ftIn(H.dim.d)}`, ` · মাপ ${ftIn(H.dim.w)} × ${ftIn(H.dim.d)}`) : ''}</span>
-      <div class="counts"><div class="g"><b>${nGood}</b>${tr('Good', 'ভালো')}</div><div class="o"><b>${nFine}</b>${tr('Fine', 'চলবে')}</div><div class="a"><b>${nLook}</b>${tr('To look at', 'দেখে নিন')}</div></div>
+      <div class="counts"><div class="g"><b>${nGood}</b>${tr('Good', 'ভালো')}</div><div class="o"><b>${nFine}</b>${vt('none')}</div><div class="a"><b>${nLook}</b>${tr('To look at', 'দেখে নিন')}</div></div>
     </div>
     ${block(tr('Points to look at', 'যেগুলো দেখে নেওয়া দরকার'), [...(di.v === 'avoid' ? [doorIt] : []), ...toL(look)], 'avoid')}
-    ${block(tr('Good points', 'ভালো দিকগুলো'), [...(di.v === 'best' ? [doorIt] : []), ...toL(good)], 'best')}
-    ${block(tr('Fine', 'চলবে'), [...(di.v === 'ok' || di.v === 'none' ? [doorIt] : []), ...toL(fine)], 'ok')}
+    ${block(tr('Good points', 'ভালো দিকগুলো'), [...(di.v === 'best' || di.v === 'ok' ? [doorIt] : []), ...good.map(i => ({...lineFor(i), cls: i.v}))], 'best')}
+    ${block(tr('Mixed guidance', 'বাস্তুর মত আলাদা'), [...(di.v === 'none' ? [doorIt] : []), ...toL(fine)], 'none')}
     ${block(tr('Not checked', 'চেক করা হয়নি'), toL(out), '')}
     <p class="fine-print">${tr("This is a self check, based on where you placed the rooms by eye. Vastu is a traditional practice: this check describes its traditional preferences and doesn't predict anything about your life. For an exact check, RevRoom can mark it on your plan.", 'এটা নিজে করা চেক। আপনি আন্দাজে ঘরগুলো যেখানে বসিয়েছেন, সেটা দেখেই ফলাফল। বাস্তু একটা পুরনো রীতি। এই চেক শুধু বাস্তুর নিয়মগুলো জানায়, আপনার জীবনে কী হবে তা বলে না। একদম ঠিক ফলাফলের জন্য RevRoom আপনার প্ল্যানে দাগ দিয়ে দেখিয়ে দিতে পারে।')}</p>
     <p class="small fixednote">${tr('This result is paid for, so its rooms stay as they are. To try a different layout, tap Check another home.', 'এই ফলাফলের টাকা দেওয়া হয়ে গেছে, তাই এর ঘরগুলো আর বদলানো যাবে না। অন্যভাবে সাজিয়ে দেখতে চাইলে "আরেকটা বাড়ি চেক করুন" চাপুন।')}</p>`;
@@ -975,10 +979,10 @@ function reportModel(h) {
   try {
     const {items, di} = results();
     const placed = items.filter(i => i.v !== 'out'), out = items.filter(i => i.v === 'out');
-    const nGood = placed.filter(i => i.v === 'best').length + (di.v === 'best'), nOk = placed.filter(i => i.v === 'ok' || i.v === 'none').length + (di.v === 'ok' || di.v === 'none'), nLook = placed.filter(i => i.v === 'avoid').length + (di.v === 'avoid');
+    const nGood = placed.filter(i => i.v === 'best' || i.v === 'ok').length + (di.v === 'best' || di.v === 'ok'), nOk = placed.filter(i => i.v === 'none').length + (di.v === 'none'), nLook = placed.filter(i => i.v === 'avoid').length + (di.v === 'avoid');
     const where = it => it.z === 'C' ? tr('Centre', 'মাঝখান') : zn(it.z);
     const lookNames = [...(di.v === 'avoid' ? [tr('Front door', 'সদর দরজা')] : []), ...placed.filter(i => i.v === 'avoid').map(i => `${i.name} (${where(i)})`)];
-    const goodNames = [...(di.v === 'best' ? [tr('Front door', 'সদর দরজা')] : []), ...placed.filter(i => i.v === 'best').map(i => `${i.name} (${where(i)})`)];
+    const goodNames = [...(di.v === 'best' || di.v === 'ok' ? [tr('Front door', 'সদর দরজা')] : []), ...placed.filter(i => i.v === 'best' || i.v === 'ok').map(i => `${i.name} (${where(i)})`)];
     const plan = !!h.planPaid;
     const prop = [
       [tr('Home', 'বাড়ি'), h.name || tr('Not named', 'নাম দেওয়া হয়নি')],
@@ -992,7 +996,7 @@ function reportModel(h) {
     if (goodNames.length) summary.push(tr('Sits well: ', 'ঠিক জায়গায় আছে: ') + goodNames.join(', ') + tr('.', '।'));
     summary.push(lookNames.length ? tr('To look at: ', 'দেখে নেওয়া দরকার: ') + lookNames.join(', ') + tr('.', '।') : tr('No room sits in a place that tradition usually avoids.', 'কোনও ঘরই এমন জায়গায় নেই যেটা বাস্তুতে সাধারণত এড়ানো হয়।'));
     if (di.skew) summary.push(tr('The home faces between two directions, so treat the door result as a guide.', 'বাড়িটা দুটো দিকের মাঝামাঝি মুখ করে আছে, তাই দরজার ফলাফলটা মোটামুটি হিসেবে ধরুন।'));
-    const doorRow = {c: [tr('Front door', 'সদর দরজা'), dirName(h.facing) + tr(' wall', ' দিকের দেওয়াল'), vt(di.v), di.v === 'best' ? tr('Traditionally favoured part of the wall for the main door.', 'বাস্তু মতে দেওয়ালের এই অংশে সদর দরজা ভালো।') : di.v === 'avoid' ? tr('Usually avoided for the main door' + (di.hint ? `; a spot further ${di.hint} on the same wall is preferred.` : '.'), 'দেওয়ালের এই অংশে সাধারণত সদর দরজা রাখা হয় না' + (di.hint ? (di.hint === 'left' ? '; একই দেওয়ালে আরও বাঁদিকে হলে ভালো।' : '; একই দেওয়ালে আরও ডানদিকে হলে ভালো।') : '।')) : di.v === 'ok' ? tr('Many consultants today accept this part of the wall.', 'এখন অনেক বাস্তু বিশেষজ্ঞ দেওয়ালের এই অংশ মেনে নেন।') : tr('No firm rule for this part of the wall.', 'দেওয়ালের এই অংশের জন্য বাঁধা নিয়ম নেই।')], v: di.v};
+    const doorRow = {c: [tr('Front door', 'সদর দরজা'), dirName(h.facing) + tr(' wall', ' দিকের দেওয়াল'), vt(di.v), di.v === 'best' ? tr('Traditionally favoured part of the wall for the main door.', 'বাস্তু মতে দেওয়ালের এই অংশে সদর দরজা ভালো।') : di.v === 'avoid' ? tr('Usually avoided for the main door' + (di.hint ? `; a spot further ${di.hint} on the same wall is preferred.` : '.'), 'দেওয়ালের এই অংশে সাধারণত সদর দরজা রাখা হয় না' + (di.hint ? (di.hint === 'left' ? '; একই দেওয়ালে আরও বাঁদিকে হলে ভালো।' : '; একই দেওয়ালে আরও ডানদিকে হলে ভালো।') : '।')) : di.v === 'ok' ? tr('Many consultants today accept this part of the wall.', 'এখন অনেক বাস্তু বিশেষজ্ঞ দেওয়ালের এই অংশ মেনে নেন।') : tr('Traditional guidance is mixed for this part of the wall.', 'দেওয়ালের এই অংশ নিয়ে বাস্তুর মত আলাদা আলাদা।')], v: di.v};
     const rows = [doorRow, ...placed.map(it => ({c: [it.name, where(it), vt(it.v), shortWhy(it)], v: it.v}))];
     const secs = [
       {h: tr('Property', 'সম্পত্তির তথ্য'), kv: prop},
@@ -1014,7 +1018,7 @@ function compareModel(homes) {
   const secs = [
     {h: tr('Homes compared', 'যে বাড়িগুলো মেলানো হল'), table: {cols: [tr('Home', 'বাড়ি'), tr('Door faces', 'দরজা'), tr('Room verdicts', 'ঘরের ফলাফল'), tr('Main points to look at', 'যা দেখে নিতে হবে')],
       rows: rows.map(r => { const m = reportModel(r.h), look = m.secs[2].table.rows.filter(x => x.v === 'avoid').map(x => x.c[0] + ' (' + x.c[1] + ')'); return {c: [nm(r.h), `${dirName(r.h.facing)} (${r.h.facing}°)`, vCount(r.c, '\n'), look.join(', ') || tr('None', 'কিছু নেই')], v: r === best && !tie ? 'best' : 'none'}; })}},
-    {h: tr('Summary', 'সারাংশ'), p: [tie ? tr('Two or more homes score the same. Look at the rooms listed against each one to decide.', 'দুই বা তার বেশি বাড়ির ফলাফল সমান। প্রতিটার পাশে লেখা ঘরগুলো দেখে ঠিক করুন।') : tr(`By the traditional preferences, ${nm(best.h)} sits best (${vt('best')}: ${best.c.best}, ${vt('avoid')}: ${best.c.avoid}).`, `বাস্তুর প্রচলিত নিয়মে ${nm(best.h)} সবচেয়ে ভালো (${vt('best')}: ${best.c.best}, ${vt('avoid')}: ${best.c.avoid})।`), tr('Each home also has its own self check report with the room-by-room reasons.', 'প্রতিটা বাড়ির ঘর ধরে ধরে কারণসহ নিজের আলাদা রিপোর্টও আছে।')]},
+    {h: tr('Summary', 'সারাংশ'), p: [tie ? tr('Two or more homes score the same. Look at the rooms listed against each one to decide.', 'দুই বা তার বেশি বাড়ির ফলাফল সমান। প্রতিটার পাশে লেখা ঘরগুলো দেখে ঠিক করুন।') : tr(`By the traditional preferences, ${nm(best.h)} sits best (${vt('best')}: ${best.c.best}, ${vt('ok')}: ${best.c.ok}, ${vt('avoid')}: ${best.c.avoid}).`, `বাস্তুর প্রচলিত নিয়মে ${nm(best.h)} সবচেয়ে ভালো (${vt('best')}: ${best.c.best}, ${vt('ok')}: ${best.c.ok}, ${vt('avoid')}: ${best.c.avoid})।`), tr('Each home also has its own self check report with the room-by-room reasons.', 'প্রতিটা বাড়ির ঘর ধরে ধরে কারণসহ নিজের আলাদা রিপোর্টও আছে।')]},
     {h: tr('Next steps', 'এরপর কী করবেন'), p: [REMEDY(), tr('Exact check on your chosen plan by RevRoom: ₹799.', 'আপনার বেছে নেওয়া প্ল্যানে RevRoom-এর একদম ঠিক চেক: ₹799।')]}
   ];
   const first = homes.map(h => h.unlocked || 0).filter(Boolean).sort().pop();
@@ -1041,7 +1045,7 @@ async function reportPages(m) {
   try { await Promise.all(['600 40px Playfair', '400 26px Archivo', '600 26px Archivo', '400 26px Bangla', '600 26px Bangla'].map(f => document.fonts.load(f, 'Aবা'))); } catch {}
   const F = (w, px, serif) => `${w} ${px}px ${serif ? 'Playfair,Bangla,Georgia,serif' : 'Archivo,Bangla,system-ui,sans-serif'}`;
   const C = {ink: '#0E2A1F', dim: '#55645C', gold: '#B8890F', line: '#D9D3C4', band: '#0E2A1F', head: '#F1ECDF',
-    v: {best: ['#1F7A4D', '#DDF0E4'], ok: ['#8A6A0A', '#F6E8BF'], none: ['#5E6B64', '#ECECE7'], avoid: ['#B3261E', '#F8DCD8'], out: ['#5E6B64', '#ECECE7']}};
+    v: {best: ['#1F7A4D', '#DDF0E4'], ok: ['#2E6B45', '#E8F3EC'], none: ['#8A6A0A', '#F6E8BF'], avoid: ['#B3261E', '#F8DCD8'], out: ['#5E6B64', '#ECECE7']}};
   const W = A4.w - 2 * A4.m, bottom = A4.h - 120;
   const pages = []; let cx, y;
   const wrap = (t, maxW) => { const out = []; String(t).split('\n').forEach(par => { let line = ''; par.split(/\s+/).filter(Boolean).forEach(w => { const t2 = line ? line + ' ' + w : w; if (cx.measureText(t2).width > maxW && line) { out.push(line); line = w; } else line = t2; }); out.push(line); }); return out; };
