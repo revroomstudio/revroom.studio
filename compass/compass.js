@@ -1544,13 +1544,13 @@ function reportModel(h) {
       {h: tr('In plain words', 'সহজ কথায়'), p: plainWords(p, si.n)}];
     if (p.todo.length) secs.push({h: tr('Top things to do first', 'প্রথমে যা করবেন'), lead: TODO_LEAD(), todo: p.todo});
     secs.push({h: tr('Property', 'বাড়ির তথ্য'), kv: p.kv});
-    if (plan) secs.push({h: tr('Your plan with the 16 zones', '১৬টি দিক অনুযায়ী আপনার প্ল্যান'), lead: ZONE_NOTE(), fig: figModel(h)});
+    if (plan) secs.push({h: tr('Your plan with the 16 zones', '১৬টি দিক অনুযায়ী আপনার প্ল্যান'), lead: ZONE_NOTE(), fig: figModel(h),
+      small: h.planUpload ? [tr('RevRoom has a copy of your plan and will contact you on WhatsApp if anything needs checking.', 'RevRoom-এর কাছে আপনার প্ল্যানের একটি কপি আছে। কিছু দেখার থাকলে WhatsApp-এ আপনার সঙ্গে যোগাযোগ করা হবে।')] : undefined});
     secs.push({h: tr('Room by room', 'ঘর অনুযায়ী মূল্যায়ন'), table: {cols: [tr('Room', 'ঘর'), tr('Zone', 'দিক'), tr('Rating', 'মূল্যায়ন'), tr('Reason', 'কারণ')], rows: p.rows}, note: TABLE_NOTE()});
     if (plan && p.fixes.length) secs.push({h: tr('What you can change, by likely cost', 'কী কী বদলাতে পারেন, সম্ভাব্য খরচ অনুযায়ী'), lead: FIX_LEAD(), fixes: p.fixes, small: [COST_NOTE()]});
     if (plan && p.steps.length && si.after > si.n) secs.push(scoreSteps(p, true));
     if (plan && p.colours.length) secs.push(colourSec(p, true));
     if (p.out.length) secs.push({h: tr('Not checked', 'যা দেখা হয়নি'), p: [p.out.map(i => i.name).join(', ') + tr(': placed outside the outline.', ': বাড়ির নকশার বাইরে বসানো হয়েছে।')]});
-    if (plan) secs.push({h: tr('Your plan', 'আপনার বাড়ির পরিকল্পনা'), p: [h.planUpload ? tr('A copy of your plan was received. RevRoom will look at it and contact you on WhatsApp if anything needs checking.', 'আপনার বাড়ির পরিকল্পনার একটি কপি পাওয়া গেছে। RevRoom সেটি দেখে প্রয়োজন হলে WhatsApp-এ আপনার সঙ্গে যোগাযোগ করবে।') : tr('Paid. Upload your plan from the result page so RevRoom has a copy.', 'পেমেন্ট হয়ে গেছে। ফলাফলের পাতা থেকে আপনার প্ল্যান আপলোড করুন, যাতে RevRoom-এর কাছে একটি কপি থাকে।')]});
     if (!plan) { const nFix = p.fixes.reduce((a, g) => a + g.lines.length, 0);
       secs.push({h: tr('Want the full picture? Upgrade to the Vastu Plan Check', 'পুরো ছবি চান? বিস্তারিত বাস্তু পরিকল্পনা পরীক্ষায় আপগ্রেড করুন'), list: [
         tr('Your own plan with the 16 zones drawn on it, and every room numbered.', 'আপনার নিজের প্ল্যানের উপর ১৬টি দিক আঁকা, প্রতিটি ঘর নম্বর দেওয়া।'),
@@ -1595,7 +1595,7 @@ function compareModel(homes) {
     if (p.steps.length && r.after > r.n) secs.push(scoreSteps(p, false));
   });
   const cols = []; rows.forEach(r => r.p.colours.forEach(c => { if (!cols.some(x => x.name === c.name)) cols.push(c); }));
-  if (cols.length) secs.push({...colourSec({colours: cols}, true), page: true, h: tr('Colours that suit each room, in any of these homes', 'কোন ঘরে কোন রং ভালো, যে বাড়িই নিন')});
+  if (cols.length) secs.push({...colourSec({colours: cols}, true), h: tr('Colours that suit each room, in any of these homes', 'কোন ঘরে কোন রং ভালো, যে বাড়িই নিন')});
   secs.push({h: tr('What to do next', 'এরপর কী করবেন?'), svc: [{...UPGRADE(), t: tr('Vastu Plan Check for your chosen home', 'বেছে নেওয়া বাড়ির বিস্তারিত বাস্তু পরিকল্পনা পরীক্ষা')}, ...NEXT_SVC()], p: [CONTACT_LINE()]});
   secs.push({h: tr('About this report', 'এই রিপোর্ট সম্পর্কে'), small: [COST_NOTE(), ...ABOUT_P()]});
   return {title: tr('Smart Vastu Compare Report', 'স্মার্ট বাস্তু তুলনা রিপোর্ট'), no: cmpNo(homes), date: repDate(), secs, foot: FOOT()};
@@ -1631,8 +1631,16 @@ async function reportPages(m) {
   try { await Promise.all(['600 40px Playfair', '400 26px Archivo', '600 26px Archivo', '400 26px Bangla', '600 26px Bangla'].map(f => document.fonts.load(f, 'Aবা'))); } catch {}
   for (const s of m.secs) if (s.fig && s.fig.src && !s.fig.img) { try { const im = new Image(); im.src = s.fig.src; await im.decode(); s.fig.img = im; } catch {} }
   // Use the largest size that gives the fewest pages, so a report never spills a few lines onto an extra page.
-  const ks = [1, 0.94, 0.88], runs = ks.map(k => drawPages(m, k)), least = Math.min(...runs.map(p => p.length));
-  return runs.find(p => p.length === least);
+  // Also try the 16-zone drawing after the room table (the table can split across pages, the drawing cannot), so a
+  // drawing that does not fit leaves no half-empty page. Pick the fewest pages, then the larger text, then the usual order.
+  const orders = [m];
+  m.secs.forEach((s, i) => { if (s.fig) { const t = m.secs.findIndex((x, j) => j > i && x.table); if (t > i) { const a = m.secs.slice(); a.splice(i, 1); a.splice(t, 0, s); orders.push({...m, secs: a}); } } });
+  const ks = [1, 0.94, 0.88]; let best = null;
+  // fewest pages first; then the least empty space left mid-report (a large drawing pushed over leaves a half-empty page),
+  // counting larger text as a small plus so the report is not shrunk for a few lines
+  const cost = (p, k) => p.length * 1e5 + p.gap - k * 400;
+  for (const k of ks) for (const o of orders) { const p = drawPages(o, k); p.cost = cost(p, k); if (!best || p.cost < best.cost) best = p; }
+  return best;
 }
 function drawPages(m, k) {
   const F = (w, px, serif) => `${w} ${px}px ${serif ? 'Playfair,Bangla,Georgia,serif' : 'Archivo,Bangla,system-ui,sans-serif'}`;
@@ -1678,6 +1686,7 @@ function drawPages(m, k) {
   const legH = ms => { const t = cx.getTransform(); cx.setTransform(1, 0, 0, 1, 0, 0); const h = legDraw(ms, 0, true); cx.setTransform(t); return h; };
   const bottomFor = ms => { const h = legH(ms); return (A4.h - 104 - (h ? h + 18 : 0)) / k; };
   const page = () => {
+    if (pages.length) pages[pages.length - 1].gap = Math.max(0, (bottomFor(marks) - y) * k); // empty space left at the bottom of the page just filled
     const cv = document.createElement('canvas'); cv.width = A4.w; cv.height = A4.h; cx = cv.getContext('2d'); marks = new Set(); pages.push({cv, marks});
     { const ft = cx.fillText.bind(cx), mt = cx.measureText.bind(cx); cx.fillText = (t, ...a) => ft(bnD(t), ...a); cx.measureText = t => mt(bnD(t)); }
     cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = '#FFFFFF'; cx.fillRect(0, 0, A4.w, A4.h); cx.textBaseline = 'top';
@@ -1694,7 +1703,8 @@ function drawPages(m, k) {
   const para = (t, font, color, lh, indent = 0) => { cx.font = font; wrap(t, W - indent).forEach(l => { need(lh); cx.font = font; cx.fillStyle = color; cx.fillText(l, A4.m + indent, y); y += lh; }); };
   let hn = 0;
   const heading = (s, more) => {
-    if (s.page && y > 196 / k + 10) page();
+    // a home's own part starts on a fresh page, unless more than a third of this page is still free (then it carries on here)
+    if (s.page && y > 196 / k + 10 && bottomFor(marks) - y < 0.33 * (bottomFor(marks) - 196 / k)) page();
     if (s.sub) { need(70 + more); cx.fillStyle = C.ink; cx.font = F(600, 27, true); cx.fillText(s.h, A4.m, y); y += 46; return; }
     need(70 + more); const t = (++hn) + '. ' + s.h; cx.fillStyle = C.gold; cx.fillRect(A4.m, y + 6, 6, 30); cx.fillStyle = C.ink; cx.font = F(600, 32, true); cx.fillText(t, A4.m + 20, y); y += 54;
   };
@@ -1732,8 +1742,23 @@ function drawPages(m, k) {
     y += 14;
   };
   const costChip = (tier, xr, y0) => { const t = TIER_BADGE(tier); cx.font = F(600, 16, false); const tw = cx.measureText(t).width + 26; rr(xr - tw, y0, tw, 30, 15, COST_COL[tier]); cx.fillStyle = '#FFFFFF'; cx.textAlign = 'center'; cx.fillText(t, xr - tw / 2, y0 + 7); cx.textAlign = 'left'; return tw; };
+  // How tall the drawing and its key are at a given width (share of the page width).
+  const KEY_NOTE = () => tr('Numbered dot: a room, coloured by its rating. Dashed lines: the 16 zones, drawn from the centre of the home. Shaded box: the centre. Circles at the edge: the main directions.', 'নম্বর দেওয়া বিন্দু: একটি ঘর, তার মূল্যায়নের রঙে। ডটেড দাগ: বাড়ির মাঝখান থেকে টানা ১৬টি দিক। হালকা রঙের বাক্স: মাঝখান। ধারের গোল চিহ্ন: প্রধান দিকগুলি।');
+  const figSize = (g, frac) => {
+    const fw = Math.round(W * frac), fh = Math.round(fw * g.ar), kw = W - fw - 34;
+    cx.font = F(400, 21, false); let kh = 40 + 6;
+    [tr('Front door · ', 'সদর দরজা · ') + vt(g.door.v), ...g.items.map(it => `${it.name} · ${it.z} · ${vt(it.v)}`)].forEach(t => { kh += wrap(t, kw - 52).length * 28 + 12; });
+    cx.font = F(400, 19, false); kh += wrap(KEY_NOTE(), kw).length * 26;
+    cx.font = F(400, 20, false); const nh = wrap(g.src2 || g.note, W).length * 28 + 42;
+    return {fw, fh, h: Math.max(fh, kh) + nh};
+  };
+  // Shrink the drawing a little (never below 0.36 of the width) rather than leave half a page empty.
+  const FIG_FR = [0.44, 0.41, 0.38, 0.36];
+  const figMin = g => figSize(g, FIG_FR[FIG_FR.length - 1]).h;
   const drawFig = g => {
-    const fw = Math.round(W * 0.44), fh = Math.round(fw * g.ar), x0 = A4.m, y0 = (need(fh + 70, 'zone', 'rate'), y), P = (u, v) => [x0 + u * fw, y0 + v * fh];
+    const bot = bottomFor(new Set([...marks, 'zone', 'rate']));
+    let fr = FIG_FR.find(f => y + figSize(g, f).h <= bot) || FIG_FR[0];
+    const fw = figSize(g, fr).fw, fh = Math.round(fw * g.ar), x0 = A4.m, y0 = (need(figSize(g, fr).h - 42, 'zone', 'rate'), y), P = (u, v) => [x0 + u * fw, y0 + v * fh];
     cx.save(); cx.fillStyle = '#FBF9F3'; cx.fillRect(x0, y0, fw, fh); cx.strokeStyle = C.line; cx.lineWidth = 2; cx.strokeRect(x0, y0, fw, fh);
     cx.beginPath(); cx.rect(x0, y0, fw, fh); cx.clip();
     if (g.img && g.pb) { const [a, b] = P(g.pb[0], g.pb[1]), [c2, d] = P(g.pb[2], g.pb[3]); cx.globalAlpha = 0.85; cx.drawImage(g.img, a, b, c2 - a, d - b); cx.globalAlpha = 1; }
@@ -1763,12 +1788,12 @@ function drawPages(m, k) {
     const dot = n => (a, b, col) => { cx.fillStyle = col[0]; cx.beginPath(); cx.arc(a, b, 15, 0, 7); cx.fill(); cx.fillStyle = '#FFFFFF'; cx.font = F(600, 16, false); cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(String(n), a, b + 1); cx.textAlign = 'left'; cx.textBaseline = 'top'; };
     keyRow((a, b, col) => { cx.fillStyle = col[0]; cx.fillRect(a - 17, b - 9, 34, 18); }, tr('Front door · ', 'সদর দরজা · ') + vt(g.door.v), C.v[g.door.v] || C.v.none);
     g.items.forEach(it => keyRow(dot(it.n), `${it.name} · ${it.z} · ${vt(it.v)}`, C.v[it.v] || C.v.none));
-    ky += 6; cx.font = F(400, 19, false); wrap(tr('Numbered dot: a room, coloured by its rating. Dashed lines: the 16 zones, drawn from the centre of the home. Shaded box: the centre. Circles at the edge: the main directions.', 'নম্বর দেওয়া বিন্দু: একটি ঘর, তার মূল্যায়নের রঙে। ডটেড দাগ: বাড়ির মাঝখান থেকে টানা ১৬টি দিক। হালকা রঙের বাক্স: মাঝখান। ধারের গোল চিহ্ন: প্রধান দিকগুলি।'), kw).forEach(t => { cx.fillStyle = C.dim; cx.fillText(t, kx, ky); ky += 26; });
+    ky += 6; cx.font = F(400, 19, false); wrap(KEY_NOTE(), kw).forEach(t => { cx.fillStyle = C.dim; cx.fillText(t, kx, ky); ky += 26; });
     y = Math.max(y0 + fh, ky) + 14; para(g.src2 || g.note, F(400, 20, false), C.dim, 28); y += 28;
   };
   page();
   m.secs.forEach(s => {
-    heading(s, s.score ? 420 : s.fig ? Math.round(W * 0.44 * s.fig.ar) + 160 : s.table ? 180 : s.todo ? 220 : s.fixes ? 200 : s.kv ? 120 : s.svc ? s.svc.length * 150 + 60 : 40);
+    heading(s, s.score ? 420 : s.fig ? figMin(s.fig) + 110 : s.table ? 180 : s.todo ? 150 : s.fixes ? 150 : s.kv ? 120 : s.svc ? 210 : 40);
     if (s.score) {
       const n = s.score.n, col = C.v[scoreV(n)], hh = 120; need(hh + 30, 'rate', 'scale');
       cx.fillStyle = col[1]; cx.fillRect(A4.m, y, W, hh); cx.fillStyle = col[0]; cx.fillRect(A4.m, y, 8, hh);
@@ -1870,13 +1895,15 @@ function drawPages(m, k) {
     }
     if (s.small) { s.small.forEach(x => { para(x, F(400, 21, false), C.dim, 30); y += 10; }); y += 16; }
   });
-  return pages.map(({cv, marks: ms}, i) => {
+  const out = pages.map(({cv, marks: ms}, i) => {
     cx = cv.getContext('2d'); cx.setTransform(1, 0, 0, 1, 0, 0); cx.textBaseline = 'top';
     const lh = legH(ms); if (lh) { const top = A4.h - 100 - lh; rr(LX, top, LW, lh, 10, '#FBF8F0'); cx.strokeStyle = C.line; cx.lineWidth = 2; cx.stroke(); legDraw(ms, top, false); }
     cx.fillStyle = C.line; cx.fillRect(A4.m, A4.h - 84, A4.w - 2 * A4.m, 1); cx.fillStyle = C.dim; cx.font = F(400, 20, false); cx.fillText(m.foot, A4.m, A4.h - 66);
     cx.textAlign = 'right'; cx.fillText(tr(`Page ${i + 1} of ${pages.length}`, `পাতা ${i + 1} / ${pages.length}`), A4.w - A4.m, A4.h - 66); cx.textAlign = 'left';
     return cv;
   });
+  out.gap = pages.slice(0, -1).reduce((a, p) => a + (p.gap || 0), 0); // empty space on all but the last page
+  return out;
 }
 
 function figModel(h) {
