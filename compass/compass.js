@@ -23,6 +23,7 @@ let LANG = (() => { try { const u = new URLSearchParams(location.search.slice(1)
 const tr = (en, bn) => LANG === 'bn' ? bn : en;
 const inEn = fn => { const k = LANG; LANG = 'en'; try { return fn(); } finally { LANG = k; } }; // what RevRoom's store keeps stays in English
 const BN = { // the fixed words on the page, by data-i18n key
+  lgPriv: 'গোপনীয়তা', lgTerms: 'শর্তাবলি', lgRef: 'রিফান্ড', lgDel: 'ডেলিভারি', lgCon: 'যোগাযোগ',
   stHome: 'বাড়ি', stDir: 'দিক', stRooms: 'ঘর', stRes: 'ফলাফল',
   hPooja: 'ঠাকুরঘর', hKitchen: 'রান্নাঘর', hToilet: 'টয়লেট',
   h1: 'বাড়ি বানাচ্ছেন বা কিনছেন? আগে বাস্তু মিলিয়ে নিন।',
@@ -78,6 +79,7 @@ function applyLang() {
   document.querySelectorAll('[data-i18n-ph]').forEach(el => { if (!el.dataset.enPh) el.dataset.enPh = el.placeholder; el.placeholder = LANG === 'bn' ? BN[el.dataset.i18nPh] : el.dataset.enPh; });
   const b = document.getElementById('lang'); b.textContent = LANG === 'bn' ? 'English' : 'বাংলা'; b.lang = LANG === 'bn' ? 'en' : 'bn';
   b.setAttribute('aria-label', LANG === 'bn' ? 'Switch to English' : 'বাংলায় দেখুন');
+  document.querySelectorAll('#legalFoot a').forEach(x => { x.href = x.getAttribute('href').split('?')[0] + (LANG === 'bn' ? '?lang=bn' : ''); });
 }
 
 /* ===== RevRoom contact (WhatsApp only, number never shown as text) ===== */
