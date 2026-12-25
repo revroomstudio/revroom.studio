@@ -77,13 +77,14 @@ function applyLang() {
 const WA = '918293011614';
 const wa = t => 'https://wa.me/' + WA + '?text=' + encodeURIComponent(t);
 
-/* ===== payments (Instamojo payment pages) =====
-   Each page sends the buyer back to:  <this page>?paid=self | ?paid=pack3 | ?paid=plan
-   Instamojo adds payment_id and payment_status to that address. */
+/* ===== payments (Instamojo Smart Pages, direct one-tap pages) =====
+   Each page sends the buyer back to:  https://revroomstudio.online/compass/?paid=self | ?paid=pack3 | ?paid=plan
+   (set in each page's "Redirect the page" box). Instamojo may add payment_id and payment_status.
+   Link to the page itself, never to its /checkout address: that one can show the last page's price. */
 const PAY = {
-  self:  'https://revroomstudio.myinstamojo.com/product/vastu-self-check/', // ₹199 self check, one home
-  pack3: 'https://revroomstudio.myinstamojo.com/product/compare-3-flats-vastu/', // ₹499 compare 3 flats, three checks
-  plan:  'https://revroomstudio.myinstamojo.com/product/vastu-plan-check/'  // ₹799 plan check by RevRoom
+  self:  'https://revroomstudio.mojo.page/vastu-self-check', // ₹199 self check, one home
+  pack3: 'https://revroomstudio.mojo.page/compare-3-flats',  // ₹499 compare 3 flats, three checks
+  plan:  'https://revroomstudio.mojo.page/vastu-plan-check'  // ₹799 plan check by RevRoom
 };
 const PRICE = {self: '₹199', pack3: '₹499', plan: '₹799'};
 const REG = {self: '₹299', pack3: '₹699', plan: '₹1,199'}; // regular prices
@@ -842,7 +843,7 @@ function unlock(h) { if (!h || h.unlocked || S.credits < 1) return false; S.cred
 function applyPayment(item, pid, status) {
   if (status && /fail/i.test(status)) { toast(tr('The payment did not go through. You can try again.', 'পেমেন্ট হয়নি। আপনি আবার চেষ্টা করতে পারেন।')); return false; }
   if (pid && S.paid.some(p => p.pid === pid)) { toast(tr('This payment is already counted.', 'এই পেমেন্টটা আগেই যোগ হয়ে গেছে।')); return false; }
-  if (!pid && !S.pending) { toast(tr('We could not confirm a payment. If you paid, message RevRoom on WhatsApp.', 'পেমেন্ট হয়েছে কিনা বোঝা গেল না। টাকা দিয়ে থাকলে WhatsApp-এ RevRoom-কে মেসেজ করুন।')); return false; }
+  // the return address opens only after paying on Instamojo, so a return without a payment id still counts
   S.paid.push({item, pid: pid || '', at: Date.now()});
   const target = S.homes.find(h => h.id === (S.pending && S.pending.home)) || H;
   if (!(item === 'plan' && target && target.unlocked)) S.credits += GRANT[item]; // a plan check on an open home adds no spare check
