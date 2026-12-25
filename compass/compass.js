@@ -30,7 +30,7 @@ const BN = { // the fixed words on the page, by data-i18n key
   lead: 'কাগজে রান্নাঘর সরানো সহজ। ঢালাইয়ের পরে আর নয়।',
   how1: 'সদর দরজার বাইরে দাঁড়িয়ে দু\'বার দিক মাপুন',
   how2: 'আপনার ঘরগুলি বাড়ির ছকে বা প্ল্যানের ছবিতে টেনে বসান',
-  how3: 'দেখুন কোনগুলি ভালো, আর কোনগুলি একবার দেখে নেওয়া দরকার',
+  how3: 'দেখুন কোনগুলি ভালো, আর কোনগুলি সংশোধন করার মত',
   go: 'চেক শুরু করুন',
   takes: 'মোটামুটি 5 মিনিট লাগে। আপনার ঘরের তথ্য এই ফোনেই থাকে।',
   saved: 'এই ফোনে রাখা চেকগুলি',
@@ -240,7 +240,7 @@ function renderHome() {
   const done = S.homes.filter(h => h.facing != null || h.kind);
   $('saved').hidden = !done.length;
   const open = done.filter(h => h.unlocked && h.rooms.length && h.facing != null);
-  const cmp = open.length >= 2 ? `<div class="cmp"><h3>${tr('Compare your homes', 'আপনার বাড়িগুলি পাশাপাশি দেখুন')}</h3><div class="cmpRow head"><span>${tr('Home', 'বাড়ি')}</span><span>${tr('Good', 'ভালো')}</span><span>${vt('none')}</span><span>${tr('To look at', 'দেখে নিন')}</span></div>${open.map(h => { const c = summaryOf(h); return `<div class="cmpRow"><span>${esc(h.name || tr('Unnamed home', 'নাম দেওয়া হয়নি'))}<br><span class="small">${tr('Door faces ' + dirName(h.facing), 'দরজা ' + dirName(h.facing) + ' মুখী')}</span></span><b class="g">${c.g}</b><b class="o">${c.f}</b><b class="a">${c.l}</b></div>`; }).join('')}<div class="row"><button data-cmp="pdf">${tr('Comparison report (PDF)', 'তুলনা রিপোর্ট (PDF)')}</button><button data-cmp="copy">${tr('Copy comparison', 'তুলনা কপি করুন')}</button></div></div>` : '';
+  const cmp = open.length >= 2 ? `<div class="cmp"><h3>${tr('Compare your homes', 'আপনার বাড়িগুলি পাশাপাশি দেখুন')}</h3><div class="cmpRow head"><span>${tr('Home', 'বাড়ি')}</span><span>${vt('best')}</span><span>${vt('ok')}</span><span>${vt('none')}</span><span>${vt('avoid')}</span></div>${open.map(h => { const c = summaryOf(h); return `<div class="cmpRow"><span>${esc(h.name || tr('Unnamed home', 'নাম দেওয়া হয়নি'))}<br><span class="small">${tr('Door faces ' + dirName(h.facing), 'দরজা ' + dirName(h.facing) + ' মুখী')}</span></span><b class="g">${c.best}</b><b class="k">${c.ok}</b><b class="o">${c.f}</b><b class="a">${c.l}</b></div>`; }).join('')}<div class="row"><button data-cmp="pdf">${tr('Comparison report (PDF)', 'তুলনা রিপোর্ট (PDF)')}</button><button data-cmp="copy">${tr('Copy comparison', 'তুলনা কপি করুন')}</button></div></div>` : '';
   const cr = S.credits > 0 ? `<p class="small">${tr(`You have ${S.credits} paid check${S.credits === 1 ? '' : 's'} to use.`, `আপনার ${S.credits}টি কেনা চেক এখনও বাকি আছে।`)}</p>` : '';
   $('savedList').innerHTML = cr + cmp + done.map(h => `<div class="it"><span>${esc(h.name || tr('Unnamed home', 'নাম দেওয়া হয়নি'))}<br><span class="small">${tr(`${h.rooms.length} room${h.rooms.length === 1 ? '' : 's'} placed${h.unlocked ? ' · result open' : ''}`, `${h.rooms.length}টি ঘর বসানো${h.unlocked ? ' · ফলাফল খোলা' : ''}`)}</span></span><button data-open="${h.id}">${tr('Open', 'খুলুন')}</button><button data-del="${h.id}" aria-label="${tr('Delete', 'মুছুন')}">${tr('Delete', 'মুছুন')}</button></div>`).join('');
   if (open.length >= 2 || S.credits) $('saved').open = true;
@@ -344,7 +344,7 @@ function fixGroups(h) {
     }).filter(g => g.lines.length);
   } finally { H = keep; }
 }
-const scoreLabel = n => n >= 85 ? tr('Very good', 'খুব ভালো') : n >= 70 ? tr('Good', 'ভালো') : n >= 50 ? tr('Fair', 'মোটামুটি') : tr('Several points to look at', 'কয়েকটি জিনিস দেখে নেওয়া দরকার');
+const scoreLabel = n => n >= 85 ? tr('Very good', 'খুব ভালো') : n >= 70 ? tr('Good', 'ভালো') : n >= 50 ? tr('Fair', 'মোটামুটি') : tr('Several places to correct', 'কয়েকটি জায়গা সংশোধন করার মত');
 const scoreV = n => n >= 70 ? 'best' : n >= 50 ? 'none' : 'avoid';
 function summaryOf(h) {
   const keep = H; H = h;
@@ -902,7 +902,7 @@ async function markPlanPaid(h) {
 }
 function planForm(paidAlready, noBuyer, upgrade) {
   return `<div class="upl${upgrade ? ' upgrade' : ''}" id="upl">
-    ${upgrade ? `<p class="uptag">${tr('Upgrade', 'আপগ্রেড')}</p><p class="lockline">${tr('Upgrade to Vastu Plan Check', 'বাস্তু প্ল্যান চেকে আপগ্রেড করুন')}</p><p class="small">${tr('Upload your plan. The report draws the 16 zones over your own plan and numbers every room, for a more exact reading than placing rooms by eye.', 'আপনার প্ল্যানটি আপলোড করুন। রিপোর্টে আপনার নিজের প্ল্যানের উপর ১৬টি দিক এঁকে প্রতিটি ঘর নম্বর দিয়ে দেখানো হবে, যা আন্দাজে ঘর বসানোর চেয়ে বেশি নিখুঁত।')}</p>` : ''}<p class="lockline"${upgrade ? ' hidden' : ''}>${paidAlready ? tr('Your Vastu Plan Check is paid. Upload your plan to start it.', 'আপনার বাস্তু প্ল্যান চেকের টাকা দেওয়া হয়ে গেছে। শুরু করতে প্ল্যানটি আপলোড করুন।') : tr('Vastu Plan Check: upload your plan, then pay.', 'বাস্তু প্ল্যান চেক: আগে প্ল্যান আপলোড করুন, তারপর পেমেন্ট।')}</p>${paidAlready ? '' : `<p class="price">${offer('plan')}</p>`}
+    ${upgrade ? `<p class="uptag">${tr('Upgrade', 'আপগ্রেড')}</p><p class="lockline">${tr('Upgrade to Vastu Plan Check', 'বাস্তু প্ল্যান চেকে আপগ্রেড করুন')}</p><p class="small">${tr('Upload your plan. The report draws the 16 zones over your own plan and numbers every room, for a more exact reading than placing rooms by eye.', 'আপনার প্ল্যানটি আপলোড করুন। রিপোর্টে আপনার নিজের প্ল্যানের উপর 16টি দিক এঁকে প্রতিটি ঘর নম্বর দিয়ে দেখানো হবে, যা আন্দাজে ঘর বসানোর চেয়ে বেশি নিখুঁত।')}</p>` : ''}<p class="lockline"${upgrade ? ' hidden' : ''}>${paidAlready ? tr('Your Vastu Plan Check is paid. Upload your plan to start it.', 'আপনার বাস্তু প্ল্যান চেকের টাকা দেওয়া হয়ে গেছে। শুরু করতে প্ল্যানটি আপলোড করুন।') : tr('Vastu Plan Check: upload your plan, then pay.', 'বাস্তু প্ল্যান চেক: আগে প্ল্যান আপলোড করুন, তারপর পেমেন্ট।')}</p>${paidAlready ? '' : `<p class="price">${offer('plan')}</p>`}
     <p class="small">${tr('One flat, or one floor of a house, per check. A photo or PDF, up to 3 MB.', 'একটি চেকে একটি ফ্ল্যাট, বা বাড়ির একটি ফ্লোর। ছবি বা PDF, 3 MB পর্যন্ত।')}</p>
     <label class="btn" for="upFile">${tr('Choose plan (photo or PDF)', 'প্ল্যান বেছে নিন (ছবি বা PDF)')}</label><input type="file" id="upFile" accept="image/jpeg,image/png,image/webp,application/pdf" hidden>
     <p class="small" id="upName">${tr('No file chosen yet.', 'এখনও কোনও ফাইল বাছা হয়নি।')}</p>
@@ -1101,10 +1101,10 @@ function shortSum(res, open) {
   const size = H.dim ? (LANG === 'bn' ? ` মাপ ${ftIn(H.dim.w)} × ${ftIn(H.dim.d)}।` : ` Size ${ftIn(H.dim.w)} × ${ftIn(H.dim.d)}.`) : '';
   const head = tr(`${KINDTXT_EN[H.kind] || 'Home'}. Front door faces ${dirName(H.facing)} (${H.facing}°).${size}`, `${kindTxt(H.kind)}। সদর দরজা ${dirName(H.facing)} মুখী (${H.facing}°)।${size}`);
   if (!open) return who + head + tr(` ${n} room${n === 1 ? '' : 's'} placed.`, ` ${n}টি ঘর বসানো হয়েছে।`);
-  const look = items.filter(i => i.v === 'avoid'), nGood = items.filter(i => i.v === 'best' || i.v === 'ok').length + (di.v === 'best' || di.v === 'ok'), nLook = look.length + (di.v === 'avoid');
+  const look = items.filter(i => i.v === 'avoid' || i.v === 'none'), nGood = items.filter(i => i.v === 'best' || i.v === 'ok').length + (di.v === 'best' || di.v === 'ok'), nLook = look.length + (di.v === 'avoid' || di.v === 'none');
   const where = it => it.z === 'C' ? tr('Centre', 'মাঝখান') : zn(it.z);
-  const list = [...(di.v === 'avoid' ? [tr('Front door position', 'সদর দরজার জায়গা')] : []), ...look.map(i => i.name + ' (' + where(i) + ')')];
-  return who + head + '\n' + tr(`${nGood} good point${nGood === 1 ? '' : 's'}, ${nLook} to look at${list.length ? ': ' + list.join(', ') : ''}.`, `${nGood}টি ভালো দিক, ${nLook}টি দেখে নেওয়ার মতো${list.length ? ': ' + list.join(', ') : ''}।`);
+  const list = [...(di.v === 'avoid' || di.v === 'none' ? [tr('Front door position', 'সদর দরজার জায়গা')] : []), ...look.map(i => i.name + ' (' + where(i) + ')')];
+  return who + head + '\n' + tr(`${nGood} good point${nGood === 1 ? '' : 's'}, ${nLook} to correct${list.length ? ': ' + list.join(', ') : ''}.`, `${nGood}টি ভালো দিক, ${nLook}টি সংশোধন করার মত জায়গা${list.length ? ': ' + list.join(', ') : ''}।`);
 }
 const REMEDY = () => tr('Remedies advice from ₹1,999. Remedy items, if needed, are charged separately.', 'প্রতিকারের পরামর্শ ₹1,999 থেকে। প্রতিকারের জিনিস লাগলে তার দাম আলাদা।');
 function renderLocked(res) {
@@ -1115,7 +1115,7 @@ function renderLocked(res) {
       <h2>${tr(`Your reading is ready: ${nIn} room${nIn === 1 ? '' : 's'} checked`, `আপনার রিপোর্ট তৈরি: ${nIn}টি ঘর চেক করা হয়েছে`)}</h2>
       <div class="tease" aria-label="${tr('Vastu score, hidden until you unlock', 'বাস্তু স্কোর, খুললে দেখা যাবে')}"><span class="num" aria-hidden="true">??</span><span class="lab"><b>${tr('Vastu score out of 100', '100-এর মধ্যে বাস্তু স্কোর')}</b><br>${tr('Hidden until you unlock it, with the points off, the room-by-room reasons and the fixes.', 'খুললে দেখতে পাবেন, সঙ্গে কোথায় নম্বর কমেছে, ঘর ধরে কারণ আর সমাধান।')}</span></div>
       <span class="small">${tr(`${n} room${n === 1 ? '' : 's'} and the front door, which faces ${dirName(H.facing)}.`, `${n}টি ঘর আর সদর দরজা, যেটি ${dirName(H.facing)} মুখী।`)}</span>
-      <p class="lockline">${tr('Unlock it to see which rooms sit well, which to look at, and why.', 'খুললে দেখতে পাবেন কোন ঘরগুলি ঠিক জায়গায় আছে, কোনগুলি দেখে নেওয়া দরকার, আর কেন।')}</p>
+      <p class="lockline">${tr('Unlock it to see which rooms sit well, which to correct, and why.', 'খুললে দেখতে পাবেন কোন ঘরগুলি ঠিক জায়গায় আছে, কোনগুলি সংশোধন করার মত, আর কেন।')}</p>
     </div>`;
   const use = S.credits > 0 ? `<button class="btn main" id="useCredit">${tr(`Use 1 of your ${S.credits} check${S.credits === 1 ? '' : 's'} on this home`, `আপনার ${S.credits}টি চেকের 1টি এই বাড়িতে ব্যবহার করুন`)}</button>` : '';
   $('next').innerHTML = `<h3>${tr('See your result', 'আপনার ফলাফল দেখুন')}</h3>${use}
@@ -1129,6 +1129,12 @@ function renderLocked(res) {
   wireBuyer(); wirePlanForm(reportText(res));
   $('copy').hidden = true; $('print').hidden = true; $('resBack').hidden = false;
 }
+// The four ratings with the report's green-to-red bar (same colours as the PDF chart).
+function rateBar(c) {
+  const keys = ['best', 'ok', 'none', 'avoid'], tot = keys.reduce((a, k) => a + c[k], 0) || 1;
+  return `<div class="rbar" role="img" aria-label="${keys.map(k => c[k] + ' ' + vt(k)).join(', ')}">${keys.map(k => c[k] ? `<i class="${k}" style="width:${(100 * c[k] / tot).toFixed(2)}%"></i>` : '').join('')}</div>
+      <div class="counts c4" aria-hidden="true">${keys.map(k => `<div class="${k}"><b>${c[k]}</b>${vt(k)}</div>`).join('')}</div>`;
+}
 function renderResult() {
   const res = results(), {items, di} = res;
   if (!H.unlocked) return renderLocked(res);
@@ -1138,20 +1144,20 @@ function renderResult() {
     ? {t: 'সদর দরজা', w: di.v === 'best' ? 'বাস্তু মতে দেওয়ালের এই অংশে সদর দরজা রাখা ভালো।' : di.v === 'avoid' ? `দেওয়ালের এই অংশে সাধারণত সদর দরজা রাখা হয় না।${di.hint ? (di.hint === 'left' ? ' একই দেওয়ালে আরও বাঁদিকে হলে ভালো।' : ' একই দেওয়ালে আরও ডানদিকে হলে ভালো।') : ''}` : di.v === 'ok' ? 'এখন অনেক বাস্তু বিশেষজ্ঞ দেওয়ালের এই অংশে সদর দরজা মেনে নেন।' : 'দেওয়ালের এই অংশ নিয়ে বাস্তু মতে বিভিন্ন মত রয়েছে।'}
     : {t: 'Front door', w: di.v === 'best' ? 'This part of the wall is traditionally favoured for the main door.' : di.v === 'avoid' ? `This part of the wall is usually avoided for the main door.${di.hint ? ' A spot further ' + di.hint + ' along the same wall is preferred.' : ''}` : di.v === 'ok' ? 'Many consultants today accept this part of the wall for the main door.' : 'Traditional guidance is mixed for this part of the wall.'};
   if (di.skew) doorIt.w += tr(' Your home faces between two directions, so treat the door result as a guide.', ' আপনার বাড়ি দুটি দিকের মাঝামাঝি মুখ করে আছে, তাই দরজার ফলাফলটি মোটামুটি হিসেবে ধরুন।');
-  const nGood = good.length + (di.v === 'best' || di.v === 'ok'), nLook = look.length + (di.v === 'avoid'), nFine = fine.length + (di.v === 'none');
+  const c4 = summaryOf(H), nGood = c4.best + c4.ok, nFix = c4.none + c4.avoid;
   const block = (title, arr, cls) => arr.length ? `<div class="grp"><h3>${title}</h3>${arr.map(x => `<div class="it2 ${x.cls || cls}"><b>${esc(x.t)}</b><span class="w">${esc(x.w)}</span></div>`).join('')}</div>` : '';
   const toL = a => a.map(lineFor);
   $('report').innerHTML = `
     <div class="sum">
       <span class="small repno">${tr('Report no. ', 'রিপোর্ট নং ')}${repNo(H)} · ${repDate(H.unlocked)}</span>
       <span class="small">${esc(kindTxt(H.kind))}${H.name ? ' · ' + esc(H.name) : ''}</span>
-      <h2>${tr(`Your home has ${nGood} good point${nGood === 1 ? '' : 's'} and ${nLook} point${nLook === 1 ? '' : 's'} to look at.`, `আপনার বাড়িতে ${nGood}টি ভালো দিক আর ${nLook}টি দেখে নেওয়ার মতো দিক আছে।`)}</h2>
+      <h2>${tr(`Your home has ${nGood} good point${nGood === 1 ? '' : 's'} and ${nFix} place${nFix === 1 ? '' : 's'} to correct.`, `আপনার বাড়িতে ${nGood}টি ভালো দিক আর ${nFix}টি সংশোধন করার মত জায়গা রয়েছে।`)}</h2>
       <span class="small">${tr(`Front door faces ${dirName(H.facing)}, ${H.facing}°${H.method === 'hand' ? ' (chosen by hand)' : ''}`, `সদর দরজা ${dirName(H.facing)} মুখী, ${H.facing}°${H.method === 'hand' ? ' (নিজে বেছে নেওয়া)' : ''}`)}${H.dim ? tr(` · Size ${ftIn(H.dim.w)} × ${ftIn(H.dim.d)}`, ` · মাপ ${ftIn(H.dim.w)} × ${ftIn(H.dim.d)}`) : ''}</span>
-      <div class="counts"><div class="g"><b>${nGood}</b>${tr('Good', 'ভালো')}</div><div class="o"><b>${nFine}</b>${vt('none')}</div><div class="a"><b>${nLook}</b>${tr('To look at', 'দেখে নিন')}</div></div>
+      ${rateBar(c4)}
     </div>
-    ${block(tr('Points to look at', 'যেগুলি দেখে নেওয়া দরকার'), [...(di.v === 'avoid' ? [doorIt] : []), ...toL(look)], 'avoid')}
-    ${block(tr('Good points', 'ভালো দিকগুলি'), [...(di.v === 'best' || di.v === 'ok' ? [doorIt] : []), ...good.map(i => ({...lineFor(i), cls: i.v}))], 'best')}
-    ${block(tr('Mixed guidance', 'বাস্তুর মত আলাদা'), [...(di.v === 'none' ? [doorIt] : []), ...toL(fine)], 'none')}
+    ${block(tr('Avoid: places to correct', 'এড়িয়ে চলুন: সংশোধন করার মত জায়গা'), [...(di.v === 'avoid' ? [doorIt] : []), ...toL(look)], 'avoid')}
+    ${block(tr('Doubtful: worth correcting', 'সংশোধন প্রয়োজন'), [...(di.v === 'none' ? [doorIt] : []), ...toL(fine)], 'none')}
+    ${block(tr('Best and Good', 'সেরা ও ভালো দিকগুলি'), [...(di.v === 'best' || di.v === 'ok' ? [doorIt] : []), ...good.map(i => ({...lineFor(i), cls: i.v}))], 'best')}
     ${block(tr('Not checked', 'চেক করা হয়নি'), toL(out), '')}
     <p class="fine-print">${tr("This Vastu Check is based on where you placed the rooms by eye. Vastu is a traditional practice: this check describes its traditional preferences and doesn't predict anything about your life. For an exact check, RevRoom can mark it on your plan.", 'এই বাস্তু চেক আপনার বসানো ঘর দেখে করা। আপনি আন্দাজে ঘরগুলি যেখানে বসিয়েছেন, সেটি দেখেই ফলাফল। বাস্তু একটি পুরনো রীতি। এই চেক শুধু বাস্তুর নিয়মগুলি জানায়, আপনার জীবনে কী হবে তা বলে না। একদম ঠিক ফলাফলের জন্য RevRoom আপনার প্ল্যানে দাগ দিয়ে দেখিয়ে দিতে পারে।')}</p>
     <p class="small fixednote">${tr('This result is paid for, so its rooms stay as they are. To try a different layout, tap Check another home.', 'এই ফলাফলের টাকা দেওয়া হয়ে গেছে, তাই এর ঘরগুলি আর বদলানো যাবে না। অন্যভাবে সাজিয়ে দেখতে চাইলে "আরেকটি বাড়ি চেক করুন" চাপুন।')}</p>`;
@@ -1174,7 +1180,7 @@ function renderResult() {
    (reportTextFrom) and the A4 PDF pages (reportPages). The WhatsApp number is never written as text. */
 const SITE = 'revroomstudio.online';
 const repNo = h => 'RR-' + new Date(h.unlocked || h.created || Date.now()).toISOString().slice(2, 10).replace(/-/g, '') + '-' + String(h.id).replace(/[^a-z0-9]/gi, '').slice(-4).toUpperCase();
-const repDate = t => new Date(t || Date.now()).toLocaleDateString(LANG === 'bn' ? 'bn-IN' : 'en-IN', {day: 'numeric', month: 'long', year: 'numeric'});
+const repDate = t => asciiDigits(new Date(t || Date.now()).toLocaleDateString(LANG === 'bn' ? 'bn-IN' : 'en-IN', {day: 'numeric', month: 'long', year: 'numeric'}));
 // "About this report" and "What to do next", the last two sections of every report (Atish's wording, 25 Dec 2026).
 const ABOUT_P = () => [
   tr("This report is made from the plan and details you gave: where you placed the rooms, and the direction your phone's compass read or the one you chose.", 'এই রিপোর্টটি আপনার দেওয়া বাড়ির পরিকল্পনা ও তথ্যের ভিত্তিতে তৈরি করা হয়েছে: আপনি ঘরগুলি যেখানে বসিয়েছেন, এবং আপনার ফোনের কম্পাসে পাওয়া বা আপনার বেছে নেওয়া দিক।'),
@@ -1187,7 +1193,7 @@ const NEXT_SVC = () => [
   {t: tr('Vastu correction advice', 'বাস্তু অনুযায়ী পরিবর্তনের পরামর্শ'), d: tr('Detailed advice on what can be changed in your current plan. Remedy items, if needed, are charged separately.', 'আপনার বাড়ির বর্তমান পরিকল্পনায় কোন কোন পরিবর্তন করা যেতে পারে, সে বিষয়ে বিস্তারিত পরামর্শ দেওয়া হবে। প্রতিকারের জিনিস লাগলে তার দাম আলাদা।'), price: tr('From ₹1,999', 'পরিষেবা মূল্য: ₹1,999 থেকে শুরু')},
   {t: tr('A new Vastu-based plan', 'নতুন করে বাস্তু মেনে বাড়ির পরিকল্পনা'), d: tr('Before construction starts, RevRoom draws a fresh plan for your home that follows Vastu.', 'বাড়ির নির্মাণকাজ শুরু করার আগে বাস্তু অনুযায়ী নতুনভাবে বাড়ির পরিকল্পনা তৈরি করে দেওয়া হবে।'), price: tr('From ₹2,999', 'পরিষেবা মূল্য: ₹2,999 থেকে শুরু')}
 ];
-const UPGRADE = () => ({t: tr('Upgrade to Vastu Plan Check', 'বাস্তু প্ল্যান চেকে আপগ্রেড করুন'), d: tr('Upload your plan. The report then draws the 16 zones over your own plan and numbers every room, for a more exact reading.', 'আপনার প্ল্যানটি আপলোড করুন। তখন রিপোর্টে আপনার নিজের প্ল্যানের উপর ১৬টি দিক এঁকে প্রতিটি ঘর নম্বর দিয়ে দেখানো হবে, যাতে মূল্যায়ন আরও নিখুঁত হয়।'), price: tr(`${PRICE.plan}`, `পরিষেবা মূল্য: ${PRICE.plan}`)});
+const UPGRADE = () => ({t: tr('Upgrade to Vastu Plan Check', 'বাস্তু প্ল্যান চেকে আপগ্রেড করুন'), d: tr('Upload your plan. The report then draws the 16 zones over your own plan and numbers every room, for a more exact reading.', 'আপনার প্ল্যানটি আপলোড করুন। তখন রিপোর্টে আপনার নিজের প্ল্যানের উপর 16টি দিক এঁকে প্রতিটি ঘর নম্বর দিয়ে দেখানো হবে, যাতে মূল্যায়ন আরও নিখুঁত হয়।'), price: tr(`${PRICE.plan}`, `পরিষেবা মূল্য: ${PRICE.plan}`)});
 const CONTACT_LINE = () => tr('To book, message RevRoom on WhatsApp from the button on revroomstudio.online.', 'বিস্তারিত জানতে ও পরিষেবা নিতে revroomstudio.online ওয়েবসাইটের মাধ্যমে WhatsApp-এ যোগাযোগ করুন।');
 const FOOT = () => tr(`RevRoom Studio · ${SITE} · Your home, your decision.`, `RevRoom Studio · ${SITE} · আপনার বাড়ি, আপনার সিদ্ধান্ত।`);
 const shortWhy = (it) => { const w = lineFor(it).w; return w.replace(/\s+/g, ' ').trim(); };
@@ -1212,7 +1218,7 @@ function reportModel(h) {
     ];
     const summary = [];
     if (goodNames.length) summary.push(tr('Sits well: ', 'সঠিক জায়গায় আছে: ') + goodNames.join(', ') + tr('.', '।'));
-    summary.push(lookNames.length ? tr('To look at: ', 'যেগুলি নিয়ে ভাবা দরকার: ') + lookNames.join(', ') + tr('.', '।') : tr('No room sits in a place that tradition usually avoids.', 'কোনও ঘরই এমন জায়গায় নেই, যেটি বাস্তু মতে এড়িয়ে চলা উচিত।'));
+    summary.push(lookNames.length ? tr('To correct: ', 'সংশোধন করার মত জায়গা: ') + lookNames.join(', ') + tr('.', '।') : tr('No room sits in a place that tradition usually avoids.', 'কোনও ঘরই এমন জায়গায় নেই, যেটি বাস্তু মতে এড়িয়ে চলা উচিত।'));
     if (di.skew) summary.push(tr('The home faces between two directions, so treat the door result as a guide.', 'বাড়িটি দুটি দিকের মাঝামাঝি মুখ করে আছে, তাই সদর দরজার মূল্যায়নটি আনুমানিক হিসেবে ধরুন।'));
     const doorRow = {c: [tr('Front door', 'সদর দরজা'), dirName(h.facing) + tr(' wall', ' দিকের দেওয়াল'), vt(di.v), di.v === 'best' ? tr('Traditionally favoured part of the wall for the main door.', 'বাস্তু মতে দেওয়ালের এই অংশে সদর দরজা রাখা ভালো।') : di.v === 'avoid' ? tr('Usually avoided for the main door' + (di.hint ? `; a spot further ${di.hint} on the same wall is preferred.` : '.'), 'দেওয়ালের এই অংশে সদর দরজা না রাখাই ভালো' + (di.hint ? (di.hint === 'left' ? '; একই দেওয়ালে আরও বাঁদিকে হলে ভালো।' : '; একই দেওয়ালে আরও ডানদিকে হলে ভালো।') : '।')) : di.v === 'ok' ? tr('Many consultants today accept this part of the wall.', 'এই অবস্থানে সদর দরজা রাখা যেতে পারে। বর্তমানে অনেক বাস্তু বিশেষজ্ঞ দেওয়ালের এই অংশ মেনে নেন।') : tr('Traditional guidance is mixed for this part of the wall.', 'দেওয়ালের এই অংশ নিয়ে বাস্তু মতে বিভিন্ন মত রয়েছে।')], v: di.v};
     const pOff = nm => si.offBy[nm] ? '\n' + tr(`−${si.offBy[nm]} points`, `−${si.offBy[nm]} নম্বর`) : '';
@@ -1221,7 +1227,7 @@ function reportModel(h) {
     const secs = [
       {h: tr('Vastu score', 'বাস্তু স্কোর'), score: {n: si.n, counts: summaryOf(h), after: afterLine(si)}},
       {h: tr('Property', 'সম্পত্তির তথ্য'), kv: prop},
-      ...(plan ? [{h: tr('Your plan with the 16 zones', '১৬টি দিক অনুযায়ী আপনার পরিকল্পনা'), fig: figModel(h)}] : []),
+      ...(plan ? [{h: tr('Your plan with the 16 zones', '16টি দিক অনুযায়ী আপনার পরিকল্পনা'), fig: figModel(h)}] : []),
       {h: tr('Summary', 'সারাংশ'), p: summary},
       {h: tr('Room by room', 'ঘর অনুযায়ী মূল্যায়ন'), table: {cols: [tr('Room', 'ঘর'), tr('Zone', 'দিক'), tr('Rating', 'মূল্যায়ন'), tr('Reason', 'কারণ')], rows}, note: si.off.length ? tr('The points under a rating show how much that room takes off the score.', 'মূল্যায়নের নিচে লেখা নম্বর দেখায়, ওই ঘরের জন্য স্কোর থেকে কত নম্বর কমেছে।') : ''}
     ];
@@ -1274,14 +1280,14 @@ function compareModel(homes) {
   if (pick.after > pick.n) why.push(tr(`With the suggested changes, its score can reach ${pick.after}/100.`, `পরামর্শ অনুযায়ী পরিবর্তন করলে এর স্কোর ${pick.after}/100 পর্যন্ত বাড়তে পারে।`));
   const secs = [
     {h: tr('Vastu scores side by side', 'পাশাপাশি বাস্তু স্কোর'), bars: rows.map(r => ({name: nm(r.h), n: r.n, after: r.after, c: r.c, pick: !tie && r === pick}))},
-    {h: tie ? tr('Our view', 'আমাদের মত') : tr('Our pick: ', 'আমাদের পছন্দ: ') + nm(pick.h), p: tie ? [tr('Two or more homes come out level on every point we check. Look at the rooms rated Avoid in each one below, and choose the home whose difficult rooms matter least to you.', 'দুই বা তার বেশি বাড়ি সব বিষয়ে সমান। নিচে প্রতিটি বাড়ির "এড়িয়ে চলুন" ঘরগুলি দেখে নিন, এবং যে বাড়ির অসুবিধার ঘরগুলি আপনার কাছে সবচেয়ে কম গুরুত্বপূর্ণ, সেটি বেছে নিন।')] : why.map(w => '• ' + w)}
+    {h: tie ? tr('Our view', 'আমাদের মত') : tr('Our pick: ', 'আমাদের পছন্দ: ') + nm(pick.h), p: tie ? [tr('Two or more homes come out level on every point we check. Look at the rooms rated Avoid in each one below, and choose the home whose difficult rooms matter least to you.', 'দুই বা তার বেশি বাড়ি সব বিষয়ে সমান। নিচে প্রতিটি বাড়ির "এড়িয়ে চলুন" ঘরগুলি দেখুন, এবং যে বাড়ির অসুবিধার ঘরগুলি আপনার কাছে সবচেয়ে কম গুরুত্বপূর্ণ, সেটি বেছে নিন।')] : why.map(w => '• ' + w)}
   ];
   rows.forEach((r, k) => {
     const fx = r.m.secs.find(x => x.fixes);
     secs.push({h: `${nm(r.h)} · ${r.n}/100` + (!tie && r === pick ? tr(' · Our pick', ' · আমাদের পছন্দ') : ''), page: k > 0 || true,
       kv: r.m.secs.find(x => x.kv).kv, table: {...r.t}, after: afterLine(scoreInfo(r.h)), fixes: fx ? fx.fixes : null});
   });
-  secs.push({h: tr('What to do next', 'এরপর কী করবেন?'), svc: [{t: tr('Vastu Plan Check for your chosen home', 'বেছে নেওয়া বাড়ির বাস্তু প্ল্যান চেক'), d: tr('Upload the plan of the home you choose. The report draws the 16 zones over it and numbers every room.', 'যে বাড়িটি বেছে নেবেন, তার প্ল্যান আপলোড করুন। রিপোর্টে প্ল্যানের উপর ১৬টি দিক এঁকে প্রতিটি ঘর নম্বর দিয়ে দেখানো হবে।'), price: tr(PRICE.plan, `পরিষেবা মূল্য: ${PRICE.plan}`)}, ...NEXT_SVC()], p: [CONTACT_LINE()]});
+  secs.push({h: tr('What to do next', 'এরপর কী করবেন?'), svc: [{t: tr('Vastu Plan Check for your chosen home', 'বেছে নেওয়া বাড়ির বাস্তু প্ল্যান চেক'), d: tr('Upload the plan of the home you choose. The report draws the 16 zones over it and numbers every room.', 'যে বাড়িটি বেছে নেবেন, তার প্ল্যান আপলোড করুন। রিপোর্টে প্ল্যানের উপর 16টি দিক এঁকে প্রতিটি ঘর নম্বর দিয়ে দেখানো হবে।'), price: tr(PRICE.plan, `পরিষেবা মূল্য: ${PRICE.plan}`)}, ...NEXT_SVC()], p: [CONTACT_LINE()]});
   secs.push({h: tr('About this report', 'এই রিপোর্ট সম্পর্কে'), small: ABOUT_P()});
   const first = homes.map(h => h.unlocked || 0).filter(Boolean).sort().pop();
   return {title: tr('Smart Vastu Compare Report', 'স্মার্ট বাস্তু তুলনা রিপোর্ট'), no: 'RR-CMP-' + new Date(first || Date.now()).toISOString().slice(2, 10).replace(/-/g, '') + '-' + homes.length, date: repDate(), secs, foot: FOOT()};
@@ -1312,7 +1318,7 @@ function reportTextFrom(m) {
    itself onto A4 pages, wraps them in a PDF file, and offers it to save or share. A picture of each page is
    shown too, as a fallback that works everywhere (press and hold, or a screenshot). */
 const A4 = {w: 1240, h: 1754, m: 90}; // 150 dots per inch
-const bnD = t => LANG !== 'bn' ? String(t) : String(t).split(/(RR-[A-Z0-9-]+|[\w.-]+\.online|WhatsApp|PDF)/).map((x, i) => i % 2 ? x : x.replace(/[0-9]/g, d => BNDIG[d])).join('');
+const bnD = t => String(t); // Bengali uses plain 0-9, the same as the screens and the rest of the site
 async function reportPages(m) {
   try { await Promise.all(['600 40px Playfair', '400 26px Archivo', '600 26px Archivo', '400 26px Bangla', '600 26px Bangla'].map(f => document.fonts.load(f, 'Aবা'))); } catch {}
   for (const s of m.secs) if (s.fig && s.fig.src && !s.fig.img) { try { const im = new Image(); im.src = s.fig.src; await im.decode(); s.fig.img = im; } catch {} }
@@ -1395,7 +1401,7 @@ function drawPages(m, k) {
       cx.font = F(600, 72, true); const nw = cx.measureText(String(n)).width; cx.fillText(String(n), A4.m + 32, y + 18);
       cx.font = F(400, 28, false); cx.fillStyle = C.dim; cx.fillText('/100', A4.m + 40 + nw, y + 56);
       const x2 = A4.m + 230; cx.fillStyle = col[0]; cx.font = F(600, 30, false); cx.fillText(scoreLabel(n), x2, y + 24);
-      cx.fillStyle = C.dim; cx.font = F(400, 22, false); cx.fillText(tr('Vastu score out of 100', '১০০-এর মধ্যে বাস্তু স্কোর'), x2, y + 68);
+      cx.fillStyle = C.dim; cx.font = F(400, 22, false); cx.fillText(tr('Vastu score out of 100', '100-এর মধ্যে বাস্তু স্কোর'), x2, y + 68);
       const bx = x2, bw = W - (x2 - A4.m) - 32; cx.fillStyle = '#FFFFFF'; cx.fillRect(bx, y + 104, bw, 8); cx.fillStyle = col[0]; cx.fillRect(bx, y + 104, bw * n / 100, 8);
       y += hh + 22;
       if (s.score.counts) countChart(s.score.counts);
@@ -1413,7 +1419,7 @@ function drawPages(m, k) {
         if (b.after > b.n) { cx.strokeStyle = C.v.best[0]; cx.lineWidth = 2; cx.setLineDash([6, 4]); cx.strokeRect(bx + bw * b.n / 100, y + 62, bw * (b.after - b.n) / 100, 14); cx.setLineDash([]); }
         y += 106;
       });
-      para(tr('Each bar is the home\'s Vastu score out of 100. The dashed part is what the suggested changes can add.', 'প্রতিটি দাগ সেই বাড়ির ১০০-এর মধ্যে বাস্তু স্কোর। ডটেড অংশটি পরামর্শ অনুযায়ী পরিবর্তন করলে কতটা বাড়তে পারে, তা দেখায়।'), F(400, 20, false), C.dim, 28);
+      para(tr('Each bar is the home\'s Vastu score out of 100. The dashed part is what the suggested changes can add.', 'প্রতিটি দাগ সেই বাড়ির 100-এর মধ্যে বাস্তু স্কোর। ডটেড অংশটি পরামর্শ অনুযায়ী পরিবর্তন করলে কতটা বাড়তে পারে, তা দেখায়।'), F(400, 20, false), C.dim, 28);
       y += 26;
     }
     if (s.fig) drawFig(s.fig);
