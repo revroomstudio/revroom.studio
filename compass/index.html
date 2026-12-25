@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RevRoom Compass</title>
+<meta name="claude:search" content="RevRoom Compass, a Vastu self check for a home on the phone. You take the building direction outside, then drag the kitchen, bedrooms, toilets and other rooms onto an outline of the home or a photo of its plan, and see good points and points to look at. Deep green and gold, with an ivory plan board.">
 <meta name="description" content="Building or buying a home? Check its Vastu first. Place your rooms on a simple outline and see the good points and the points to look at.">
 <meta name="theme-color" content="#0E2A1F">
 <link rel="icon" href="logo-icon.png">
-<link rel="stylesheet" href="compass.css?v=202612251651">
+<link rel="stylesheet" href="compass.css?v=202612251745">
 </head>
 <body>
 <header class="top">
@@ -149,7 +149,16 @@
   <div class="nav"><button id="resBack" data-i18n="resBack">Change rooms</button></div>
 </section>
 </main>
+<div class="pdfbox" id="pdfBox" hidden role="dialog" aria-modal="true" aria-labelledby="pdfTitle">
+  <div class="pdfin">
+    <h3 id="pdfTitle" data-i18n="pdfTitle">Your PDF is ready</h3>
+    <button class="main" id="pdfSave" data-i18n="pdfSave">Save PDF</button>
+    <p class="small" data-i18n="pdfHelp">If saving does not work in this app, press and hold the page below to save it, or take a screenshot.</p>
+    <div id="pdfImgs"></div>
+    <button id="pdfClose" data-i18n="pdfClose">Close</button>
+  </div>
+</div>
 <div class="toast" id="toast" role="status"></div>
-<script src="compass.js?v=202612251651"></script>
+<script src="compass.js?v=202612251745"></script>
 </body>
 </html>
