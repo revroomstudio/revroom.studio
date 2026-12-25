@@ -84,7 +84,7 @@ function applyLang() {
 
 /* ===== RevRoom contact (WhatsApp only, number never shown as text) ===== */
 const WA = '918293011614';
-const wa = t => 'https://wa.me/' + WA + '?text=' + encodeURIComponent(t);
+const wa = t => 'https://wa.me/' + WA + '?text=' + encodeURIComponent(LANG === 'bn' ? bnDigits(t) : t);
 
 /* ===== payments: Cashfree through RevRoom's server (see startPay); these Instamojo pages are the fallback until the Cashfree keys are in =====
    Each page sends the buyer back to:  https://revroomstudio.online/compass/?paid=self | ?paid=pack3 | ?paid=plan
@@ -104,6 +104,24 @@ const GRANT = {self: 1, pack3: 3, plan: 1};
 /* ===== sizes in feet and inches ===== */
 const BNDIG = '০১২৩৪৫৬৭৮৯';
 const asciiDigits = t => String(t || '').replace(/[০-৯]/g, d => BNDIG.indexOf(d));
+// Atish, 25 Dec 2026: numbers in the Bengali version use Bengali digits (০-৯). Codes a customer may type or
+// search keep 0-9: report and order numbers, email, phone and WhatsApp numbers, web addresses.
+const BN_KEEP = /(RR[A-Z0-9-]*\d[A-Z0-9-]*|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|https?:\/\/\S+|(?:[\w-]+\.)+(?:online|com|in|page|io|me)(?:\/\S*)?|\+91[\d\s-]{9,14}\d|\b[6-9]\d{4}\s?\d{5}\b|\b[23]D\b|\b\d+[A-Za-z][\w-]*|\b[A-Za-z]+\d[\w-]*)/;
+const bnDigits = t => String(t).split(BN_KEEP).map((x, i) => i % 2 ? x : x.replace(/[0-9]/g, d => BNDIG[d])).join('');
+// Every text on screen follows the language: Bengali digits in Bengali, 0-9 in English.
+let digitQueued = false;
+function digitPass() {
+  digitQueued = false;
+  if (!document.body) return;
+  const f = LANG === 'bn' ? bnDigits : asciiDigits, w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) {
+    const v = n.nodeValue, p = n.parentNode;
+    if (!/[0-9০-৯]/.test(v) || !p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName) || (p.closest && p.closest('[data-latin]'))) continue;
+    const t = f(v); if (t !== v) n.nodeValue = t;
+  }
+}
+const queueDigits = () => { if (!digitQueued) { digitQueued = true; queueMicrotask(digitPass); } };
+new MutationObserver(queueDigits).observe(document.documentElement, {childList: true, subtree: true, characterData: true});
 function parseFt(t) { // "30", "30.5", "30'6", "30' 6\"", "30-6", "30 6", "30ft 6in" -> feet, or null
   t = asciiDigits(t).toLowerCase().replace(/feet|foot|ft|ফুট/g, "'").replace(/inches|inch|in|ইঞ্চি/g, '"').replace(/[’′`]/g, "'").replace(/[”″]/g, '"').trim();
   if (!t) return null;
@@ -1318,7 +1336,7 @@ function reportTextFrom(m) {
    itself onto A4 pages, wraps them in a PDF file, and offers it to save or share. A picture of each page is
    shown too, as a fallback that works everywhere (press and hold, or a screenshot). */
 const A4 = {w: 1240, h: 1754, m: 90}; // 150 dots per inch
-const bnD = t => String(t); // Bengali uses plain 0-9, the same as the screens and the rest of the site
+const bnD = t => LANG !== 'bn' ? String(t) : bnDigits(t);
 async function reportPages(m) {
   try { await Promise.all(['600 40px Playfair', '400 26px Archivo', '600 26px Archivo', '400 26px Bangla', '600 26px Bangla'].map(f => document.fonts.load(f, 'Aবা'))); } catch {}
   for (const s of m.secs) if (s.fig && s.fig.src && !s.fig.img) { try { const im = new Image(); im.src = s.fig.src; await im.decode(); s.fig.img = im; } catch {} }

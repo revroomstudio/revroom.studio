@@ -220,3 +220,5 @@ main{max-width:640px;margin:auto;padding:8px 16px 40px}
 .counts .best{background:var(--good-bg);color:var(--good)}.counts .ok{background:#EAF5E6;color:#3F7F33}.counts .none{background:var(--ok-bg);color:var(--ok)}.counts .avoid{background:var(--bad-bg);color:var(--bad)}
 .cmpRow .k{color:#3F7F33}
 .sum h2,.counts b,.cmpRow b{font-variant-numeric:lining-nums;font-feature-settings:'lnum' 1}
+html[lang=bn] .steps li::before{content:counter(s, bengali) ". "}
+html[lang=bn] ol:not(.steps){list-style-type:bengali}
