@@ -222,3 +222,17 @@ main{max-width:640px;margin:auto;padding:8px 16px 40px}
 .sum h2,.counts b,.cmpRow b{font-variant-numeric:lining-nums;font-feature-settings:'lnum' 1}
 html[lang=bn] .steps li::before{content:counter(s, bengali) ". "}
 html[lang=bn] ol:not(.steps){list-style-type:bengali}
+
+/* Score bar and rating key on the result screen (26 Dec 2026) */
+.gscore{margin:12px 0 4px}.gnum{font-size:15px;color:#55645C}.gnum b{font:700 34px/1 Georgia,serif;color:var(--ink)}
+.gbar{position:relative;display:flex;height:26px;border-radius:13px;overflow:visible;margin-top:10px}
+.gbar i{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:600;line-height:1;color:#fff;font-style:normal;white-space:nowrap;overflow:hidden;letter-spacing:-.2px}
+.gbar i:first-child{border-radius:13px 0 0 13px}.gbar i:nth-child(4){border-radius:0 13px 13px 0}
+.gbar .best{background:#1F7A4D}.gbar .ok{background:#6BAF5B}.gbar .none{background:#D4A017}.gbar .avoid{background:#B3261E}
+.gbar em{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1px;background:#111;border-radius:2px}
+.gkey{display:flex;margin-top:4px}.gkey div{flex:1;text-align:center;font-size:11px;color:#55645C;line-height:1.3}.gkey b{display:block;font-size:12px;color:var(--ink)}
+.rkey{margin-top:10px;padding:8px 10px;border:1px solid #E5DCC5;border-radius:10px;background:#FBF7EE;font-size:12.5px;color:#3D4A43}
+.rkey>b{display:block;margin-bottom:4px}.rkey div{display:flex;gap:8px;align-items:center;margin:4px 0}.rkey .pill{flex:0 0 auto;min-width:74px;text-align:center}
+.ccap{display:block;margin-top:12px}
+.pill{display:inline-block;padding:2px 8px;border-radius:9px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill.best{background:#E3F2E8;color:#1F7A4D}.pill.ok{background:#EAF4E2;color:#3E7D2E}.pill.none{background:#FBF1D6;color:#8A6512}.pill.avoid{background:#FBE3E1;color:#B3261E}
