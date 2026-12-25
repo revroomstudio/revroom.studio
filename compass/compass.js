@@ -173,6 +173,7 @@ const doorV = i => TEXT.includes(i) ? 'best' : PRACT.includes(i) ? 'ok' : i === 
 const VT_EN = {best:'Preferred', ok:'Acceptable', avoid:'Usually avoided', none:'No firm rule', out:'Outside the home'};
 const VT_BN = {best:'ভালো জায়গা', ok:'চলতে পারে', avoid:'সাধারণত রাখা হয় না', none:'বাঁধা নিয়ম নেই', out:'বাড়ির বাইরে'};
 const vt = v => (LANG === 'bn' ? VT_BN : VT_EN)[v];
+const vCount = (c, sep = ', ') => ['best', 'ok', 'none', 'avoid'].map(v => `${vt(v)}: ${c[v]}`).join(sep); // same labels as the report's Verdict column
 const ZNB = {N:'উত্তর',NNE:'উত্তর-উত্তর-পূর্ব',NE:'উত্তর-পূর্ব',ENE:'পূর্ব-উত্তর-পূর্ব',E:'পূর্ব',ESE:'পূর্ব-দক্ষিণ-পূর্ব',SE:'দক্ষিণ-পূর্ব',SSE:'দক্ষিণ-দক্ষিণ-পূর্ব',S:'দক্ষিণ',SSW:'দক্ষিণ-দক্ষিণ-পশ্চিম',SW:'দক্ষিণ-পশ্চিম',WSW:'পশ্চিম-দক্ষিণ-পশ্চিম',W:'পশ্চিম',WNW:'পশ্চিম-উত্তর-পশ্চিম',NW:'উত্তর-পশ্চিম',NNW:'উত্তর-উত্তর-পশ্চিম',C:'মাঝখান'};
 const zn = z => LANG === 'bn' ? ZNB[z] : ZN[z];
 const znAt = z => LANG === 'bn' ? ZNB[z] + '\u09C7' : (z === 'C' ? 'the centre' : 'the ' + ZN[z]); // উত্তর → উত্তরে
@@ -239,7 +240,7 @@ function renderHome() {
 }
 function summaryOf(h) {
   const keep = H; H = h;
-  try { const {items, di} = results(); return {g: items.filter(i => i.v === 'best').length + (di.v === 'best'), f: items.filter(i => i.v === 'ok' || i.v === 'none').length + (di.v === 'ok' || di.v === 'none'), l: items.filter(i => i.v === 'avoid').length + (di.v === 'avoid')}; }
+  try { const {items, di} = results(); const n = v => items.filter(i => i.v === v).length + (di.v === v); return {g: n('best'), f: n('ok') + n('none'), l: n('avoid'), best: n('best'), ok: n('ok'), none: n('none'), avoid: n('avoid')}; }
   finally { H = keep; }
 }
 $('savedList').addEventListener('click', e => {
@@ -987,7 +988,7 @@ function reportModel(h) {
       ...(h.dim ? [[tr('Size', 'মাপ'), `${ftIn(h.dim.w)} × ${ftIn(h.dim.d)}` + tr(' (front wall × side wall)', ' (সামনের দেওয়াল × পাশের দেওয়াল)')]] : []),
       [tr('Rooms checked', 'চেক করা ঘর'), String(placed.length)]
     ];
-    const summary = [tr(`${nGood} good point${nGood === 1 ? '' : 's'}, ${nOk} acceptable, ${nLook} to look at.`, `${nGood}টা ভালো দিক, ${nOk}টা চলবে, ${nLook}টা দেখে নেওয়ার মতো।`)];
+    const summary = [vCount(summaryOf(h)) + tr('.', '।')];
     if (goodNames.length) summary.push(tr('Sits well: ', 'ঠিক জায়গায় আছে: ') + goodNames.join(', ') + tr('.', '।'));
     summary.push(lookNames.length ? tr('To look at: ', 'দেখে নেওয়া দরকার: ') + lookNames.join(', ') + tr('.', '।') : tr('No room sits in a place that tradition usually avoids.', 'কোনও ঘরই এমন জায়গায় নেই যেটা বাস্তুতে সাধারণত এড়ানো হয়।'));
     if (di.skew) summary.push(tr('The home faces between two directions, so treat the door result as a guide.', 'বাড়িটা দুটো দিকের মাঝামাঝি মুখ করে আছে, তাই দরজার ফলাফলটা মোটামুটি হিসেবে ধরুন।'));
@@ -1011,9 +1012,9 @@ function compareModel(homes) {
   const tie = rows.filter(r => score(r) === score(best) && r.c.l === best.c.l).length > 1;
   const nm = h => h.name || tr('Unnamed home', 'নাম দেওয়া হয়নি');
   const secs = [
-    {h: tr('Homes compared', 'যে বাড়িগুলো মেলানো হল'), table: {cols: [tr('Home', 'বাড়ি'), tr('Door faces', 'দরজা'), tr('Good · Fine · Look at', 'ভালো · চলবে · দেখুন'), tr('Main points to look at', 'যা দেখে নিতে হবে')],
-      rows: rows.map(r => { const m = reportModel(r.h), look = m.secs[2].table.rows.filter(x => x.v === 'avoid').map(x => x.c[0] + ' (' + x.c[1] + ')'); return {c: [nm(r.h), `${dirName(r.h.facing)} (${r.h.facing}°)`, `${r.c.g} · ${r.c.f} · ${r.c.l}`, look.join(', ') || tr('None', 'কিছু নেই')], v: r === best && !tie ? 'best' : 'none'}; })}},
-    {h: tr('Summary', 'সারাংশ'), p: [tie ? tr('Two or more homes score the same. Look at the rooms listed against each one to decide.', 'দুই বা তার বেশি বাড়ির ফলাফল সমান। প্রতিটার পাশে লেখা ঘরগুলো দেখে ঠিক করুন।') : tr(`By the traditional preferences, ${nm(best.h)} sits best: ${best.c.g} good point${best.c.g === 1 ? '' : 's'} and ${best.c.l} to look at.`, `বাস্তুর প্রচলিত নিয়মে ${nm(best.h)} সবচেয়ে ভালো: ${best.c.g}টা ভালো দিক আর ${best.c.l}টা দেখে নেওয়ার মতো।`), tr('Each home also has its own self check report with the room-by-room reasons.', 'প্রতিটা বাড়ির ঘর ধরে ধরে কারণসহ নিজের আলাদা রিপোর্টও আছে।')]},
+    {h: tr('Homes compared', 'যে বাড়িগুলো মেলানো হল'), table: {cols: [tr('Home', 'বাড়ি'), tr('Door faces', 'দরজা'), tr('Room verdicts', 'ঘরের ফলাফল'), tr('Main points to look at', 'যা দেখে নিতে হবে')],
+      rows: rows.map(r => { const m = reportModel(r.h), look = m.secs[2].table.rows.filter(x => x.v === 'avoid').map(x => x.c[0] + ' (' + x.c[1] + ')'); return {c: [nm(r.h), `${dirName(r.h.facing)} (${r.h.facing}°)`, vCount(r.c, '\n'), look.join(', ') || tr('None', 'কিছু নেই')], v: r === best && !tie ? 'best' : 'none'}; })}},
+    {h: tr('Summary', 'সারাংশ'), p: [tie ? tr('Two or more homes score the same. Look at the rooms listed against each one to decide.', 'দুই বা তার বেশি বাড়ির ফলাফল সমান। প্রতিটার পাশে লেখা ঘরগুলো দেখে ঠিক করুন।') : tr(`By the traditional preferences, ${nm(best.h)} sits best (${vt('best')}: ${best.c.best}, ${vt('avoid')}: ${best.c.avoid}).`, `বাস্তুর প্রচলিত নিয়মে ${nm(best.h)} সবচেয়ে ভালো (${vt('best')}: ${best.c.best}, ${vt('avoid')}: ${best.c.avoid})।`), tr('Each home also has its own self check report with the room-by-room reasons.', 'প্রতিটা বাড়ির ঘর ধরে ধরে কারণসহ নিজের আলাদা রিপোর্টও আছে।')]},
     {h: tr('Next steps', 'এরপর কী করবেন'), p: [REMEDY(), tr('Exact check on your chosen plan by RevRoom: ₹799.', 'আপনার বেছে নেওয়া প্ল্যানে RevRoom-এর একদম ঠিক চেক: ₹799।')]}
   ];
   const first = homes.map(h => h.unlocked || 0).filter(Boolean).sort().pop();
@@ -1025,7 +1026,7 @@ function reportTextFrom(m) {
     L.push('', s.h.toUpperCase());
     if (s.kv) s.kv.forEach(([k, v]) => L.push(`${k}: ${v}`));
     if (s.p) s.p.forEach(x => L.push(x));
-    if (s.table) s.table.rows.forEach((r, i) => { L.push(`${i + 1}. ${r.c[0]} · ${r.c[1]} · ${r.c[2]}`); if (r.c[3]) L.push('   ' + r.c[3]); });
+    if (s.table) s.table.rows.forEach((r, i) => { L.push(`${i + 1}. ${r.c[0]} · ${r.c[1]} · ${String(r.c[2]).replace(/\n/g, ', ')}`); if (r.c[3]) L.push('   ' + r.c[3]); });
   });
   L.push('', m.about, '', m.foot);
   return L.join('\n');
