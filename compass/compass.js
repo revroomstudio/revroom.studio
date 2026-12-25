@@ -1113,7 +1113,7 @@ function readBuyer() {
   S.buyer = {name, phone, email, town, stage, ok}; if (H) H.stage = stage; saveNow(); return S.buyer;
 }
 /* ----- paying and unlocking ----- */
-const framed = window.self !== window.top;
+const framed = window.self !== window.top && !/(^|\.)revroomstudio\.online$/i.test(location.hostname);
 function payBtn(item, label, main) {
   // in the claude.ai preview the payment page could not come back here, so it never opens: a test unlock stands in
   if (framed) return `<button class="btn${main ? ' main' : ''}" disabled>${label}</button><button class="link" data-test="${item}">${tr('Try the unlock without paying (preview only)', 'টাকা না দিয়ে খুলে দেখুন (শুধু প্রিভিউতে)')}</button>`;
@@ -1158,7 +1158,9 @@ document.addEventListener('click', e => {
   if (t && framed) { S.pending = {item: t.dataset.test, home: H && H.id, at: Date.now()}; applyPayment(t.dataset.test, 'TEST-' + uid(), 'Credit'); }
 });
 /* ----- Cashfree: RevRoom's server makes the order and confirms the payment before anything opens ----- */
+const devKey = () => { if (!/^[0-9a-f]{32,64}$/.test(S.dev || '')) { const a = new Uint8Array(16); crypto.getRandomValues(a); S.dev = [...a].map(x => x.toString(16).padStart(2, '0')).join(''); saveNow(); } return S.dev; };
 async function vc(body) {
+  if (body.action === 'verify' || body.action === 'report') body = {...body, claim: devKey()};
   const r = await sbFetch('/functions/v1/vc', {method: 'POST', headers: {...SB_H, 'Content-Type': 'application/json'}, body: JSON.stringify(body)});
   let j = {}; try { j = await r.json(); } catch {} return {http: r.status, ...j};
 }
@@ -1184,6 +1186,7 @@ async function verifyOrder(id, tries) {
   if (S.paid.some(p => p.pid === id)) return;
   if (!tries) toast(tr('Checking your payment…', 'আপনার পেমেন্ট দেখা হচ্ছে…'));
   let v = {}; try { v = await vc({action: 'verify', order_id: id}); } catch {}
+  if (v.error === 'other_device') { toast(tr('This payment has already been opened on another phone or browser. Open your report there, or send RevRoom your payment screenshot on WhatsApp.', 'এই পেমেন্টটি আগেই অন্য ফোন বা ব্রাউজারে খোলা হয়েছে। রিপোর্টটি সেখানেই দেখুন, অথবা WhatsApp-এ RevRoom-কে পেমেন্টের স্ক্রিনশট পাঠান।')); if (S.pending && S.pending.order === id) { S.pending = null; saveNow(); } return; }
   if (v.status === 'PAID') {
     if (!S.pending || S.pending.order !== id) S.pending = {item: v.item, home: v.home, order: id, at: Date.now()};
     applyPayment(v.item, id, 'Credit'); return;
@@ -1343,7 +1346,7 @@ const ABOUT_P = () => [
   tr('This report is based on the home plan and details you gave: where you placed the rooms, and the front-door direction your phone read or you selected.', 'এই রিপোর্টটি আপনার দেওয়া বাড়ির পরিকল্পনা ও তথ্যের ভিত্তিতে তৈরি করা হয়েছে: আপনি ঘরগুলি যেখানে বসিয়েছেন, এবং ফোনের কম্পাসে মাপা বা আপনার নির্বাচন করা সদর দরজার দিক।'),
   tr('It is a general Vastu review. It is not a certificate of structural safety, construction quality or compliance with building rules.', 'এটি বাস্তু-সংক্রান্ত একটি সাধারণ পর্যালোচনা। বাড়ির কাঠামোগত নিরাপত্তা, নির্মাণের গুণমান বা সরকারি নির্মাণবিধি মেনে চলার কোনও সার্টিফিকেট নয়।'),
   tr('Vastu methods and expert opinions can differ. Please talk to an architect or a qualified professional before making any big change.', 'বাস্তু নিয়ে বিভিন্ন পদ্ধতি ও বিশেষজ্ঞের মতামত আলাদা হতে পারে। বড় ধরনের পরিবর্তন করার আগে একজন স্থপতি বা সংশ্লিষ্ট পেশাদারের সঙ্গে আলোচনা করুন।'),
-  tr('How the score works: Best 100, Good 80, Doubtful 50, Avoid 20, with the front door counted twice. The potential score counts each Doubtful or Avoid room that has a suggestion as one step better. It is an estimate, because the suggestions ease a point but do not move the room.', 'স্কোর কীভাবে হিসাব হয়: সেরা 100, ভালো 80, সংশোধন প্রয়োজন 50, এড়িয়ে চলুন 20, আর সদর দরজার নম্বর দ্বিগুণ ধরা হয়। সম্ভাব্য স্কোরে পরামর্শ থাকা প্রতিটি "সংশোধন প্রয়োজন" বা "এড়িয়ে চলুন" ঘরকে এক ধাপ ভালো ধরা হয়েছে। এটি আনুমানিক, কারণ পরামর্শ ঘরের জায়গা বদলায় না, শুধু অসুবিধা কমায়।'),
+  tr('How the score works: each place gets points by its rating (Best 100, Good 80, Doubtful 50, Avoid 20), and the score is the average, out of 100. The potential score counts each Doubtful or Avoid room that has a suggestion as one step better. It is an estimate, because the suggestions ease a point but do not move the room.', 'স্কোর কীভাবে হিসাব হয়: প্রতিটি জায়গা তার মূল্যায়ন অনুযায়ী নম্বর পায় (সেরা 100, ভালো 80, সংশোধন প্রয়োজন 50, এড়িয়ে চলুন 20), আর স্কোর হল এগুলির গড়, ১০০-এর মধ্যে। সম্ভাব্য স্কোরে পরামর্শ থাকা প্রতিটি "সংশোধন প্রয়োজন" বা "এড়িয়ে চলুন" ঘরকে এক ধাপ ভালো ধরা হয়েছে। এটি আনুমানিক, কারণ পরামর্শ ঘরের জায়গা বদলায় না, শুধু অসুবিধা কমায়।'),
   tr('Vastu is a traditional practice. The suggestions here are traditional Vastu guidance, not proven remedies, and the report does not predict anything about your life.', 'বাস্তু একটি প্রাচীন রীতি। এখানকার পরামর্শগুলি প্রচলিত বাস্তু নির্দেশনা, প্রমাণিত প্রতিকার নয়। এই রিপোর্ট ভবিষ্যতে কী হবে তা বলে না।')
 ];
 const ABOUT = () => ABOUT_P().join(' ');
@@ -1459,7 +1462,7 @@ const RATE_LEGEND = () => ({type: 'legend', t: tr('Legend: what each rating mean
   {v: 'none', l: vt('none'), d: tr('Not the preferred place. Simple changes in this report help.', 'পছন্দের জায়গা নয়। এই রিপোর্টের সহজ পরিবর্তনে উপকার হয়।')},
   {v: 'avoid', l: vt('avoid'), d: tr('Tradition says this room should not be here. Follow the changes given.', 'বাস্তু মতে ঘরটি এখানে থাকা উচিত নয়। দেওয়া পরিবর্তনগুলি মেনে চলুন।')}]});
 const COST_COL = {free: '#1E7A4B', low: '#2E7D5B', lm: '#557A2E', mid: '#A8740C', custom: '#6B5B3E'};
-const COST_LEGEND = keys => ({type: 'legend', t: tr('Legend: what each cost tag means', 'সংকেত: খরচের ট্যাগের মানে'), rows: COSTS().filter(c => !keys || keys.includes(c.k)).map(c => ({c: COST_COL[c.k], l: c.badge, d: c.d}))});
+const COST_LEGEND = keys => ({type: 'legend', t: tr('What the cost label means: roughly how much this change will cost you', 'খরচের লেবেলের মানে: এই পরিবর্তনে মোটামুটি কত খরচ হতে পারে'), rows: COSTS().filter(c => !keys || keys.includes(c.k)).map(c => ({c: COST_COL[c.k], l: c.badge, d: c.d}))});
 const ZONE_NOTE = () => tr('Zone means one of the 16 directions of your home, seen from its centre, like the 16 points on a compass. For example, "North-east" is the corner between North and East.', 'দিক বলতে বাড়ির মাঝখান থেকে দেখা ১৬টি দিকের একটি, কম্পাসের ১৬টি দিকের মতো। যেমন, "উত্তর-পূর্ব" হল উত্তর ও পূর্বের মাঝের কোণ।');
 // The top things to do first: the rooms that take the most points off, each with its first change.
 function topDo(h) {
@@ -1475,76 +1478,407 @@ function topDo(h) {
   } finally { H = keep; }
 }
 function top3(si) { return si.off.slice(0, 3).map(o => `${o.name} (−${o.pts})`); }
+// The reports (Atish, 26 Dec 2026): "It was better before, just add the explanations I asked you to make everyone
+// understand the report simply." So this is the earlier clean design (25 Dec), plus: the green-to-red score bar
+// with the score marked, a legend on every page like the one on a CAD drawing, every scale and label explained
+// where it appears, tips that differ by room and direction, and the cost section listing the home's own changes.
+// "Just don't put everything on 199, I want people to upgrade the plan to 499": the 199 gives the score, a plain
+// verdict, which rooms are fine and which need fixing, and the top 3 changes. The full list of changes by cost,
+// the 16-zone plan and how far the score can go up are in the 499.
+const LEG_RATE = () => ({best: tr('the ideal place, nothing to change', 'সবচেয়ে ঠিক জায়গা, কিছু বদলাতে হবে না'), ok: tr('a fine place, no change needed', 'ভালো জায়গা, বদলানোর দরকার নেই'),
+  none: tr('not the preferred place, simple changes help', 'পছন্দের জায়গা নয়, সহজ পরিবর্তনে উপকার হয়'), avoid: tr('Vastu tradition advises against this place', 'বাস্তু মতে এই জায়গা এড়িয়ে চলা ভালো')});
+const COST_SHORT = () => ({free: tr('use what you already have', 'যা আছে তা দিয়েই'), low: tr('a small buy, within ₹500', 'ছোট কেনাকাটা, ₹500-এর মধ্যে'), lm: tr('within ₹500 to ₹1,000', '₹500 থেকে ₹1,000-এর মধ্যে'),
+  mid: tr('within ₹1,000 to ₹5,000', '₹1,000 থেকে ₹5,000-এর মধ্যে'), custom: tr('needs building work, priced after a site visit', 'নির্মাণকাজ লাগবে, জায়গা দেখে দাম জানানো হবে')});
+const svcPrice = v => v.from ? tr(`From ${v.price}`, `${v.price} থেকে শুরু`) : v.price;
+// Everything the reports say about one home (H must be h while this runs).
+function homeParts(h) {
+  const {items, di} = results();
+  const placed = items.filter(i => i.v !== 'out'), out = items.filter(i => i.v === 'out');
+  const where = it => it.z === 'C' ? tr('Centre', 'মাঝখান') : zn(it.z);
+  const si = scoreInfo(h), door = tr('Front door', 'সদর দরজা');
+  const lookNames = [...(di.v === 'avoid' || di.v === 'none' ? [door] : []), ...placed.filter(i => i.v === 'avoid' || i.v === 'none').map(i => `${i.name} (${where(i)})`)];
+  const goodNames = [...(di.v === 'best' || di.v === 'ok' ? [door] : []), ...placed.filter(i => i.v === 'best' || i.v === 'ok').map(i => `${i.name} (${where(i)})`)];
+  const kv = [
+    [tr('Home', 'বাড়ি'), h.name || tr('Not named', 'নাম দেওয়া হয়নি')],
+    [tr('Status', 'বর্তমান অবস্থা'), kindRep(h.kind)],
+    ...(h.stage ? [[tr('Stage of the house', 'নির্মাণের অবস্থা'), stageRep(h.stage)]] : []),
+    [tr('Front door faces', 'সদর দরজার দিক'), `${dirName(h.facing)} (${h.facing}°), ${byYou(h)}`],
+    [tr('Front door position', 'সদর দরজার অবস্থান'), vt(di.v), di.v],
+    ...(h.dim ? [[tr('Size', 'মাপ'), `${ftIn(h.dim.w)} × ${ftIn(h.dim.d)}` + tr(' (front wall × side wall)', ' (সামনের দেওয়াল × পাশের দেওয়াল)')]] : []),
+    [tr('Rooms checked', 'যে ঘরগুলি দেখা হয়েছে'), tr(String(placed.length), placed.length + 'টি')]
+  ];
+  const doorWhy = di.v === 'best' ? tr('Traditionally favoured part of the wall for the main door.', 'বাস্তু মতে দেওয়ালের এই অংশে সদর দরজা রাখা ভালো।')
+    : di.v === 'avoid' ? tr('Usually avoided for the main door' + (di.hint ? `; a spot further ${di.hint} on the same wall is preferred.` : '.'), 'দেওয়ালের এই অংশে সদর দরজা না রাখাই ভালো' + (di.hint ? (di.hint === 'left' ? '; একই দেওয়ালে আরও বাঁদিকে রাখা ভালো।' : '; একই দেওয়ালে আরও ডানদিকে রাখা ভালো।') : '।'))
+    : tr('Acceptable for the main door; a nearby spot on the same wall is better.', 'সদর দরজার জন্য চলনসই; একই দেওয়ালে কাছাকাছি অন্য জায়গা আরও ভালো।');
+  const pOff = () => '';
+  const rows = [{c: [door, dirName(h.facing) + tr(' wall', ' দিকের দেওয়াল'), vt(di.v) + pOff(door), doorWhy], v: di.v},
+    ...placed.map(it => ({c: [it.name, where(it), vt(it.v) + pOff(it.name), shortWhy(it)], v: it.v}))];
+  const fixes = costGroups(h, true).map(g => ({k: g.k, h: g.t, sub: (COSTS().find(c => c.k === g.k) || {}).d, lines: g.lines}));
+  const steps = [...(di.v === 'avoid' || di.v === 'none' ? [{c: [door, vt(di.v), vt(doorFixes(di).length ? STEP_UP[di.v] : di.v)], v: di.v, v2: doorFixes(di).length ? STEP_UP[di.v] : di.v}] : []),
+    ...placed.filter(i => i.v === 'avoid' || i.v === 'none').map(i => { const a = fixesFor(i, items).length ? STEP_UP[i.v] : i.v; return {c: [`${i.name} (${where(i)})`, vt(i.v), vt(a)], v: i.v, v2: a}; })];
+  return {di, placed, out, si, kv, rows, goodNames, lookNames, fixes, todo: topDo(h), counts: summaryOf(h), colours: colourRows(h), steps};
+}
+const TABLE_NOTE = () => tr('How to read this table: "Zone" is the direction of the room, seen from the centre of your home. "Rating" says how well that zone suits the room, from Best to Avoid.', 'টেবিলটি কীভাবে পড়বেন: "দিক" মানে বাড়ির মাঝখান থেকে দেখলে ঘরটি কোন দিকে। "মূল্যায়ন" বলে দেয় সেই দিক ঘরটির জন্য কতটা ঠিক, "সেরা" থেকে "এড়িয়ে চলুন" পর্যন্ত।');
+const AFTER_NOTE = () => tr('This is an estimate: it counts each place rated Doubtful or Avoid that has a suggestion as one step better. It is not a guarantee.', 'এটি আনুমানিক: "সংশোধন প্রয়োজন" বা "এড়িয়ে চলুন" মূল্যায়নের যে জায়গার জন্য পরামর্শ আছে, তাকে এক ধাপ ভালো ধরে হিসাব করা হয়েছে। এটি নিশ্চিত ফল নয়।');
+const STEPS_LEAD = () => tr('Each place that needs fixing, with its rating now and the rating it can reach after the small changes in this report. Small changes ease a place by one step; only moving a room changes its zone.', 'যে জায়গাগুলি সংশোধন করার মত, তাদের এখনকার মূল্যায়ন, আর এই রিপোর্টের ছোট পরিবর্তনের পরে কোন মূল্যায়নে পৌঁছাতে পারে। ছোট পরিবর্তনে এক ধাপ উন্নতি হয়; দিক বদলায় শুধু ঘর সরালে।');
+const COLOUR_LEAD = () => tr('Wall colours that Vastu tradition suggests for the rooms in your home. This is traditional guidance, not a proven remedy: use it only if you are repainting anyway.', 'আপনার বাড়ির ঘরগুলির জন্য বাস্তু মতে যে দেওয়ালের রং ভালো। এটি প্রচলিত নির্দেশনা, প্রমাণিত প্রতিকার নয়: রং করার সময় হলে তবেই মেনে চলুন।');
+const scoreSteps = (p, plan) => ({h: tr('How your score can improve', 'কীভাবে আপনার স্কোর বাড়তে পারে'), sub: !plan, lead: STEPS_LEAD(), table: {cols: [tr('Place', 'জায়গা'), tr('Rating now', 'এখনকার মূল্যায়ন'), tr('After the changes', 'পরিবর্তনের পরে')], cw: [0.44, 0.28, 0.28], pills: [1, 2], rows: p.steps},
+  note: tr(`Score now: ${p.si.n} out of 100. After the changes: about ${p.si.after} out of 100. This is an estimate, not a guarantee.`, `এখনকার স্কোর: ১০০-এর মধ্যে ${p.si.n}। পরিবর্তনের পরে: আনুমানিক ১০০-এর মধ্যে ${p.si.after}। এটি আনুমানিক, নিশ্চিত ফল নয়।`)});
+const colourSec = (p, plan) => ({h: tr('Colours that suit each room', 'কোন ঘরে কোন রং ভালো'), sub: !plan, lead: COLOUR_LEAD(), list: p.colours.map(r => `${r.name}: ${r.t}`)});
+const FIX_LEAD = () => tr('Every change for the places rated Doubtful or Avoid, grouped by how much it is likely to cost. "For" shows which room each change is for, and why tradition suggests it. These are traditional Vastu suggestions, not proven remedies.', '"সংশোধন প্রয়োজন" বা "এড়িয়ে চলুন" মূল্যায়নের জায়গাগুলির সব পরিবর্তন, সম্ভাব্য খরচ অনুযায়ী ভাগ করা। "যার জন্য" দেখায় পরিবর্তনটি কোন ঘরের জন্য এবং বাস্তু মতে কেন। এগুলি প্রচলিত বাস্তু পরামর্শ, প্রমাণিত প্রতিকার নয়।');
+const TODO_LEAD = () => tr('The changes that help your score the most, starting with the place that lowers it the most. The label on the right shows the likely cost: roughly how much the change will cost you.', 'যে পরিবর্তনে স্কোর সবচেয়ে বেশি বাড়ে, যে জায়গা স্কোর সবচেয়ে বেশি কমায় সেখান থেকে শুরু। ডানদিকের লেবেলে সম্ভাব্য খরচ: এই পরিবর্তনে মোটামুটি কত খরচ হতে পারে।');
+function plainWords(p, n) {
+  const v = scoreV(n), list = a => a.join(', ');
+  return [
+    tr(`Your home scores ${n} out of 100, where 100 is the best. On the colour bar above, that falls in the ${vt(v)} part.`, `আপনার বাড়ির স্কোর ১০০-এর মধ্যে ${n} (১০০ সবচেয়ে ভালো)। উপরের রঙিন দাগে এটি "${vt(v)}" অংশে পড়ে।`),
+    p.goodNames.length ? tr(`Fine as they are: ${list(p.goodNames)}.`, `যেমন আছে তেমনই ঠিক: ${list(p.goodNames)}।`) : tr('No place is rated Best or Good yet.', 'এখনও কোনও জায়গা "সেরা" বা "ভালো" মূল্যায়ন পায়নি।'),
+    p.lookNames.length ? tr(`Need fixing: ${list(p.lookNames)}.`, `সংশোধন করার মত: ${list(p.lookNames)}।`) : tr('Nothing needs fixing.', 'কিছুই সংশোধন করার দরকার নেই।'),
+    ...(p.di.skew ? [tr('The home faces between two directions, so treat the door result as a guide.', 'বাড়িটি দুটি দিকের মাঝামাঝি মুখ করে আছে, তাই সদর দরজার মূল্যায়নটি আনুমানিক হিসেবে ধরুন।')] : [])
+  ];
+}
 function reportModel(h) {
   const keep = H; H = h;
   try {
-    const {items, di} = results();
-    const placed = items.filter(i => i.v !== 'out'), out = items.filter(i => i.v === 'out');
-    const where = it => it.z === 'C' ? tr('Centre', 'মাঝখান') : zn(it.z);
-    const plan = !!h.planPaid, si = scoreInfo(h), counts = summaryOf(h);
-    const nameOf = v => [...(di.v === v ? [tr('Front door', 'সদর দরজা')] : []), ...placed.filter(i => i.v === v).map(i => `${i.name} (${where(i)})`)];
-    const good = [...nameOf('best'), ...nameOf('ok')], doubt = nameOf('none'), avoid = nameOf('avoid');
-    const b = [];
-    if (plan) b.push({type: 'h', t: tr('Overall Vastu Score', 'সামগ্রিক বাস্তু স্কোর')});
-    b.push({type: 'score', n: si.n, counts, after: si.after});
-    const prop = {type: 'prop', rows: propRows(h, di, placed), note: dirRef(h)};
-    const none = tr('None', 'কোনওটি নয়');
-    if (plan) {
-      const take = {type: 'take', rows: [['ok', tr('Well-aligned', 'সঠিক অবস্থানে রয়েছে'), good.join(', ') || none], ['warn', vt('none'), doubt.join(', ') || none], ['bad', vt('avoid'), avoid.join(', ') || none]], first: si.off.length ? tr('Look at these first: ', 'আগে এগুলি দেখুন: ') + top3(si).join(', ') : ''};
-      b.push({type: 'h', t: tr('Your Plan with the 16 Zones', '১৬টি দিক অনুযায়ী বাড়ির পরিকল্পনা')});
-      b.push({type: 'fig', g: figModel(h), size: 0.54});
-      b.push({type: 'side', split: 0.56, l: [{type: 'h', t: tr('Property Details', 'সম্পত্তির তথ্য')}, prop], r: [{type: 'h', t: tr('Key Takeaways', 'মূল বিষয়গুলি')}, take]});
-    } else {
-      // Page 1 in plain words (Atish, 26 Dec 2026): what's good, what needs fixing, the top things to do.
-      const tag = v => [...(di.v === v ? [[tr('Front door', 'সদর দরজা'), v]] : []), ...placed.filter(i => i.v === v).map(i => [`${i.name} (${where(i)})`, v])];
-      const todo = topDo(h);
-      b.push({type: 'gbox', cols: 2, kind: 'ok', t: tr("What's good in your home", 'আপনার বাড়িতে যা ভালো আছে'), sub: tr('These are in the place Vastu tradition calls right for them.', 'এগুলি বাস্তু মতে ঠিক জায়গায় আছে।'),
-        lines: [...tag('best'), ...tag('ok')].map(([a, v]) => [a, vt(v), v]).concat([...tag('best'), ...tag('ok')].length ? [] : [[tr('None yet: every room needs a look.', 'এখনও কিছু নেই: সব ঘর একবার দেখে নিন।')]])});
-      b.push({type: 'gbox', cols: 2, kind: 'warn', t: tr('What needs fixing', 'যা সংশোধন করার মত'), sub: tr('These are not in the place Vastu tradition prefers for them.', 'এগুলি বাস্তু মতে পছন্দের জায়গায় নেই।'),
-        lines: [...tag('avoid'), ...tag('none')].map(([a, v]) => [a, vt(v), v]).concat([...tag('avoid'), ...tag('none')].length ? [] : [[tr('Nothing: every room sits in a good place.', 'কিছু নেই: সব ঘর ভালো জায়গায় আছে।')]])});
-      if (todo.length) b.push({type: 'gbox', kind: 'up', t: tr('Top things to do first', 'প্রথমে যা করবেন'), sub: tr('The changes that help your score the most. The tag shows the likely cost. More details follow in this report.', 'যে পরিবর্তনে স্কোর সবচেয়ে বেশি বাড়ে। ট্যাগে সম্ভাব্য খরচ দেখানো আছে। বিস্তারিত পরে দেওয়া আছে।'),
-        lines: todo.map((t, i) => [`${i + 1}. ${t.room}: ${t.tip}`, COST_TAG(t.tier), t.tier === 'free' ? 'best' : t.tier === 'low' ? 'ok' : 'none'])});
-      if (todo.length) b.push(COST_LEGEND([...new Set(todo.map(t => t.tier))]));
-      if (si.after > si.n) b.push({type: 'gain', t: tr(`If you make the suggested changes, your score can go up to about ${si.after} out of 100.`, `পরামর্শগুলি মানলে আপনার স্কোর প্রায় ${si.after} পর্যন্ত বাড়তে পারে (১০০-এর মধ্যে)।`)});
-      b.push({type: 'h', t: tr('Property Details', 'সম্পত্তির তথ্য')}, {...prop, rows: prop.rows.filter(r => ['house', 'compass', 'grid'].includes(r[0]))});
-    }
-    b.push({type: 'h', t: plan ? tr('Room-by-Room Evaluation', 'প্রতিটি ঘরের মূল্যায়ন') : tr('Room-wise Evaluation', 'প্রতিটি ঘরের মূল্যায়ন')});
-    if (!plan) { b.push({type: 'para', t: ZONE_NOTE(), small: true}); b.push(RATE_LEGEND()); }
-    b.push({type: 'table', cols: [tr('Room', 'ঘর'), plan ? tr('Zone / Direction', 'দিক') : tr('Zone', 'দিক'), plan ? tr('Rating (points off)', 'মূল্যায়ন (কমেছে)') : tr('Rating', 'মূল্যায়ন'), tr('Reason', 'কারণ')], cw: [0.24, 0.18, 0.2, 0.38], rows: plan ? roomRows(h, si, di, placed) : roomRows(h, si, di, placed).map(r => ({...r, pts: 0})),
-      note: plan ? tr('The points under a rating show how much that room takes off the overall score.', 'প্রতিটি ঘরের মূল্যায়ন কীভাবে বাড়ির মোট স্কোরকে প্রভাবিত করছে, তা এখানে দেখানো হয়েছে।') : tr('The number with a minus sign under a rating, like −6, is how many points that room takes off your score out of 100.', 'মূল্যায়নের নিচে বিয়োগ চিহ্ন দেওয়া সংখ্যা, যেমন −৬, দেখায় ওই ঘরের জন্য ১০০-এর মধ্যে কত নম্বর কমেছে।'), ...(plan ? {} : {note: ''})});
-    if (out.length) b.push({type: 'para', t: tr('Not assessed: ', 'মূল্যায়ন হয়নি: ') + out.map(i => i.name).join(', ') + tr(', placed outside the outline.', ', বাড়ির নকশার বাইরে বসানো হয়েছে।'), small: true});
-    if (plan && si.after > si.n) {
-      const g = gainRows(h);
-      b.push({type: 'h', t: tr('How Your Score Can Improve', 'কীভাবে স্কোর বাড়তে পারে')});
-      b.push({type: 'table', plain: true, cols: [tr('Room', 'ঘর'), tr('Now', 'এখন'), tr('With the suggestions', 'পরামর্শ মানলে'), tr('Score', 'স্কোর')], cw: [0.34, 0.22, 0.26, 0.18],
-        rows: [...g.map(r => ({c: [r.name, {pill: r.now}, {pill: r.then}, `+${r.pts}`]})), {c: [tr('Vastu score', 'বাস্তু স্কোর'), `${si.n}/100`, `${si.after}/100`, `+${si.after - si.n}`], bold: true}],
-        note: POT_NOTE()});
-    }
-    const cards = plan ? roomCards(h) : []; // Atish, 26 Dec: the 199 stays short; room-by-room detail is for the 499
-    if (cards.length) {
-      b.push({type: 'h', t: tr('How to Make the Changes', 'কীভাবে পরিবর্তন করবেন')});
-      b.push({type: 'para', t: tr('Practical suggestions for the rooms rated Doubtful or Avoid. None of them needs building work; a room\'s place itself changes only with building work, which needs a custom quotation. These are traditional Vastu suggestions, not proven remedies.', '"সংশোধন প্রয়োজন" বা "এড়িয়ে চলুন" মূল্যায়নের ঘরগুলির জন্য কিছু ব্যবহারিক পরামর্শ। এগুলির কোনওটির জন্য নির্মাণকাজ লাগে না; ঘরের অবস্থান বদলাতে নির্মাণকাজ লাগে, যার জন্য আলাদা কোটেশন প্রয়োজন। এগুলি প্রচলিত বাস্তু পরামর্শ, প্রমাণিত প্রতিকার নয়।')});
-      if (!plan) b.push(COST_LEGEND([...new Set(cards.flatMap(c => c.tips.map(t => t.tier)))]));
-      cards.forEach(c => b.push({type: 'card', c}));
-    }
-    const cg = costGroups(h, !plan);
-    b.push({type: 'h', t: plan ? tr('Your Changes by Estimated Cost', 'আপনার বাড়ির পরিবর্তন, খরচ অনুযায়ী') : tr('What to Change, by Cost', 'কী বদলাবেন, খরচ অনুযায়ী')});
-    if (cg.length) { b.push({type: 'para', t: plan ? tr('Every change suggested in this report for your home, sorted by what it is likely to cost.', 'এই রিপোর্টে আপনার বাড়ির জন্য দেওয়া সব পরামর্শ, সম্ভাব্য খরচ অনুযায়ী সাজানো।') : tr('All the changes for your home, grouped by likely cost. "For" shows which room each change is for. These are traditional Vastu suggestions, not proven remedies.', 'আপনার বাড়ির সব পরিবর্তন, সম্ভাব্য খরচ অনুযায়ী সাজানো। "যার জন্য" দেখায় কোন ঘরের জন্য পরিবর্তনটি। এগুলি প্রচলিত বাস্তু পরামর্শ, প্রমাণিত প্রতিকার নয়।'), small: true}); if (!plan) b.push(COST_LEGEND(cg.map(g => g.k))); cg.forEach(g => b.push({type: 'cgroup', g, cols: plan ? 1 : 2})); b.push({type: 'note', t: COST_NOTE()}); }
-    else b.push({type: 'para', t: tr('None needed for your home: every room sits in a good place.', 'আপনার বাড়ির জন্য কোনও পরিবর্তনের প্রয়োজন নেই: সব ঘর ভালো জায়গায় আছে।')});
-    b.push({type: 'h', t: tr('What to Do Next?', 'এরপর কী করবেন?')});
-    b.push({type: 'svc', list: !plan, items: [...(plan ? [] : [UPGRADE()]), ...NEXT_SVC()]});
-    b.push({type: 'wa', t: CONTACT_LINE()});
-    b.push({type: 'h', t: tr('About This Report', 'এই রিপোর্ট সম্পর্কে')});
-    b.push({type: 'bullets', items: plan ? ABOUT_P() : [0, 1, 4].map(i => ABOUT_P()[i])});
-    b.push({type: 'banner'});
-    return {kind: plan ? 'P' : 'Q', title: plan ? tr('VASTU PLAN CHECK REPORT', 'বাড়ির বাস্তু পরিকল্পনা বিশ্লেষণ রিপোর্ট') : tr('Quick Vastu Check Report', 'দ্রুত বাস্তু যাচাই রিপোর্ট'),
-      sub: plan ? tr('Detailed 16-Zone Vastu Analysis', 'Vastu Plan Check Report · ১৬টি দিকের ভিত্তিতে বিস্তারিত মূল্যায়ন') : tr('', 'Quick Vastu Check Report'),
-      no: repNo(h), date: repDate(h.unlocked), blocks: b, foot: FOOT(),
-      text: {score: si, counts, prop: prop.rows, good, doubt, avoid, rows: roomRows(h, si, di, placed), cards, gains: plan ? gainRows(h) : []}};
+    const plan = !!h.planPaid, p = homeParts(h), si = p.si;
+    const secs = [{h: tr('Your Vastu score', 'আপনার বাস্তু স্কোর'), score: {n: si.n, counts: p.counts, after: plan && si.after > si.n ? afterLine(si) : '', afterNote: AFTER_NOTE()}},
+      {h: tr('In plain words', 'সহজ কথায়'), p: plainWords(p, si.n)}];
+    if (p.todo.length) secs.push({h: tr('Top things to do first', 'প্রথমে যা করবেন'), lead: TODO_LEAD(), todo: p.todo});
+    secs.push({h: tr('Property', 'বাড়ির তথ্য'), kv: p.kv});
+    if (plan) secs.push({h: tr('Your plan with the 16 zones', '১৬টি দিক অনুযায়ী আপনার প্ল্যান'), lead: ZONE_NOTE(), fig: figModel(h)});
+    secs.push({h: tr('Room by room', 'ঘর অনুযায়ী মূল্যায়ন'), table: {cols: [tr('Room', 'ঘর'), tr('Zone', 'দিক'), tr('Rating', 'মূল্যায়ন'), tr('Reason', 'কারণ')], rows: p.rows}, note: TABLE_NOTE()});
+    if (plan && p.fixes.length) secs.push({h: tr('What you can change, by likely cost', 'কী কী বদলাতে পারেন, সম্ভাব্য খরচ অনুযায়ী'), lead: FIX_LEAD(), fixes: p.fixes, small: [COST_NOTE()]});
+    if (plan && p.steps.length && si.after > si.n) secs.push(scoreSteps(p, true));
+    if (plan && p.colours.length) secs.push(colourSec(p, true));
+    if (p.out.length) secs.push({h: tr('Not checked', 'যা দেখা হয়নি'), p: [p.out.map(i => i.name).join(', ') + tr(': placed outside the outline.', ': বাড়ির নকশার বাইরে বসানো হয়েছে।')]});
+    if (plan) secs.push({h: tr('Your plan', 'আপনার বাড়ির পরিকল্পনা'), p: [h.planUpload ? tr('A copy of your plan was received. RevRoom will look at it and contact you on WhatsApp if anything needs checking.', 'আপনার বাড়ির পরিকল্পনার একটি কপি পাওয়া গেছে। RevRoom সেটি দেখে প্রয়োজন হলে WhatsApp-এ আপনার সঙ্গে যোগাযোগ করবে।') : tr('Paid. Upload your plan from the result page so RevRoom has a copy.', 'পেমেন্ট হয়ে গেছে। ফলাফলের পাতা থেকে আপনার প্ল্যান আপলোড করুন, যাতে RevRoom-এর কাছে একটি কপি থাকে।')]});
+    if (!plan) { const nFix = p.fixes.reduce((a, g) => a + g.lines.length, 0);
+      secs.push({h: tr('Want the full picture? Upgrade to the Vastu Plan Check', 'পুরো ছবি চান? বিস্তারিত বাস্তু পরিকল্পনা পরীক্ষায় আপগ্রেড করুন'), list: [
+        tr('Your own plan with the 16 zones drawn on it, and every room numbered.', 'আপনার নিজের প্ল্যানের উপর ১৬টি দিক আঁকা, প্রতিটি ঘর নম্বর দেওয়া।'),
+        nFix > p.todo.length ? tr(`All ${nFix} changes for your home, not just the top ${p.todo.length}, grouped by likely cost.`, `আপনার বাড়ির জন্য সব ${nFix}টি পরিবর্তন, শুধু প্রথম ${p.todo.length}টি নয়, সম্ভাব্য খরচ অনুযায়ী ভাগ করা।`) : tr('Every change for every room that needs one, grouped by likely cost.', 'যে ঘরে দরকার, তার সব পরিবর্তন, সম্ভাব্য খরচ অনুযায়ী ভাগ করা।'),
+        tr('How far your score can go up if you make the changes.', 'পরিবর্তন করলে আপনার স্কোর কত পর্যন্ত বাড়তে পারে।'),
+        tr('RevRoom keeps a copy of your plan and contacts you on WhatsApp if anything needs checking.', 'RevRoom আপনার প্ল্যানের একটি কপি রাখে এবং কিছু দেখার থাকলে WhatsApp-এ যোগাযোগ করে।')], svc: [UPGRADE()]}); }
+    secs.push({h: tr('What to do next', 'এরপর কী করবেন?'), svc: NEXT_SVC(), p: [CONTACT_LINE()]});
+    secs.push({h: tr('About this report', 'এই রিপোর্ট সম্পর্কে'), small: plan ? ABOUT_P() : [0, 1, 2].map(i => ABOUT_P()[i])});
+    return {title: plan ? tr('Vastu Plan Check Report', 'বাড়ির বাস্তু পরিকল্পনা বিশ্লেষণ রিপোর্ট') : tr('Quick Vastu Check Report', 'দ্রুত বাস্তু যাচাই রিপোর্ট'), no: repNo(h), date: repDate(h.unlocked), secs, foot: FOOT()};
   } finally { H = keep; }
 }
-// The board as a picture: the plan photo (or the outline), the 16 zone lines from the centre, the centre box,
-// the main directions, a North arrow and the rooms numbered with a key. All in board fractions.
+function compareModel(homes) {
+  const nm = h => h.name || tr('Unnamed home', 'নাম দেওয়া হয়নি');
+  const rows = homes.map(h => { const keep = H; H = h; try { const p = homeParts(h); return {h, p, c: p.counts, n: p.si.n, after: p.si.after, door: p.di.v}; } finally { H = keep; } });
+  const RANK = {best: 0, ok: 1, none: 2, avoid: 3};
+  // our pick: the highest score; on a tie, fewer Avoid, then the better front door, then fewer Doubtful
+  const order = [...rows].sort((a, b) => b.n - a.n || a.c.avoid - b.c.avoid || RANK[a.door] - RANK[b.door] || a.c.none - b.c.none);
+  const pick = order[0], others = order.slice(1);
+  const tie = others.some(r => r.n === pick.n && r.c.avoid === pick.c.avoid && r.door === pick.door && r.c.none === pick.c.none);
+  const list = a => a.length > 1 ? a.slice(0, -1).join(', ') + tr(' and ', ' ও ') + a[a.length - 1] : a[0];
+  const why = [];
+  if (others.every(r => r.n < pick.n)) why.push(tr(`The highest Vastu score: ${pick.n} out of 100, against ${list(others.map(r => r.n))}.`, `সবচেয়ে বেশি বাস্তু স্কোর: ১০০-এর মধ্যে ${pick.n}, অন্যগুলির ${list(others.map(r => r.n))}।`));
+  else why.push(tr(`The same top score as another home (${pick.n} out of 100), and it wins on the points below.`, `আরেকটি বাড়ির সঙ্গে সমান স্কোর (১০০-এর মধ্যে ${pick.n}), তবে নিচের বিষয়গুলিতে এটি এগিয়ে।`));
+  why.push(tr(`Front door: ${vt(pick.door)}.`, `সদর দরজা: ${vt(pick.door)}।`) + (others.every(r => RANK[r.door] >= RANK[pick.door]) && others.some(r => RANK[r.door] > RANK[pick.door]) ? tr(' Better placed than in the other homes.', ' অন্য বাড়িগুলির চেয়ে ভালো জায়গায়।') : ''));
+  why.push(tr(`Places rated Avoid: ${pick.c.avoid}, against ${list(others.map(r => String(r.c.avoid)))}.`, `"এড়িয়ে চলুন" মূল্যায়নের জায়গা: ${pick.c.avoid}টি, অন্যগুলিতে ${list(others.map(r => r.c.avoid + 'টি'))}।`));
+  if (pick.after > pick.n) why.push(tr(`With the suggested changes, its score can reach about ${pick.after} out of 100 (an estimate).`, `পরামর্শ অনুযায়ী পরিবর্তন করলে এর স্কোর আনুমানিক ১০০-এর মধ্যে ${pick.after} পর্যন্ত বাড়তে পারে।`));
+  why.push(tr(`"Our pick" means the best of the homes you sent, not a perfect home: ${pick.p.lookNames.length ? `it still has ${pick.p.lookNames.length} places to fix, shown on its page.` : 'it has nothing to fix.'}`, `"আমাদের পছন্দ" মানে আপনার পাঠানো বাড়িগুলির মধ্যে সবচেয়ে ভালো, নিখুঁত বাড়ি নয়: ${pick.p.lookNames.length ? `এখনও ${pick.p.lookNames.length}টি জায়গা সংশোধন করার মত, তার পাতায় দেখানো আছে।` : 'কিছুই সংশোধন করার নেই।'}`));
+  const secs = [
+    {h: tr('Vastu scores side by side', 'পাশাপাশি বাস্তু স্কোর'), lead: tr('Each bar shows a home\'s Vastu score out of 100: 100 is the best and 0 the lowest. The colour follows the score: green for Best, light green for Good, yellow for Doubtful and red for Avoid (see the legend at the bottom of the page). The dashed part is how far the suggested changes can take the score (an estimate).', 'প্রতিটি দাগ একটি বাড়ির ১০০-এর মধ্যে বাস্তু স্কোর দেখায়: ১০০ সবচেয়ে ভালো, ০ সবচেয়ে কম। রং স্কোর অনুযায়ী: "সেরা" হলে সবুজ, "ভালো" হলে হালকা সবুজ, "সংশোধন প্রয়োজন" হলে হলুদ, "এড়িয়ে চলুন" হলে লাল (পাতার নিচের সংকেত দেখুন)। ডটেড অংশটি দেখায় পরামর্শ মানলে স্কোর কত পর্যন্ত বাড়তে পারে (আনুমানিক)।'), bars: rows.map(r => ({name: nm(r.h), n: r.n, after: r.after, pick: !tie && r === pick}))},
+    {h: tr('At a glance', 'এক নজরে'), table: {cols: [tr('Home', 'বাড়ি'), tr('Score', 'স্কোর'), tr('Front door', 'সদর দরজা'), tr('Places to fix', 'সংশোধন করার মত')], cw: [0.36, 0.2, 0.22, 0.22], pills: [2],
+      rows: order.map(r => ({c: [nm(r.h) + (!tie && r === pick ? tr(' (our pick)', ' (আমাদের পছন্দ)') : ''), `${r.n}/100`, vt(r.door), tr(String(r.p.lookNames.length), r.p.lookNames.length + 'টি')], v: r.door}))},
+      note: tr('"Places to fix" counts the rooms, and the front door, rated Doubtful or Avoid. Each home has its own pages below.', '"সংশোধন করার মত" মানে "সংশোধন প্রয়োজন" বা "এড়িয়ে চলুন" মূল্যায়নের ঘর ও সদর দরজার সংখ্যা। প্রতিটি বাড়ির নিজের পাতা নিচে আছে।')},
+    {h: tie ? tr('Our view', 'আমাদের মত') : tr('Our pick: ', 'আমাদের পছন্দ: ') + nm(pick.h), list: tie ? [tr('Two or more homes come out level on every point we check. Look at the places to fix in each one below, and choose the home whose difficult rooms matter least to you.', 'দুই বা তার বেশি বাড়ি সব বিষয়ে সমান। নিচে প্রতিটি বাড়ির সংশোধন করার মত জায়গাগুলি দেখুন, এবং যে বাড়ির অসুবিধার ঘরগুলি আপনার কাছে সবচেয়ে কম গুরুত্বপূর্ণ, সেটি বেছে নিন।')] : why}
+  ];
+  rows.forEach(r => {
+    const p = r.p;
+    secs.push({h: `${nm(r.h)} · ${r.n}/100` + (!tie && r === pick ? tr(' · Our pick', ' · আমাদের পছন্দ') : ''), page: true, score: {n: r.n, after: r.after > r.n ? afterLine(p.si) : '', afterNote: AFTER_NOTE()}});
+    secs.push({h: tr('In plain words', 'সহজ কথায়'), sub: true, p: plainWords(p, r.n).slice(1)});
+    secs.push({h: tr('Property', 'বাড়ির তথ্য'), sub: true, kv: p.kv.filter((x, i) => i >= 2 && i < p.kv.length - 1)});
+    secs.push({h: tr('Room by room', 'ঘর অনুযায়ী মূল্যায়ন'), sub: true, table: {cols: [tr('Room', 'ঘর'), tr('Zone', 'দিক'), tr('Rating', 'মূল্যায়ন'), tr('Reason', 'কারণ')], rows: p.rows}, note: TABLE_NOTE()});
+    if (p.fixes.length) secs.push({h: tr('What you can change, by likely cost', 'কী কী বদলাতে পারেন, সম্ভাব্য খরচ অনুযায়ী'), sub: true, lead: FIX_LEAD(), fixes: p.fixes});
+    if (p.steps.length && r.after > r.n) secs.push(scoreSteps(p, false));
+  });
+  const cols = []; rows.forEach(r => r.p.colours.forEach(c => { if (!cols.some(x => x.name === c.name)) cols.push(c); }));
+  if (cols.length) secs.push({...colourSec({colours: cols}, true), page: true, h: tr('Colours that suit each room, in any of these homes', 'কোন ঘরে কোন রং ভালো, যে বাড়িই নিন')});
+  secs.push({h: tr('What to do next', 'এরপর কী করবেন?'), svc: [{...UPGRADE(), t: tr('Vastu Plan Check for your chosen home', 'বেছে নেওয়া বাড়ির বিস্তারিত বাস্তু পরিকল্পনা পরীক্ষা')}, ...NEXT_SVC()], p: [CONTACT_LINE()]});
+  secs.push({h: tr('About this report', 'এই রিপোর্ট সম্পর্কে'), small: [COST_NOTE(), ...ABOUT_P()]});
+  return {title: tr('Smart Vastu Compare Report', 'স্মার্ট বাস্তু তুলনা রিপোর্ট'), no: cmpNo(homes), date: repDate(), secs, foot: FOOT()};
+}
+function reportTextFrom(m) {
+  const L = [BRAND + ' · ' + m.title, tr('Report no. ', 'রিপোর্ট নং ') + m.no + ' · ' + m.date];
+  m.secs.forEach(s => {
+    L.push('', s.h.toUpperCase());
+    if (s.score) { L.push(`${s.score.n}/100 · ${vt(scoreV(s.score.n))} · ${scoreLabel(s.score.n)}`); if (s.score.counts) L.push(vCount(s.score.counts)); if (s.score.after) L.push(s.score.after); }
+    if (s.lead) L.push(s.lead);
+    if (s.kv) s.kv.forEach(([k, v]) => L.push(`${k}: ${v}`));
+    if (s.bars) s.bars.forEach(b => L.push(`${b.name}: ${b.n}/100` + (b.pick ? tr(' (our pick)', ' (আমাদের পছন্দ)') : '')));
+    if (s.todo) s.todo.forEach((t, i) => L.push(`${i + 1}. ${t.room}: ${t.tip} (${tr('Likely cost', 'সম্ভাব্য খরচ')}: ${TIER_BADGE(t.tier)})`));
+    if (s.fig) s.fig.items.forEach(it => L.push(`${it.n}. ${it.name} · ${it.z} · ${vt(it.v)}`));
+    if (s.p) s.p.forEach(x => L.push(x));
+    if (s.list) s.list.forEach(x => L.push('• ' + x));
+    if (s.table) s.table.rows.forEach((r, i) => { L.push(`${i + 1}. ${r.c[0]} · ${r.c[1]} · ${String(r.c[2]).replace(/\n/g, ', ')}`); if (r.c[3]) L.push('   ' + r.c[3]); });
+    if (s.fixes) s.fixes.forEach(g => { L.push('', g.h + ':', g.sub); g.lines.forEach(l => L.push('• ' + l.t, '   ' + tr('For ', 'যার জন্য: ') + l.rooms.join(', ') + '. ' + l.why)); });
+    if (s.svc) s.svc.forEach(v => L.push(`• ${v.t} (${svcPrice(v)}): ${v.d}`));
+    if (s.small) s.small.forEach(x => L.push(x));
+  });
+  L.push('', m.foot);
+  return bnD(L.join('\n'));
+}
+
+/* ===== Save as PDF =====
+   Phones ignore window.print() inside apps (WhatsApp, Instagram, Claude, Gmail), so the page draws the report
+   itself onto A4 pages, wraps them in a PDF file, and offers it to save or share. A picture of each page is
+   shown too, as a fallback that works everywhere (press and hold, or a screenshot). */
+const A4 = {w: 1240, h: 1754, m: 90}; // 150 dots per inch
+const bnD = t => LANG !== 'bn' ? String(t) : bnDigits(t);
+async function reportPages(m) {
+  try { await Promise.all(['600 40px Playfair', '400 26px Archivo', '600 26px Archivo', '400 26px Bangla', '600 26px Bangla'].map(f => document.fonts.load(f, 'Aবা'))); } catch {}
+  for (const s of m.secs) if (s.fig && s.fig.src && !s.fig.img) { try { const im = new Image(); im.src = s.fig.src; await im.decode(); s.fig.img = im; } catch {} }
+  // Use the largest size that gives the fewest pages, so a report never spills a few lines onto an extra page.
+  const ks = [1, 0.94, 0.88], runs = ks.map(k => drawPages(m, k)), least = Math.min(...runs.map(p => p.length));
+  return runs.find(p => p.length === least);
+}
+function drawPages(m, k) {
+  const F = (w, px, serif) => `${w} ${px}px ${serif ? 'Playfair,Bangla,Georgia,serif' : 'Archivo,Bangla,system-ui,sans-serif'}`;
+  const C = {ink: '#0E2A1F', dim: '#55645C', gold: '#B8890F', line: '#D9D3C4', band: '#0E2A1F', head: '#F1ECDF',
+    v: {best: ['#1F7A4D', '#DDF0E4'], ok: ['#2E6B45', '#E8F3EC'], none: ['#8A6A0A', '#F6E8BF'], avoid: ['#B3261E', '#F8DCD8'], out: ['#5E6B64', '#ECECE7']}};
+  const BAR = {best: '#1F7A4D', ok: '#6BAF5B', none: '#D4A017', avoid: '#B3261E'};
+  const W = A4.w / k - 2 * A4.m;
+  const pages = []; let cx, y, marks;
+  const wrap = (t, maxW) => { const out = []; String(t).split('\n').forEach(par => { let line = ''; par.split(/\s+/).filter(Boolean).forEach(w => { const t2 = line ? line + ' ' + w : w; if (cx.measureText(t2).width > maxW && line) { out.push(line); line = w; } else line = t2; }); out.push(line); }); return out; };
+  const rr = (x, y0, w, h, r, fill) => { cx.beginPath(); cx.moveTo(x + r, y0); cx.arcTo(x + w, y0, x + w, y0 + h, r); cx.arcTo(x + w, y0 + h, x, y0 + h, r); cx.arcTo(x, y0 + h, x, y0, r); cx.arcTo(x, y0, x + w, y0, r); cx.closePath(); cx.fillStyle = fill; cx.fill(); };
+  // The legend at the foot of each page, like the one on a drawing: it explains only what that page shows.
+  // Marks: 'rate' (the four ratings), 'scale' (score out of 100), 'pts' (points under a rating), 'zone', 'cost:<k>'.
+  const LW = A4.w - 2 * A4.m, LX = A4.m, LBL = 150, CELLP = 140;
+  const legRows = ms => {
+    const r = [], has = t => ms.has(t), costs = COSTS().filter(c => has('cost:' + c.k)), R = LEG_RATE(), CS = COST_SHORT();
+    if (has('rate')) r.push({t: tr('Ratings', 'মূল্যায়ন'), grid: ['best', 'ok', 'none', 'avoid'].map(v => ({pill: v, l: vt(v), d: R[v]}))});
+    if (has('scale') || has('pts')) r.push({t: tr('Score', 'স্কোর'), d: [has('scale') ? tr('Out of 100: 100 is the best, 0 the lowest. On the bar, 85 to 100 is Best, 70 to 84 Good, 50 to 69 Doubtful and below 50 Avoid.', '১০০-এর মধ্যে: ১০০ সবচেয়ে ভালো, ০ সবচেয়ে কম। দাগে ৮৫ থেকে ১০০ "সেরা", ৭০ থেকে ৮৪ "ভালো", ৫০ থেকে ৬৯ "সংশোধন প্রয়োজন", ৫০-এর নিচে "এড়িয়ে চলুন"।') : '',
+      has('pts') ? tr('"−10 points" under a rating: that place lowers the score by 10.', 'মূল্যায়নের নিচে "−10 নম্বর": ওই জায়গার জন্য স্কোর ১০ কমেছে।') : ''].filter(Boolean).join(' ')});
+    if (has('zone')) r.push({t: tr('Zone', 'দিক'), d: tr('One of the 16 directions of your home, seen from its centre, like the points of a compass. "North-east" is the corner between North and East.', 'বাড়ির মাঝখান থেকে দেখা ১৬টি দিকের একটি, কম্পাসের মতো। "উত্তর-পূর্ব" মানে উত্তর ও পূর্বের মাঝের কোণ।')});
+    if (costs.length) r.push({t: tr('Likely cost', 'সম্ভাব্য খরচ'), lead: tr('What the cost label means: roughly how much this change will cost you.', 'খরচের লেবেলের মানে: এই পরিবর্তনে মোটামুটি কত খরচ হতে পারে।'), grid: costs.map(c => ({cost: c.k, l: c.badge, d: CS[c.k]}))});
+    return r;
+  };
+  const legDraw = (ms, top, dry) => { // the legend's height; drawn too unless dry
+    const rows = legRows(ms); if (!rows.length) return 0;
+    let q = top + 14; if (!dry) { cx.fillStyle = C.dim; cx.font = F(600, 17, false); cx.fillText(tr('LEGEND: WHAT THE COLOURS AND LABELS ON THIS PAGE MEAN', 'সংকেত: এই পাতার রং ও লেবেলের মানে'), LX + 18, q); } q += 30;
+    const x0 = LX + 18 + LBL, cw = (LW - 36 - LBL) / 2;
+    rows.forEach(r => {
+      if (!dry) { cx.fillStyle = C.ink; cx.font = F(600, 18, false); cx.fillText(r.t, LX + 18, q + 4); }
+      if (r.lead) { if (!dry) { cx.fillStyle = C.ink; cx.font = F(400, 17, false); cx.fillText(r.lead, x0, q + 4); } q += 30; }
+      if (r.d) { cx.font = F(400, 17, false); const ls = wrap(r.d, LW - 36 - LBL); if (!dry) { cx.fillStyle = C.ink; ls.forEach((t, j) => cx.fillText(t, x0, q + 4 + j * 24)); } q += ls.length * 24 + 8; }
+      if (r.grid) for (let i = 0; i < r.grid.length; i += 2) {
+        let rh = 30; r.grid.slice(i, i + 2).forEach((g, j) => { const gx = x0 + j * cw; cx.font = F(400, 17, false); const ls = wrap(g.d, cw - CELLP - 10); rh = Math.max(rh, ls.length * 23 + 8);
+          if (dry) return;
+          if (g.pill) { const c2 = C.v[g.pill]; rr(gx, q, CELLP - 14, 28, 6, c2[1]); cx.fillStyle = c2[0]; cx.fillRect(gx, q, 6, 28); cx.font = F(600, 16, false); cx.textAlign = 'center'; cx.fillText(g.l, gx + (CELLP - 8) / 2, q + 6); cx.textAlign = 'left'; }
+          else { rr(gx, q, CELLP - 14, 28, 14, COST_COL[g.cost]); cx.fillStyle = '#FFFFFF'; cx.font = F(600, 14, false); cx.textAlign = 'center'; cx.fillText(g.l, gx + (CELLP - 14) / 2, q + 7); cx.textAlign = 'left'; }
+          cx.fillStyle = C.ink; cx.font = F(400, 17, false); ls.forEach((t, z) => cx.fillText(t, gx + CELLP, q + 5 + z * 23)); });
+        q += rh + 4;
+      }
+      q += 6;
+    });
+    return q - top + 6;
+  };
+  const legH = ms => { const t = cx.getTransform(); cx.setTransform(1, 0, 0, 1, 0, 0); const h = legDraw(ms, 0, true); cx.setTransform(t); return h; };
+  const bottomFor = ms => { const h = legH(ms); return (A4.h - 104 - (h ? h + 18 : 0)) / k; };
+  const page = () => {
+    const cv = document.createElement('canvas'); cv.width = A4.w; cv.height = A4.h; cx = cv.getContext('2d'); marks = new Set(); pages.push({cv, marks});
+    { const ft = cx.fillText.bind(cx), mt = cx.measureText.bind(cx); cx.fillText = (t, ...a) => ft(bnD(t), ...a); cx.measureText = t => mt(bnD(t)); }
+    cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = '#FFFFFF'; cx.fillRect(0, 0, A4.w, A4.h); cx.textBaseline = 'top';
+    cx.fillStyle = C.band; cx.fillRect(0, 0, A4.w, 150);
+    cx.fillStyle = '#D4A017'; cx.fillRect(0, 150, A4.w, 6);
+    cx.fillStyle = '#F6F3EC'; cx.font = F(600, 40, true); cx.fillText(BRAND, A4.m, 34);
+    cx.fillStyle = '#E8C25A'; cx.font = F(400, 26, false); cx.fillText(m.title, A4.m, 90);
+    cx.textAlign = 'right'; cx.fillStyle = '#F6F3EC'; cx.font = F(600, 22, false); cx.fillText(tr('Report number: ', 'রিপোর্ট নম্বর: ') + m.no, A4.w - A4.m, 44);
+    cx.fillStyle = '#B9C8BF'; cx.font = F(400, 22, false); cx.fillText(tr('Date: ', 'তারিখ: ') + m.date, A4.w - A4.m, 92); cx.textAlign = 'left';
+    cx.setTransform(k, 0, 0, k, 0, 0); y = 196 / k;
+  };
+  // need(height, marks...): a new page unless the block, and the legend rows it adds, fit on this one
+  const need = (hgt, ...ms) => { if (y + hgt > bottomFor(new Set([...marks, ...ms]))) page(); ms.forEach(x => marks.add(x)); };
+  const para = (t, font, color, lh, indent = 0) => { cx.font = font; wrap(t, W - indent).forEach(l => { need(lh); cx.font = font; cx.fillStyle = color; cx.fillText(l, A4.m + indent, y); y += lh; }); };
+  let hn = 0;
+  const heading = (s, more) => {
+    if (s.page && y > 196 / k + 10) page();
+    if (s.sub) { need(70 + more); cx.fillStyle = C.ink; cx.font = F(600, 27, true); cx.fillText(s.h, A4.m, y); y += 46; return; }
+    need(70 + more); const t = (++hn) + '. ' + s.h; cx.fillStyle = C.gold; cx.fillRect(A4.m, y + 6, 6, 30); cx.fillStyle = C.ink; cx.font = F(600, 32, true); cx.fillText(t, A4.m + 20, y); y += 54;
+  };
+  // The green-to-red score bar (Atish's ask): four labelled bands, the score marked, and how to read it.
+  const gauge = n => {
+    const bands = [['best', 85, 100], ['ok', 70, 84], ['none', 50, 69], ['avoid', 0, 49]], sw = W / 4, bh = 44;
+    need(200, 'rate', 'scale');
+    const bi = bands.findIndex(([, lo]) => n >= lo), [, lo, hi] = bands[bi], fr = (hi + 1 - n) / (hi + 1 - lo);
+    const mx = A4.m + bi * sw + Math.max(0.08, Math.min(0.92, fr)) * sw, lab = tr('Your score: ', 'আপনার স্কোর: ') + n;
+    cx.font = F(600, 22, false); const tw = cx.measureText(lab).width + 28, bx = Math.max(A4.m, Math.min(A4.m + W - tw, mx - tw / 2));
+    rr(bx, y, tw, 38, 19, C.ink); cx.fillStyle = '#FFFFFF'; cx.textAlign = 'center'; cx.fillText(lab, bx + tw / 2, y + 8); cx.textAlign = 'left';
+    cx.fillStyle = C.ink; cx.beginPath(); cx.moveTo(mx - 10, y + 37); cx.lineTo(mx + 10, y + 37); cx.lineTo(mx, y + 52); cx.closePath(); cx.fill();
+    y += 56;
+    const g = cx.createLinearGradient(A4.m, 0, A4.m + W, 0);
+    [['#1E7A4B', 0], ['#5FA052', 0.32], ['#E0A417', 0.6], ['#D2611C', 0.78], ['#B3261E', 1]].forEach(([c, t]) => g.addColorStop(t, c));
+    cx.save(); rr(A4.m, y, W, bh, bh / 2, '#000'); cx.clip(); cx.fillStyle = g; cx.fillRect(A4.m, y, W, bh);
+    cx.fillStyle = 'rgba(255,255,255,0.85)'; for (let i = 1; i < 4; i++) cx.fillRect(A4.m + i * sw - 1.5, y, 3, bh); cx.restore();
+    bands.forEach(([v], i) => { const f = F(600, 21, false); cx.font = f; const lw = cx.measureText(vt(v)).width, b0 = A4.m + i * sw, b1 = b0 + sw; let cxp = b0 + sw / 2;
+      if (Math.abs(mx - cxp) < lw / 2 + 10) { const L = mx - b0, R = b1 - mx; cxp = L >= R ? b0 + L / 2 : mx + R / 2; if (Math.max(L, R) < lw + 16) cxp = L >= R ? mx - lw / 2 - 10 : mx + lw / 2 + 10; }
+      cx.fillStyle = '#FFFFFF'; cx.textAlign = 'center'; cx.fillText(vt(v), cxp, y + (bh - 24) / 2); cx.textAlign = 'left'; });
+    cx.strokeStyle = C.ink; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(mx, y - 2); cx.lineTo(mx, y + bh + 2); cx.stroke();
+    y += bh + 8;
+    bands.forEach(([v, a, b], i) => { cx.textAlign = 'center'; cx.fillStyle = C.v[v][0]; cx.font = F(600, 19, false); cx.fillText(`${a}–${b}`, A4.m + i * sw + sw / 2, y); cx.textAlign = 'left'; });
+    y += 34;
+    para(tr('How to read this bar: 100 is the best and 0 is the lowest. It runs from green (Best) on the left to red (Avoid) on the right, and the black line marks your home\'s score.', 'দাগটি কীভাবে পড়বেন: ১০০ সবচেয়ে ভালো, ০ সবচেয়ে কম। বাঁদিকে সবুজ (সেরা) থেকে ডানদিকে লাল (এড়িয়ে চলুন) পর্যন্ত, আর কালো রেখাটি আপনার বাড়ির স্কোর দেখায়।'), F(400, 21, false), C.dim, 30);
+    y += 16;
+  };
+  const countChart = c => {
+    const keys = ['best', 'ok', 'none', 'avoid'], tot = keys.reduce((a, k2) => a + c[k2], 0) || 1;
+    need(190, 'rate'); cx.fillStyle = C.dim; cx.font = F(600, 21, false); cx.fillText(tr('HOW THE ROOMS AND THE FRONT DOOR RATE', 'ঘর ও সদর দরজার মূল্যায়ন'), A4.m, y); y += 36;
+    let x = A4.m; keys.forEach(k2 => { const w = W * c[k2] / tot; if (w) { cx.fillStyle = BAR[k2]; cx.fillRect(x, y, w, 30); } x += w; }); y += 44;
+    const cw = W / 4; keys.forEach((k2, i) => { const x0 = A4.m + i * cw; cx.fillStyle = BAR[k2]; cx.fillRect(x0, y + 4, 22, 22); cx.fillStyle = C.ink; cx.font = F(600, 30, false); cx.fillText(String(c[k2]), x0 + 34, y); const nw = cx.measureText(String(c[k2])).width; cx.font = F(400, 21, false); cx.fillStyle = C.dim; wrap(vt(k2), cw - nw - 50).forEach((t, j) => cx.fillText(t, x0 + 44 + nw, y + 6 + j * 26)); });
+    y += 58;
+    para(tr('Each colour shows how many places (the rooms and the front door) got that rating. The legend at the bottom of the page says what each rating means.', 'প্রতিটি রং দেখায় কতগুলি জায়গা (ঘর ও সদর দরজা) সেই মূল্যায়ন পেয়েছে। প্রতিটি মূল্যায়নের মানে পাতার নিচের সংকেতে দেওয়া আছে।'), F(400, 20, false), C.dim, 28);
+    y += 14;
+  };
+  const costChip = (tier, xr, y0) => { const t = TIER_BADGE(tier); cx.font = F(600, 16, false); const tw = cx.measureText(t).width + 26; rr(xr - tw, y0, tw, 30, 15, COST_COL[tier]); cx.fillStyle = '#FFFFFF'; cx.textAlign = 'center'; cx.fillText(t, xr - tw / 2, y0 + 7); cx.textAlign = 'left'; return tw; };
+  const drawFig = g => {
+    const fw = Math.round(W * 0.44), fh = Math.round(fw * g.ar), x0 = A4.m, y0 = (need(fh + 70, 'zone', 'rate'), y), P = (u, v) => [x0 + u * fw, y0 + v * fh];
+    cx.save(); cx.fillStyle = '#FBF9F3'; cx.fillRect(x0, y0, fw, fh); cx.strokeStyle = C.line; cx.lineWidth = 2; cx.strokeRect(x0, y0, fw, fh);
+    cx.beginPath(); cx.rect(x0, y0, fw, fh); cx.clip();
+    if (g.img && g.pb) { const [a, b] = P(g.pb[0], g.pb[1]), [c2, d] = P(g.pb[2], g.pb[3]); cx.globalAlpha = 0.85; cx.drawImage(g.img, a, b, c2 - a, d - b); cx.globalAlpha = 1; }
+    const poly = () => { cx.beginPath(); g.pts.forEach((p, i) => { const [a, b] = P(p[0], p[1]); i ? cx.lineTo(a, b) : cx.moveTo(a, b); }); cx.closePath(); };
+    if (!g.img) { poly(); cx.fillStyle = '#FFFFFF'; cx.fill(); }
+    const [ox, oy] = P(g.cx, g.cy), far = fw + fh;
+    cx.save(); poly(); cx.clip();
+    cx.strokeStyle = 'rgba(184,137,15,0.9)'; cx.lineWidth = 2; cx.setLineDash([10, 7]);
+    g.rays.forEach(d => { const L = Math.hypot(d[0] * fw, d[1] * fh); cx.beginPath(); cx.moveTo(ox, oy); cx.lineTo(ox + d[0] * fw / L * far, oy + d[1] * fh / L * far); cx.stroke(); });
+    cx.setLineDash([]); const [b1, b2] = P(g.box[0], g.box[1]), [b3, b4] = P(g.box[2], g.box[3]); cx.fillStyle = 'rgba(212,160,23,0.12)'; cx.fillRect(b1, b2, b3 - b1, b4 - b2); cx.strokeStyle = C.gold; cx.strokeRect(b1, b2, b3 - b1, b4 - b2);
+    cx.restore();
+    poly(); cx.strokeStyle = C.ink; cx.lineWidth = 3; cx.stroke();
+    const edge = (d, inset) => { const ux = d[0] * fw, uy = d[1] * fh, L = Math.hypot(ux, uy), vx = ux / L, vy = uy / L; const t = Math.min(vx ? Math.abs(((vx > 0 ? x0 + fw - inset : x0 + inset) - ox) / vx) : 1e9, vy ? Math.abs(((vy > 0 ? y0 + fh - inset : y0 + inset) - oy) / vy) : 1e9); return [ox + vx * t, oy + vy * t]; };
+    cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    if (LANG !== 'bn') g.zones.forEach((z, k2) => { if (k2 % 2) { const [a, b] = edge(z.d, 20); cx.fillStyle = C.dim; cx.font = F(400, 15, false); cx.fillText(z.t, a, b); } });
+    g.labs.forEach(l => { const [a, b] = edge(l.d, 26); cx.fillStyle = '#FFFFFF'; cx.beginPath(); cx.arc(a, b, 22, 0, 7); cx.fill(); cx.strokeStyle = C.gold; cx.lineWidth = 2; cx.stroke(); cx.fillStyle = C.ink; cx.font = F(600, l.t.length > 2 ? 15 : 19, false); cx.fillText(l.t, a, b + 1); });
+    // the number sits off to the upper left of the spot, joined by a short line, so it never covers the room name on the plan
+    g.items.forEach(it => { const [a0, b0] = P(it.x, it.y), col = C.v[it.v] || C.v.none, a = Math.max(x0 + 20, a0 - 30), b = Math.max(y0 + 20, b0 - 28);
+      cx.strokeStyle = col[0]; cx.lineWidth = 2.5; cx.beginPath(); cx.moveTo(a, b); cx.lineTo(a0 - 6, b0 - 6); cx.stroke();
+      cx.fillStyle = col[0]; cx.beginPath(); cx.arc(a, b, 15, 0, 7); cx.fill(); cx.strokeStyle = '#FFFFFF'; cx.lineWidth = 3; cx.stroke(); cx.fillStyle = '#FFFFFF'; cx.font = F(600, 17, false); cx.fillText(String(it.n), a, b + 1); });
+    { const [a, b] = P(g.door.x, g.door.y), col = C.v[g.door.v] || C.v.none; cx.fillStyle = col[0]; cx.fillRect(a - 26, b - 13, 52, 26); cx.fillStyle = '#FFFFFF'; cx.font = F(600, 15, false); cx.fillText(tr('DOOR', 'দরজা'), a, b + 1); }
+    cx.restore(); cx.textAlign = 'left'; cx.textBaseline = 'top';
+    // the key, beside the picture
+    let ky = y0 + 4; const kx = x0 + fw + 34, kw = W - fw - 34;
+    cx.fillStyle = C.dim; cx.font = F(600, 20, false); cx.fillText(tr('KEY: WHAT THE DRAWING SHOWS', 'চিহ্ন: ছবিতে কী দেখানো আছে'), kx, ky); ky += 36;
+    const keyRow = (mk, txt, col) => { cx.font = F(400, 21, false); const ls = wrap(txt, kw - 52); mk(kx + 17, ky + 14, col); cx.fillStyle = C.ink; ls.forEach((t, j) => cx.fillText(t, kx + 48, ky + 2 + j * 28)); ky += ls.length * 28 + 12; };
+    const dot = n => (a, b, col) => { cx.fillStyle = col[0]; cx.beginPath(); cx.arc(a, b, 15, 0, 7); cx.fill(); cx.fillStyle = '#FFFFFF'; cx.font = F(600, 16, false); cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(String(n), a, b + 1); cx.textAlign = 'left'; cx.textBaseline = 'top'; };
+    keyRow((a, b, col) => { cx.fillStyle = col[0]; cx.fillRect(a - 17, b - 9, 34, 18); }, tr('Front door · ', 'সদর দরজা · ') + vt(g.door.v), C.v[g.door.v] || C.v.none);
+    g.items.forEach(it => keyRow(dot(it.n), `${it.name} · ${it.z} · ${vt(it.v)}`, C.v[it.v] || C.v.none));
+    ky += 6; cx.font = F(400, 19, false); wrap(tr('Numbered dot: a room, coloured by its rating. Dashed lines: the 16 zones, drawn from the centre of the home. Shaded box: the centre. Circles at the edge: the main directions.', 'নম্বর দেওয়া বিন্দু: একটি ঘর, তার মূল্যায়নের রঙে। ডটেড দাগ: বাড়ির মাঝখান থেকে টানা ১৬টি দিক। হালকা রঙের বাক্স: মাঝখান। ধারের গোল চিহ্ন: প্রধান দিকগুলি।'), kw).forEach(t => { cx.fillStyle = C.dim; cx.fillText(t, kx, ky); ky += 26; });
+    y = Math.max(y0 + fh, ky) + 14; para(g.src2 || g.note, F(400, 20, false), C.dim, 28); y += 28;
+  };
+  page();
+  m.secs.forEach(s => {
+    heading(s, s.score ? 420 : s.fig ? Math.round(W * 0.44 * s.fig.ar) + 160 : s.table ? 180 : s.todo ? 220 : s.fixes ? 200 : s.kv ? 120 : s.svc ? s.svc.length * 150 + 60 : 40);
+    if (s.score) {
+      const n = s.score.n, col = C.v[scoreV(n)], hh = 120; need(hh + 30, 'rate', 'scale');
+      cx.fillStyle = col[1]; cx.fillRect(A4.m, y, W, hh); cx.fillStyle = col[0]; cx.fillRect(A4.m, y, 8, hh);
+      cx.font = F(600, 72, true); const nw = cx.measureText(String(n)).width; cx.fillText(String(n), A4.m + 32, y + 18);
+      cx.font = F(400, 28, false); cx.fillStyle = C.dim; cx.fillText('/100', A4.m + 40 + nw, y + 56);
+      const x2 = A4.m + 230; cx.fillStyle = col[0]; cx.font = F(600, 30, false); cx.fillText(vt(scoreV(n)) + ' · ' + scoreLabel(n), x2, y + 24);
+      cx.fillStyle = C.dim; cx.font = F(400, 22, false); cx.fillText(tr('Vastu score out of 100 (100 is the best)', '১০০-এর মধ্যে বাস্তু স্কোর (১০০ সবচেয়ে ভালো)'), x2, y + 70);
+      y += hh + 26;
+      gauge(n);
+      if (s.score.counts) countChart(s.score.counts);
+      if (s.score.after) { para(s.score.after, F(600, 24, false), C.v.best[0], 34); para(s.score.afterNote, F(400, 20, false), C.dim, 28); }
+      y += 22;
+    }
+    if (s.bars) {
+      s.bars.forEach(b => {
+        need(112, 'rate', 'scale'); const col = C.v[scoreV(b.n)], bc = BAR[scoreV(b.n)];
+        cx.fillStyle = b.pick ? col[1] : '#F7F4EC'; cx.fillRect(A4.m, y, W, 96); if (b.pick) { cx.fillStyle = col[0]; cx.fillRect(A4.m, y, 8, 96); }
+        cx.fillStyle = C.ink; cx.font = F(600, 26, false); cx.fillText(b.name, A4.m + 24, y + 14);
+        if (b.pick) { cx.font = F(600, 26, false); const nx = A4.m + 24 + cx.measureText(b.name).width + 16; cx.font = F(600, 19, false); const t = tr('OUR PICK', 'আমাদের পছন্দ'), tw = cx.measureText(t).width + 24; cx.fillStyle = col[0]; cx.fillRect(nx, y + 14, tw, 30); cx.fillStyle = '#FFFFFF'; cx.fillText(t, nx + 12, y + 19); }
+        cx.fillStyle = col[0]; cx.font = F(600, 34, true); cx.textAlign = 'right'; cx.fillText(`${b.n}/100`, A4.m + W - 24, y + 10); const sw2 = cx.measureText(`${b.n}/100`).width; cx.font = F(600, 21, false); cx.fillText(vt(scoreV(b.n)), A4.m + W - 40 - sw2, y + 20); cx.textAlign = 'left';
+        const bx = A4.m + 24, bw = W - 48; cx.fillStyle = '#FFFFFF'; cx.fillRect(bx, y + 62, bw, 14); cx.fillStyle = bc; cx.fillRect(bx, y + 62, bw * b.n / 100, 14);
+        if (b.after > b.n) { cx.strokeStyle = C.v.best[0]; cx.lineWidth = 2; cx.setLineDash([6, 4]); cx.strokeRect(bx + bw * b.n / 100, y + 62, bw * (b.after - b.n) / 100, 14); cx.setLineDash([]); }
+        y += 106;
+      });
+      y += 4; para(s.lead, F(400, 20, false), C.dim, 28);
+      y += 26;
+    } else if (s.lead && !s.fixes && !s.todo) { para(s.lead, F(400, 22, false), C.dim, 32); y += 14; }
+    if (s.fig) drawFig(s.fig);
+    if (s.kv) {
+      const kw = 330;
+      s.kv.forEach(([k2, v, pill], i) => {
+        cx.font = F(400, 24, false); const lines = wrap(v, W - kw - 20), hh = Math.max(1, lines.length) * 34 + 18; if (pill) need(hh, 'rate'); else need(hh);
+        if (i % 2 === 0) { cx.fillStyle = '#F7F4EC'; cx.fillRect(A4.m, y, W, hh); }
+        cx.fillStyle = C.dim; cx.font = F(400, 23, false); cx.fillText(k2, A4.m + 16, y + 10);
+        if (pill) { const c2 = C.v[pill]; cx.font = F(600, 22, false); const pw = cx.measureText(v).width + 28; rr(A4.m + kw - 4, y + 7, pw, hh - 14, 6, c2[1]); cx.fillStyle = c2[0]; cx.font = F(600, 22, false); cx.fillText(v, A4.m + kw + 10, y + 12); }
+        else { cx.fillStyle = C.ink; cx.font = F(600, 24, false); lines.forEach((l, j) => cx.fillText(l, A4.m + kw, y + 9 + j * 34)); }
+        y += hh;
+      });
+      y += 30;
+    }
+    if (s.todo) {
+      para(s.lead, F(400, 21, false), C.dim, 30); y += 10;
+      s.todo.forEach((t, i) => {
+        cx.font = F(600, 16, false); const cw2 = Math.max(cx.measureText(TIER_BADGE(t.tier)).width + 26, 110) + 24;
+        cx.font = F(600, 23, false); const a = wrap(t.room, W - 72 - cw2); cx.font = F(400, 22, false); const b = wrap(t.tip, W - 72 - cw2);
+        const hh = Math.max(a.length * 32 + b.length * 30 + 30, 92); need(hh, 'cost:' + t.tier);
+        cx.fillStyle = '#F7F4EC'; cx.fillRect(A4.m, y, W, hh - 10); cx.fillStyle = C.gold; cx.fillRect(A4.m, y, 6, hh - 10);
+        cx.fillStyle = C.gold; cx.font = F(600, 30, true); cx.fillText(String(i + 1), A4.m + 22, y + 10);
+        let q = y + 12; cx.fillStyle = C.ink; cx.font = F(600, 23, false); a.forEach(l => { cx.fillText(l, A4.m + 58, q); q += 32; });
+        cx.font = F(400, 22, false); b.forEach(l => { cx.fillText(l, A4.m + 58, q); q += 30; });
+        cx.fillStyle = C.dim; cx.font = F(400, 17, false); cx.textAlign = 'right'; cx.fillText(tr('Likely cost', 'সম্ভাব্য খরচ'), A4.m + W - 16, y + 12); cx.textAlign = 'left';
+        costChip(t.tier, A4.m + W - 16, y + 38);
+        y += hh;
+      });
+      y += 24;
+    }
+    if (s.list) { s.list.forEach(t => { cx.font = F(400, 24, false); const ls = wrap(t, W - 40); need(ls.length * 34 + 8); cx.fillStyle = C.gold; cx.fillRect(A4.m + 8, y + 12, 9, 9); cx.fillStyle = C.ink; cx.font = F(400, 24, false); ls.forEach(l => { cx.fillText(l, A4.m + 34, y); y += 34; }); y += 8; }); y += 18; }
+    if (s.svc) s.svc.forEach(v => {
+      cx.font = F(400, 22, false); const ls = wrap(v.d, W - 60); need(ls.length * 31 + 96);
+      cx.fillStyle = '#F7F4EC'; cx.fillRect(A4.m, y, W, ls.length * 31 + 84); cx.fillStyle = C.gold; cx.fillRect(A4.m, y, 6, ls.length * 31 + 84);
+      cx.fillStyle = C.ink; cx.font = F(600, 25, false); cx.fillText(v.t, A4.m + 26, y + 14);
+      cx.textAlign = 'right'; cx.fillStyle = C.gold; cx.font = F(600, 23, false); cx.fillText(svcPrice(v), A4.m + W - 20, y + 16); cx.textAlign = 'left';
+      cx.fillStyle = C.dim; cx.font = F(400, 22, false); ls.forEach((t, j) => cx.fillText(t, A4.m + 26, y + 56 + j * 31)); y += ls.length * 31 + 98;
+    });
+    if (s.p) { s.p.forEach(x => { para(x, F(400, 25, false), C.ink, 36); y += 8; }); y += 22; }
+    if (s.table) {
+      const cw = s.table.cw || [0.21, 0.19, 0.18, 0.42];
+      const xs = []; let acc = A4.m; cw.forEach(f => { xs.push(acc); acc += f * W; });
+      const headRow = () => { cx.font = F(600, 21, false); const hl = s.table.cols.map((c, i) => wrap(c.toUpperCase(), cw[i] * W - 24)), hh = Math.max(...hl.map(l => l.length)) * 27 + 25; need(hh + 4, 'rate', ...(s.table.pills ? [] : ['zone'])); cx.fillStyle = C.head; cx.fillRect(A4.m, y, W, hh); cx.fillStyle = C.dim; cx.font = F(600, 21, false); hl.forEach((ls, i) => ls.forEach((l, j) => cx.fillText(l, xs[i] + 12, y + 14 + j * 27))); y += hh; };
+      headRow();
+      s.table.rows.forEach(r => {
+        const cells = r.c.map((t, i) => { cx.font = i === 0 ? F(600, 23, false) : F(400, 22, false); return wrap(t, cw[i] * W - 24); });
+        const hh = Math.max(...cells.map(c => c.length)) * 31 + 24, ms = ['rate', ...(s.table.pills ? [] : ['zone'])];
+        if (y + hh > bottomFor(new Set([...marks, ...ms]))) { page(); headRow(); }
+        ms.forEach(x => marks.add(x));
+        const pc = s.table.pills || [2], colOf = i => C.v[(i === pc[1] ? r.v2 : r.v)] || C.v.none;
+        pc.forEach(i => { cx.fillStyle = colOf(i)[1]; cx.fillRect(xs[i] + 6, y + 8, cw[i] * W - 12, cells[i].length * 31 + 8); });
+        cells.forEach((lines, i) => { const pill = pc.includes(i); cx.font = i === 0 ? F(600, 23, false) : pill ? F(600, 22, false) : F(400, 22, false); cx.fillStyle = pill ? colOf(i)[0] : i === 3 ? C.dim : C.ink; lines.forEach((l, j) => cx.fillText(l, xs[i] + 12, y + 12 + j * 31)); });
+        y += hh; cx.fillStyle = C.line; cx.fillRect(A4.m, y - 1, W, 1);
+      });
+      y += 14; if (s.note) para(s.note, F(400, 20, false), C.dim, 28); y += 20;
+    }
+    if (s.fixes) {
+      if (s.lead) { para(s.lead, F(400, 22, false), C.dim, 32); y += 10; }
+      s.fixes.forEach(g => {
+        need(130, 'cost:' + g.k); cx.fillStyle = C.head; cx.fillRect(A4.m, y, W, 46); cx.fillStyle = C.gold; cx.fillRect(A4.m, y, 6, 46);
+        cx.fillStyle = C.ink; cx.font = F(600, 23, false); cx.fillText(g.h, A4.m + 20, y + 12); costChip(g.k, A4.m + W - 10, y + 8); y += 56;
+        if (g.sub) { para(g.sub, F(400, 21, false), C.dim, 29, 20); y += 8; }
+        g.lines.forEach(l => {
+          cx.font = F(600, 23, false); const a = wrap(l.t, W - 40); cx.font = F(400, 21, false);
+          const b = wrap(tr('For ', 'যার জন্য: ') + l.rooms.join(', ') + '. ' + l.why, W - 40); need(a.length * 32 + b.length * 29 + 16, 'cost:' + g.k);
+          cx.fillStyle = C.gold; cx.fillRect(A4.m + 8, y + 12, 8, 8);
+          cx.fillStyle = C.ink; cx.font = F(600, 23, false); a.forEach(t => { cx.fillText(t, A4.m + 32, y); y += 32; });
+          cx.fillStyle = C.dim; cx.font = F(400, 21, false); b.forEach(t => { cx.fillText(t, A4.m + 32, y); y += 29; }); y += 10;
+        });
+        y += 8;
+      });
+      y += 20;
+    }
+    if (s.small) { s.small.forEach(x => { para(x, F(400, 21, false), C.dim, 30); y += 10; }); y += 16; }
+  });
+  return pages.map(({cv, marks: ms}, i) => {
+    cx = cv.getContext('2d'); cx.setTransform(1, 0, 0, 1, 0, 0); cx.textBaseline = 'top';
+    const lh = legH(ms); if (lh) { const top = A4.h - 100 - lh; rr(LX, top, LW, lh, 10, '#FBF8F0'); cx.strokeStyle = C.line; cx.lineWidth = 2; cx.stroke(); legDraw(ms, top, false); }
+    cx.fillStyle = C.line; cx.fillRect(A4.m, A4.h - 84, A4.w - 2 * A4.m, 1); cx.fillStyle = C.dim; cx.font = F(400, 20, false); cx.fillText(m.foot, A4.m, A4.h - 66);
+    cx.textAlign = 'right'; cx.fillText(tr(`Page ${i + 1} of ${pages.length}`, `পাতা ${i + 1} / ${pages.length}`), A4.w - A4.m, A4.h - 66); cx.textAlign = 'left';
+    return cv;
+  });
+}
+
 function figModel(h) {
   const keep = H; H = h;
   try {
@@ -1565,600 +1899,6 @@ function figModel(h) {
       note: tr('The dashed lines divide the home into 16 directional zones. Each room is assessed according to the zone it occupies.', 'ছকযুক্ত রেখাগুলি বাড়িকে ১৬টি দিক অনুযায়ী ভাগ করেছে। প্রতিটি ঘর কোন দিকে রয়েছে, তার ভিত্তিতে মূল্যায়ন করা হয়েছে।'),
       src2: H.shape === 'plan' && H.plan ? tr('Drawn over the plan photo you placed the rooms on.', 'যে প্ল্যানের ছবিতে আপনি ঘর বসিয়েছিলেন, তার উপরেই আঁকা।') : tr('Drawn from the rooms you placed on the outline.', 'আপনি ছকে যেভাবে ঘর বসিয়েছেন, তা থেকেই আঁকা।')};
   } finally { H = keep; }
-}
-function compareModel(homes) {
-  const nm = h => h.name || tr('Unnamed home', 'নাম দেওয়া হয়নি');
-  const rows = homes.map(h => { const c = summaryOf(h), si = scoreInfo(h), keep = H; H = h; let di; try { di = results().di; } finally { H = keep; } return {h, c, n: si.n, after: si.after, door: di.v, si}; });
-  const RANK = {best: 0, ok: 1, none: 2, avoid: 3};
-  // our recommendation: the highest score; on a tie, fewer Avoid, then the better front door, then fewer Doubtful
-  const order = [...rows].sort((a, b) => b.n - a.n || a.c.avoid - b.c.avoid || RANK[a.door] - RANK[b.door] || a.c.none - b.c.none);
-  const pick = order[0], others = order.slice(1);
-  const tie = others.some(r => r.n === pick.n && r.c.avoid === pick.c.avoid && r.door === pick.door && r.c.none === pick.c.none);
-  const list = a => a.length > 1 ? a.slice(0, -1).join(', ') + tr(' and ', ' ও ') + a[a.length - 1] : a[0];
-  const avoidN = r => r.c.avoid - (r.door === 'avoid' ? 1 : 0), noneN = r => r.c.none - (r.door === 'none' ? 1 : 0); // rooms only, the front door apart
-  const best = (f, lo) => rows.reduce((a, r) => (lo ? f(r) < f(a) : f(r) > f(a)) ? r : a);
-  const b = [];
-  b.push({type: 'side', split: 0.4, l: [{type: 'cover'}], r: [{type: 'h', t: tr('Vastu Scores at a Glance', 'এক নজরে বাস্তু স্কোর')}, {type: 'bars', rows: rows.map(r => ({name: nm(r.h), n: r.n, after: r.after, pick: !tie && r === pick}))}]});
-  const doorBest = best(r => -RANK[r.door]);
-  const finds = [
-    ['ok', tr(`Highest score: ${nm(pick.h)} (${pick.n}/100)`, `সবচেয়ে বেশি স্কোর: ${nm(pick.h)} (${pick.n}/100)`)],
-    ['ok', tr(`Best front door: ${nm(doorBest.h)} (${vt(doorBest.door)})`, `সবচেয়ে ভালো সদর দরজা: ${nm(doorBest.h)} (${vt(doorBest.door)})`)],
-    ...(rows.some(r => r.door === 'avoid') ? [['warn', tr(`Front door rated Avoid: ${list(rows.filter(r => r.door === 'avoid').map(r => nm(r.h)))}`, `সদর দরজা "এড়িয়ে চলুন": ${list(rows.filter(r => r.door === 'avoid').map(r => nm(r.h)))}`)]] : []),
-    ['warn', tr(`Rooms rated Avoid: ${rows.map(r => `${nm(r.h)} ${avoidN(r)}`).join(', ')}`, `"এড়িয়ে চলুন" ঘর: ${rows.map(r => `${nm(r.h)} ${avoidN(r)}টি`).join(', ')}`)],
-    ['up', tr(`With the suggested changes (estimate): ${rows.map(r => `${nm(r.h)} ${r.after}/100`).join(', ')}`, `পরামর্শ মানলে (আনুমানিক): ${rows.map(r => `${nm(r.h)} ${r.after}/100`).join(', ')}`)]
-  ];
-  const reason = tie ? tr('Two or more homes come out level on score, front door and rooms rated Avoid. Look at each home\'s Avoid rooms on its page, and choose the one whose difficult rooms matter least to you.', 'দুই বা তার বেশি বাড়ি স্কোর, সদর দরজা ও "এড়িয়ে চলুন" ঘরের সংখ্যায় সমান। প্রতিটি বাড়ির পাতায় "এড়িয়ে চলুন" ঘরগুলি দেখুন, এবং যে বাড়ির অসুবিধার ঘরগুলি আপনার কাছে সবচেয়ে কম গুরুত্বপূর্ণ, সেটি বেছে নিন।')
-    : tr(`Among the three homes, ${nm(pick.h)} comes out best on three points together: the highest score (${pick.n}/100), a front door rated ${vt(pick.door)}, and ${avoidN(pick)} rooms rated Avoid against ${list(others.map(r => String(avoidN(r))))}.`, `তিনটি বাড়ির মধ্যে ${nm(pick.h)} তিনটি বিষয় মিলিয়ে এগিয়ে: সবচেয়ে বেশি স্কোর (${pick.n}/100), সদর দরজা "${vt(pick.door)}", আর "এড়িয়ে চলুন" ঘর ${avoidN(pick)}টি, অন্যগুলিতে ${list(others.map(r => avoidN(r) + 'টি'))}।`);
-  b.push({type: 'side', split: 0.58, l: [{type: 'h', t: tr('Key Findings', 'মূল বিষয়গুলি')}, {type: 'finds', rows: finds}], r: [{type: 'rec', name: tie ? tr('No single pick', 'একটি বাড়ি বাছা যায়নি') : nm(pick.h), n: tie ? null : pick.n, t: reason}]});
-  b.push({type: 'note', t: tie ? tr('This is a comparative Vastu assessment based on the plans and directions you gave. It is not a structural or legal certification.', 'এটি আপনার দেওয়া প্ল্যান ও দিকের ভিত্তিতে একটি তুলনামূলক বাস্তু মূল্যায়ন। এটি কাঠামোগত বা আইনি কোনও সার্টিফিকেট নয়।')
-    : tr(`"Our Recommendation" means the best of the 3 homes assessed. It is not a fully Vastu-compliant home: ${nm(pick.h)} still has ${avoidN(pick)} rooms rated Avoid. This is a comparative Vastu assessment based on the plans and directions you gave, not a structural or legal certification.`, `"আমাদের সুপারিশ" মানে মূল্যায়ন করা তিনটি বাড়ির মধ্যে তুলনামূলকভাবে ভালো বাড়ি। এটি সম্পূর্ণ বাস্তুসম্মত বাড়ি নয়: ${nm(pick.h)}-এও ${avoidN(pick)}টি ঘর "এড়িয়ে চলুন"। এটি আপনার দেওয়া প্ল্যান ও দিকের ভিত্তিতে একটি তুলনামূলক বাস্তু মূল্যায়ন, কাঠামোগত বা আইনি কোনও সার্টিফিকেট নয়।`)});
-  b.push({type: 'para', t: tr('Each home gets a Vastu score out of 100, from the details given and where its rooms sit. ', 'প্রতিটি বাড়ির দেওয়া তথ্য ও ঘরের অবস্থান অনুযায়ী ১০০-এর মধ্যে বাস্তু স্কোর নির্ধারণ করা হয়েছে। ') + SCORE_HOW(), small: true});
-  rows.forEach(r => {
-    const h = r.h, keep = H; H = h;
-    try {
-      const {items, di} = results(), placed = items.filter(i => i.v !== 'out');
-      const tips = []; roomCards(h).forEach(c => c.tips.slice(0, 2).forEach(t => tips.push({t: `${c.t}: ${t.t}`, tier: t.tier})));
-      b.push({type: 'break'});
-      b.push({type: 'strip', t: nm(h) + tr(' — Detailed Assessment', ' — বিস্তারিত মূল্যায়ন'), n: r.n, after: r.after, pick: !tie && r === pick});
-      b.push({type: 'kv2', rows: [[tr('Current status', 'বাড়ির বর্তমান অবস্থা'), kindRep(h.kind)], ...(h.stage ? [[tr('Stage of the property', 'নির্মাণের অবস্থা'), stageRep(h.stage)]] : []), [tr('Front door faces', 'সদর দরজার দিক'), `${dirName(h.facing)} (${h.facing}°), ${byYou(h)}`], [tr('Rooms assessed', 'মূল্যায়ন করা ঘর'), tr(String(placed.length), placed.length + 'টি')]], note: dirRef(h)});
-      b.push({type: 'side', split: 0.47, l: [{type: 'fig', g: figModel(h), size: 1, legendBelow: true}],
-        r: [{type: 'sub', t: tr('Room-wise Evaluation', 'প্রতিটি ঘরের মূল্যায়ন')}, {type: 'table', cols: [tr('Room', 'ঘর'), tr('Zone', 'দিক'), tr('Rating (points off)', 'মূল্যায়ন (কমেছে)')], cw: [0.38, 0.3, 0.32], rows: roomRows(h, r.si, di, placed).map(x => ({...x, c: x.c.slice(0, 3)})), note: tr('The points show how much each room takes off the score.', 'প্রতিটি ঘরের মূল্যায়ন কীভাবে বাড়ির মোট স্কোরকে প্রভাবিত করছে, তা এখানে দেখানো হয়েছে।')},
-          {type: 'sub', t: tr('Key Recommendations', 'মূল পরামর্শ')}, {type: 'ticks', rows: tips.slice(0, 4), note: tips.length ? tr('None of these needs building work. Before moving a stove, check the counter, sink and gas line.', 'এগুলির কোনওটির জন্য নির্মাণকাজ লাগে না। উনুন সরানোর আগে রান্নার তাক, সিঙ্ক ও গ্যাসের লাইন দেখে নিন।') : tr('No room here needs a correction.', 'এখানে কোনও ঘরের সংশোধন দরকার নেই।')}]});
-    } finally { H = keep; }
-  });
-  b.push({type: 'break'});
-  b.push({type: 'h', t: tr('Final Comparison & Next Steps', 'চূড়ান্ত তুলনা ও পরবর্তী পদক্ষেপ'), num: false});
-  const cmpRows = [
-    [tr('Vastu score (current)', 'বাস্তু স্কোর (এখন)'), ...rows.map(r => String(r.n))],
-    [tr('Potential score (estimate)', 'সম্ভাব্য স্কোর (আনুমানিক)'), ...rows.map(r => String(r.after))],
-    [tr('Front door rating', 'সদর দরজার মূল্যায়ন'), ...rows.map(r => ({pill: r.door}))],
-    [tr('Rooms rated Avoid', '"এড়িয়ে চলুন" ঘর'), ...rows.map(r => String(avoidN(r)))],
-    [tr('Rooms rated Doubtful', '"সংশোধন প্রয়োজন" ঘর'), ...rows.map(r => String(noneN(r)))]
-  ];
-  const ticks = tie ? [] : [
-    tr(`Highest overall score (${pick.n}/100)`, `সবচেয়ে বেশি মোট স্কোর (${pick.n}/100)`),
-    tr(`Front door rated ${vt(pick.door)} (${dirName(pick.h.facing)})`, `সদর দরজা "${vt(pick.door)}" (${dirName(pick.h.facing)})`),
-    tr(`${avoidN(pick)} rooms rated Avoid, against ${list(others.map(r => String(avoidN(r))))}`, `"এড়িয়ে চলুন" ঘর ${avoidN(pick)}টি, অন্যগুলিতে ${list(others.map(r => avoidN(r) + 'টি'))}`),
-    tr(`Can reach ${pick.after}/100 with the suggested changes (estimate)`, `পরামর্শ মানলে ${pick.after}/100 পর্যন্ত হতে পারে (আনুমানিক)`)
-  ];
-  b.push({type: 'side', split: 0.6, l: [{type: 'sub', t: tr('A. Overall Comparison', 'ক. সামগ্রিক তুলনা')}, {type: 'grid', cols: [tr('Parameter', 'বিষয়'), ...rows.map(r => nm(r.h))], rows: cmpRows, hi: tie ? -1 : rows.indexOf(pick) + 1}],
-    r: [{type: 'rec', name: tie ? tr('No single pick', 'একটি বাড়ি বাছা যায়নি') : nm(pick.h), n: null, ticks, t: tie ? reason : ''}]});
-  b.push({type: 'sub', t: tr('B. Estimated Cost for Corrections', 'খ. সংশোধনের আনুমানিক খরচ')});
-  { // how many of each home's suggested changes fall in each cost group (the changes themselves are on each home's page)
-    const cg = rows.map(r => costGroups(r.h)), ks = COSTS().filter(c => cg.some(g => g.some(x => x.k === c.k)));
-    const cnt = (g, k) => { const x = g.find(y => y.k === k); if (!x) return tr('None', 'নেই'); const n = k === 'custom' ? x.lines.reduce((a, l) => a + l.rooms.length, 0) : x.lines.length; return k === 'custom' ? tr(`${n} room${n === 1 ? '' : 's'}`, `${n}টি ঘর`) : tr(`${n} change${n === 1 ? '' : 's'}`, `${n}টি পরিবর্তন`); };
-    if (ks.length) { b.push({type: 'grid', cols: [tr('Estimated cost', 'আনুমানিক খরচ'), ...rows.map(r => nm(r.h))], rows: ks.map(c => [c.t, ...cg.map(g => cnt(g, c.k))]), hi: tie ? -1 : rows.indexOf(pick) + 1});
-      b.push({type: 'para', small: true, t: tr('Custom quotation: rooms rated Avoid, which change only with building work. ', 'আলাদা কোটেশন: "এড়িয়ে চলুন" ঘর, যেগুলি শুধু নির্মাণকাজে বদলায়। ') + COST_NOTE()}); }
-    else b.push({type: 'para', t: tr('None of the three homes needs any change.', 'তিনটি বাড়ির কোনওটিতেই পরিবর্তনের প্রয়োজন নেই।')});
-  }
-  b.push({type: 'side', split: 0.5, l: [{type: 'sub', t: tr('C. Important Notes', 'গ. গুরুত্বপূর্ণ তথ্য')}, {type: 'bullets', small: true, items: [
-      tr('This is a comparative Vastu assessment based on the plans and directions you gave.', 'এটি আপনার দেওয়া প্ল্যান ও দিকের ভিত্তিতে একটি তুলনামূলক বাস্তু মূল্যায়ন।'),
-      tr('It is a traditional Vastu review only, not a structural, legal or construction-quality certificate.', 'এটি শুধু প্রচলিত বাস্তু পর্যালোচনা, কাঠামোগত, আইনি বা নির্মাণের গুণমানের সার্টিফিকেট নয়।'),
-      tr('Results may vary with different Vastu schools and expert opinions.', 'বিভিন্ন বাস্তু পদ্ধতি ও বিশেষজ্ঞের মতামতে ফলাফল আলাদা হতে পারে।'),
-      tr('The potential score is an estimate, not a guaranteed outcome. Suggestions are traditional guidance, not proven remedies.', 'সম্ভাব্য স্কোর আনুমানিক, নিশ্চিত ফল নয়। পরামর্শগুলি প্রচলিত নির্দেশনা, প্রমাণিত প্রতিকার নয়।'),
-      tr('For major changes, consult an architect or a qualified professional.', 'বড় পরিবর্তনের আগে একজন স্থপতি বা সংশ্লিষ্ট পেশাদারের সঙ্গে আলোচনা করুন।')]}],
-    r: [{type: 'sub', t: tr('D. What to Do Next?', 'ঘ. এরপর কী করবেন?')}, {type: 'svc', list: true, items: [{...SVC.plan(), t: tr('Vastu Plan Check for your chosen home', 'বেছে নেওয়া বাড়ির বিস্তারিত বাস্তু পরিকল্পনা পরীক্ষা')}, ...NEXT_SVC()]}, {type: 'wa', t: CONTACT_LINE(), small: true}]});
-  b.push({type: 'banner'});
-  return {kind: 'C', title: tr('Smart Vastu Compare Report', 'স্মার্ট বাস্তু তুলনা রিপোর্ট'), sub: tr('Home Selection Decision Report', 'Smart Vastu Compare Report · বাড়ি নির্বাচনের সিদ্ধান্ত নেওয়ার রিপোর্ট'),
-    no: cmpNo(homes), date: repDate(), blocks: b, foot: FOOT(), text: {rows, pick: tie ? null : pick, reason, finds, nm}};
-}
-function reportTextFrom(m) {
-  const L = [BRAND + ' · ' + m.title, tr('Report no. ', 'রিপোর্ট নং ') + m.no + ' · ' + m.date];
-  const cell = x => x && x.pill ? vt(x.pill) : String(x);
-  let n = 0;
-  m.blocks.forEach(function walk(s) {
-    if (s.type === 'side') { s.l.forEach(walk); s.r.forEach(walk); return; }
-    if (s.type === 'h' || s.type === 'sub' || s.type === 'strip') { L.push('', (s.type === 'h' && s.num !== false ? (++n) + '. ' : '') + s.t.toUpperCase()); if (s.type === 'strip') L.push(tr('Current score: ', 'এখনকার স্কোর: ') + s.n + '/100 · ' + tr('Potential score: ', 'সম্ভাব্য স্কোর: ') + s.after + '/100'); }
-    if (s.type === 'score') { L.push(`${s.n}/100 · ${vt(scoreV(s.n))} · ${scoreLabel(s.n)}`, SCORE_EXPLAIN()); L.push(`${s.n}/100 · ${scoreLabel(s.n)}`, vCount(s.counts)); if (s.after > s.n) L.push(tr('Potential score: ', 'সম্ভাব্য স্কোর: ') + s.after + '/100. ' + POT_NOTE()); L.push(SCORE_HOW()); }
-    if (s.type === 'prop') { s.rows.forEach(([, k, v]) => L.push(`${k}: ${cell(v && v.pill ? v : v)}`)); L.push(s.note); }
-    if (s.type === 'kv2') { s.rows.forEach(([k, v]) => L.push(`${k}: ${v}`)); L.push(s.note); }
-    if (s.type === 'take') { s.rows.forEach(([, k, v]) => L.push(`${k}: ${v}`)); if (s.first) L.push(s.first); }
-    if (s.type === 'bars') s.rows.forEach(r => L.push(`${r.name}: ${r.n}/100` + (r.pick ? tr(' (our recommendation)', ' (আমাদের সুপারিশ)') : '')));
-    if (s.type === 'finds') s.rows.forEach(r => L.push('• ' + r[1]));
-    if (s.type === 'rec') { L.push(tr('Our Recommendation: ', 'আমাদের সুপারিশ: ') + s.name); if (s.t) L.push(s.t); (s.ticks || []).forEach(t => L.push('✓ ' + t)); }
-    if (s.type === 'fig') s.g.items.forEach(it => L.push(`${it.n}. ${it.name} · ${it.z} · ${vt(it.v)}`));
-    if (s.type === 'table') { s.rows.forEach((r, i) => L.push(`${i + 1}. ` + r.c.map(cell).filter(Boolean).join(' · ') + (r.v ? ` · ${vt(r.v)}` + (r.pts ? ` (−${r.pts})` : '') : ''))); if (s.note) L.push(s.note); }
-    if (s.type === 'grid') { L.push(s.cols.join(' | ')); s.rows.forEach(r => L.push(r.map(cell).join(' | '))); }
-    if (s.type === 'card') { L.push('', s.c.t + (s.c.sub && s.c.sub !== s.c.t ? ` (${s.c.sub})` : '') + ':'); s.c.tips.forEach(t => L.push(`• ${t.t} [${TIER_BADGE(t.tier)}]`)); }
-    if (s.type === 'ticks') { s.rows.forEach(t => L.push(`• ${t.t} [${TIER_BADGE(t.tier)}]`)); if (s.note) L.push(s.note); }
-    if (s.type === 'costs') { s.rows.forEach(c => L.push(`${c.t}: ${c.d} ${c.ex}`)); L.push(s.note); }
-    if (s.type === 'cgroup') { L.push('', `${s.g.badge} · ${s.g.t}`); s.g.lines.forEach(l => L.push(`• ${l.t} (${tr('for', 'যার জন্য')}: ${l.rooms.join(', ')})` + (l.why ? ` ${l.why}` : ''))); }
-    if (s.type === 'colours') { s.rows.forEach(r => L.push(`${r.name}: ${r.t}`)); L.push(s.note); }
-    if (s.type === 'svc') s.items.forEach(v => L.push(`• ${v.t} (${v.from ? tr('from ', '') + v.price + tr('', ' থেকে শুরু') : v.price}): ${v.d}`));
-    if (s.type === 'wa' || s.type === 'para' || s.type === 'note') L.push(s.t);
-    if (s.type === 'bullets') s.items.forEach(x => L.push('• ' + x));
-    if (s.type === 'gbox') { L.push('', s.t.toUpperCase()); if (s.sub) L.push(s.sub); s.lines.forEach(([a, t]) => L.push('• ' + a + (t ? ` [${t}]` : ''))); }
-    if (s.type === 'gain') L.push(s.t);
-    if (s.type === 'legend') { L.push('', s.t); s.rows.forEach(r => L.push(`  ${r.l}: ${r.d}`)); }
-  });
-  L.push('', m.foot + ' · ' + TAGLINE());
-  return bnD(L.join('\n'));
-}
-
-/* ===== Save as PDF =====
-   Phones ignore window.print() inside apps (WhatsApp, Instagram, Claude, Gmail), so the page draws the report
-   itself onto A4 pages, wraps them in a PDF file, and offers it to save or share. A picture of each page is
-   shown too, as a fallback that works everywhere (press and hold, or a screenshot). */
-const A4 = {w: 1240, h: 1754, m: 72}; // 150 dots per inch
-const bnD = t => LANG !== 'bn' ? String(t) : bnDigits(t);
-// RevRoom's own pictures from revroomstudio.online, drawn into the report pages
-const PICS = {kitchen: '../p-kitchen-800.jpg', bed: '../p-bedroom-800.jpg', living: '../p-living-800.jpg', house: '../p-house-800.jpg', plan: '../p-plan-800.jpg', cad: '../p-cad-800.jpg', elev: '../hero-elevation.jpg', interior: '../hero-interior.jpg', mhouse: '../m-house.jpg', logo: 'logo-icon.png'};
-const PIMG = {};
-async function loadPics() {
-  await Promise.all(Object.entries(PICS).map(async ([k, u]) => { if (PIMG[k]) return; try { const im = new Image(); im.src = u; await im.decode(); PIMG[k] = im; } catch {} }));
-}
-async function reportPages(m) {
-  try { await Promise.all(['600 40px Playfair', '400 26px Archivo', '600 26px Archivo', '400 26px Bangla', '600 26px Bangla'].map(f => document.fonts.load(f, 'Aবা'))); } catch {}
-  await loadPics();
-  const figs = []; (function walk(bs) { bs.forEach(s => { if (s.type === 'side') { walk(s.l); walk(s.r); } if (s.type === 'fig') figs.push(s.g); }); })(m.blocks);
-  for (const g of figs) if (g.src && !g.img) { try { const im = new Image(); im.src = g.src; await im.decode(); g.img = im; } catch {} }
-  return drawPages(m);
-}
-function drawPages(m) {
-  const BN = LANG === 'bn', S = BN ? 1.07 : 1; // Bengali letters read smaller, so they get a little more size
-  const F = (w, px, serif) => `${w} ${Math.round(px * S)}px ${serif ? 'Playfair,Bangla,Georgia,serif' : 'Archivo,Bangla,system-ui,sans-serif'}`;
-  const C = {ink: '#14281F', dim: '#56645C', gold: '#B8860B', gold2: '#E2B23C', line: '#E2DACA', band: '#0F3324', band2: '#16452F', page: '#FBF7EE', card: '#FFFFFF', head: '#F1E9D6', soft: '#F6F0E2',
-    v: {best: ['#1E7A4B', '#DCF0E3'], ok: ['#3E8E4F', '#E6F3E5'], none: ['#9A6B00', '#F8E9C2'], avoid: ['#B3261E', '#F9DEDA'], out: ['#5E6B64', '#ECECE7']}};
-  const TOP = 214, BOT = A4.h - 104, X0 = A4.m, W = A4.w - 2 * A4.m;
-  const pages = []; let cx, y = TOP;
-  const scratch = document.createElement('canvas'); scratch.width = A4.w; scratch.height = A4.h;
-  const wrapCtx = c => { const ft = c.fillText.bind(c), mt = c.measureText.bind(c); c.fillText = (t, ...a) => ft(bnD(t), ...a); c.measureText = t => mt(bnD(t)); c.textBaseline = 'top'; return c; };
-  const sc = wrapCtx(scratch.getContext('2d'));
-  const measure = fn => { const keep = cx; cx = sc; try { return fn(); } finally { cx = keep; } };
-  const wrap = (t, maxW) => { const out = []; String(t).split('\n').forEach(par => { let line = ''; par.split(/\s+/).filter(Boolean).forEach(w => { const t2 = line ? line + ' ' + w : w; if (cx.measureText(t2).width > maxW && line) { out.push(line); line = w; } else line = t2; }); out.push(line); }); return out; };
-  const rr = (x, yy, w, h, r, fill, stroke, lw = 2) => { cx.beginPath(); cx.moveTo(x + r, yy); cx.arcTo(x + w, yy, x + w, yy + h, r); cx.arcTo(x + w, yy + h, x, yy + h, r); cx.arcTo(x, yy + h, x, yy, r); cx.arcTo(x, yy, x + w, yy, r); cx.closePath(); if (fill) { cx.fillStyle = fill; cx.fill(); } if (stroke) { cx.strokeStyle = stroke; cx.lineWidth = lw; cx.stroke(); } };
-  const text = (t, x, yy, font, col, align = 'left') => { cx.font = font; cx.fillStyle = col; cx.textAlign = align; cx.fillText(t, x, yy); cx.textAlign = 'left'; };
-  const para = (t, x, yy, w, font, col, lh) => { cx.font = font; const ls = wrap(t, w); ls.forEach((l, i) => { cx.font = font; cx.fillStyle = col; cx.fillText(l, x, yy + i * lh); }); return ls.length * lh; };
-  const cover = (img, x, yy, w, h, r = 14) => { if (!img) { rr(x, yy, w, h, r, C.soft); return; } cx.save(); rr(x, yy, w, h, r); cx.clip(); const s = Math.max(w / img.width, h / img.height), iw = img.width * s, ih = img.height * s; cx.drawImage(img, x + (w - iw) / 2, yy + (h - ih) / 2, iw, ih); cx.restore(); };
-  // small line icons, drawn in a box of size s
-  const ico = (name, x, yy, s, col) => {
-    cx.save(); cx.translate(x, yy); cx.scale(s / 32, s / 32); cx.strokeStyle = col; cx.fillStyle = col; cx.lineWidth = 2.4; cx.lineCap = 'round'; cx.lineJoin = 'round';
-    const P = (...p) => { cx.beginPath(); cx.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) cx.lineTo(p[i], p[i + 1]); cx.stroke(); };
-    const box = (a, b, c, d) => { cx.strokeRect(a, b, c, d); };
-    switch (name) {
-      case 'house': P(4, 15, 16, 5, 28, 15); P(7, 13, 7, 27, 25, 27, 25, 13); box(13, 18, 6, 9); break;
-      case 'clip': box(7, 6, 18, 23); P(12, 6, 12, 3, 20, 3, 20, 6); P(11, 13, 21, 13); P(11, 18, 21, 18); P(11, 23, 17, 23); break;
-      case 'hammer': P(6, 27, 19, 14); P(15, 6, 26, 17); P(15, 6, 11, 10, 22, 21, 26, 17); break;
-      case 'compass': cx.beginPath(); cx.arc(16, 16, 12, 0, 7); cx.stroke(); cx.beginPath(); cx.moveTo(16, 7); cx.lineTo(19, 16); cx.lineTo(16, 25); cx.lineTo(13, 16); cx.closePath(); cx.stroke(); cx.beginPath(); cx.moveTo(16, 7); cx.lineTo(19, 16); cx.lineTo(13, 16); cx.closePath(); cx.fill(); break;
-      case 'door': box(9, 4, 14, 25); cx.beginPath(); cx.arc(19, 17, 1.6, 0, 7); cx.fill(); P(5, 29, 27, 29); break;
-      case 'ruler': cx.save(); cx.translate(16, 16); cx.rotate(-0.7); box(-13, -5, 26, 10); for (let i = -9; i <= 9; i += 4.5) P(i, -5, i, -1); cx.restore(); break;
-      case 'grid': box(5, 5, 22, 22); P(5, 16, 27, 16); P(16, 5, 16, 27); break;
-      case 'pot': P(5, 14, 27, 14); cx.beginPath(); cx.moveTo(7, 14); cx.lineTo(9, 26); cx.lineTo(23, 26); cx.lineTo(25, 14); cx.stroke(); P(13, 9, 19, 9); P(16, 9, 16, 14); break;
-      case 'wc': cx.beginPath(); cx.moveTo(9, 6); cx.lineTo(9, 15); cx.lineTo(24, 15); cx.quadraticCurveTo(24, 24, 16, 24); cx.lineTo(16, 28); cx.lineTo(11, 28); cx.lineTo(11, 23); cx.quadraticCurveTo(9, 20, 9, 15); cx.stroke(); box(6, 4, 7, 4); break;
-      case 'lotus': cx.beginPath(); cx.moveTo(16, 26); cx.quadraticCurveTo(9, 18, 16, 7); cx.quadraticCurveTo(23, 18, 16, 26); cx.stroke(); cx.beginPath(); cx.moveTo(16, 26); cx.quadraticCurveTo(4, 24, 3, 14); cx.quadraticCurveTo(12, 15, 16, 26); cx.stroke(); cx.beginPath(); cx.moveTo(16, 26); cx.quadraticCurveTo(28, 24, 29, 14); cx.quadraticCurveTo(20, 15, 16, 26); cx.stroke(); break;
-      case 'bed': P(4, 26, 4, 9); P(4, 20, 28, 20, 28, 26); P(4, 16, 28, 16, 28, 20); box(7, 11, 7, 5); break;
-      case 'stairs': P(4, 27, 10, 27, 10, 21, 16, 21, 16, 15, 22, 15, 22, 9, 28, 9); break;
-      case 'sofa': box(7, 13, 18, 8); P(4, 15, 4, 25, 28, 25, 28, 15); P(7, 25, 7, 28); P(25, 25, 25, 28); break;
-      case 'book': P(16, 8, 16, 27); cx.beginPath(); cx.moveTo(16, 8); cx.quadraticCurveTo(10, 5, 4, 7); cx.lineTo(4, 25); cx.quadraticCurveTo(10, 23, 16, 27); cx.quadraticCurveTo(22, 23, 28, 25); cx.lineTo(28, 7); cx.quadraticCurveTo(22, 5, 16, 8); cx.stroke(); break;
-      case 'crown': cx.beginPath(); cx.moveTo(4, 24); cx.lineTo(4, 10); cx.lineTo(10, 16); cx.lineTo(16, 6); cx.lineTo(22, 16); cx.lineTo(28, 10); cx.lineTo(28, 24); cx.closePath(); cx.fill(); break;
-      case 'building': box(8, 4, 16, 24); for (let a = 9; a < 25; a += 5) { P(12, a, 14, a); P(18, a, 20, a); } P(4, 28, 28, 28); break;
-      case 'trend': P(4, 24, 12, 16, 17, 20, 27, 9); P(21, 9, 27, 9, 27, 15); break;
-      case 'table': P(4, 13, 28, 13); P(7, 13, 7, 27); P(25, 13, 25, 27); box(1, 16, 3, 7); box(28, 16, 3, 7); cx.beginPath(); cx.arc(16, 9, 3, 0, 7); cx.stroke(); break;
-      case 'balcony': P(3, 14, 29, 14); P(3, 27, 29, 27); for (let a = 6; a <= 26; a += 5) P(a, 14, a, 27); P(16, 14, 16, 6); cx.beginPath(); cx.moveTo(16, 8); cx.quadraticCurveTo(21, 4, 25, 7); cx.quadraticCurveTo(20, 10, 16, 8); cx.fill(); break;
-      case 'boxes': box(4, 15, 11, 12); box(17, 15, 11, 12); box(10, 4, 12, 11); break;
-      case 'locker': box(6, 4, 20, 24); cx.beginPath(); cx.arc(16, 16, 5, 0, 7); cx.stroke(); P(16, 16, 19, 13); P(9, 28, 9, 30); P(23, 28, 23, 30); break;
-      case 'car': cx.beginPath(); cx.moveTo(3, 22); cx.lineTo(3, 16); cx.lineTo(8, 9); cx.lineTo(24, 9); cx.lineTo(29, 16); cx.lineTo(29, 22); cx.closePath(); cx.stroke(); cx.beginPath(); cx.arc(9, 23, 3, 0, 7); cx.fill(); cx.beginPath(); cx.arc(23, 23, 3, 0, 7); cx.fill(); break;
-      case 'tank': cx.beginPath(); cx.ellipse(16, 8, 10, 3, 0, 0, 7); cx.stroke(); P(6, 8, 6, 22); P(26, 8, 26, 22); cx.beginPath(); cx.ellipse(16, 22, 10, 3, 0, 0, 3.15); cx.stroke(); P(10, 25, 10, 30); P(22, 25, 22, 30); break;
-      case 'drop': cx.beginPath(); cx.moveTo(16, 4); cx.quadraticCurveTo(26, 17, 24, 21); cx.arc(16, 20, 8, 0.1, 3.04); cx.quadraticCurveTo(6, 17, 16, 4); cx.stroke(); break;
-      case 'bolt': cx.beginPath(); cx.moveTo(18, 3); cx.lineTo(7, 18); cx.lineTo(15, 18); cx.lineTo(13, 29); cx.lineTo(25, 13); cx.lineTo(17, 13); cx.closePath(); cx.fill(); break;
-      default: cx.beginPath(); cx.arc(16, 16, 5, 0, 7); cx.fill();
-    }
-    cx.restore();
-  };
-  const mark = (kind, x, yy, s) => { // a round tick, warning or cross
-    const col = {ok: C.v.best[0], warn: '#C98A00', bad: C.v.avoid[0], up: C.v.best[0], info: '#C98A00'}[kind];
-    cx.save(); cx.fillStyle = col; cx.beginPath(); cx.arc(x + s / 2, yy + s / 2, s / 2, 0, 7); cx.fill(); cx.strokeStyle = '#FFFFFF'; cx.lineWidth = s / 9; cx.lineCap = 'round';
-    if (kind === 'ok' || kind === 'up') { cx.beginPath(); cx.moveTo(x + s * 0.27, yy + s * 0.52); cx.lineTo(x + s * 0.44, yy + s * 0.68); cx.lineTo(x + s * 0.74, yy + s * 0.35); cx.stroke(); }
-    else if (kind === 'bad') { cx.beginPath(); cx.moveTo(x + s * 0.32, yy + s * 0.32); cx.lineTo(x + s * 0.68, yy + s * 0.68); cx.moveTo(x + s * 0.68, yy + s * 0.32); cx.lineTo(x + s * 0.32, yy + s * 0.68); cx.stroke(); }
-    else { cx.beginPath(); cx.moveTo(x + s / 2, yy + s * 0.24); cx.lineTo(x + s / 2, yy + s * 0.58); cx.stroke(); cx.beginPath(); cx.arc(x + s / 2, yy + s * 0.76, s / 14, 0, 7); cx.fillStyle = '#FFFFFF'; cx.fill(); }
-    cx.restore();
-  };
-  const pill = (v, x, yy, w, extra) => { // a rating in its colour, with the points it takes off under it
-    const col = C.v[v] || C.v.none; cx.font = F(600, 20); const ls = [vt(v)]; if (extra) ls.push(extra);
-    const lines = ls.flatMap((t, i) => { cx.font = F(i ? 400 : 600, i ? 18 : 20); return wrap(t, w - 20); }), h = lines.length * 26 + 12;
-    rr(x, yy, w, h, 8, col[1]); let k = 0;
-    ls.forEach((t, i) => { cx.font = F(i ? 400 : 600, i ? 18 : 20); wrap(t, w - 20).forEach(l => { text(l, x + 10, yy + 7 + k * 26, F(i ? 400 : 600, i ? 18 : 20), col[0]); k++; }); });
-    return h;
-  };
-  // a drawn picture for rooms that have no photo: a soft tile with a large line drawing
-  const vignette = (key, x, yy, w, h) => {
-    cx.save(); rr(x, yy, w, h, 12, '#F3EAD5'); cx.clip();
-    const g = cx.createLinearGradient(x, yy, x, yy + h); g.addColorStop(0, '#F7EFDD'); g.addColorStop(1, '#E9DCC0'); cx.fillStyle = g; cx.fillRect(x, yy, w, h);
-    cx.fillStyle = 'rgba(15,51,36,0.07)'; cx.fillRect(x, yy + h * 0.78, w, h * 0.22);
-    const s = Math.min(w, h) * 0.62; ico({'v-door': 'door', 'v-wc': 'wc', 'v-pooja': 'lotus', 'v-stairs': 'stairs', 'v-bed': 'bed', 'v-kitchen': 'pot', 'v-living': 'sofa', 'v-study': 'book', 'v-dining': 'table', 'v-balcony': 'balcony', 'v-store': 'boxes', 'v-locker': 'locker', 'v-car': 'car', 'v-tank': 'tank', 'v-water': 'drop', 'v-bolt': 'bolt'}[key] || 'house', x + (w - s) / 2, yy + (h - s) / 2 - 6, s, '#8A6512');
-    if (key === 'v-pooja') { cx.fillStyle = '#E2A21A'; cx.beginPath(); cx.ellipse(x + w / 2, yy + h * 0.18, 6, 11, 0, 0, 7); cx.fill(); }
-    cx.restore();
-  };
-  const pic = (key, x, yy, w, h) => { if (key.startsWith('v-')) vignette(key, x, yy, w, h); else cover(PIMG[key], x, yy, w, h, 12); };
-  const diya = (x, yy, s) => { // a brass lamp with its flame
-    cx.save(); cx.translate(x, yy); cx.scale(s / 100, s / 100);
-    const g = cx.createLinearGradient(0, 40, 0, 100); g.addColorStop(0, '#E7B84E'); g.addColorStop(1, '#9C6B12'); cx.fillStyle = g;
-    cx.beginPath(); cx.moveTo(8, 52); cx.quadraticCurveTo(50, 92, 92, 52); cx.quadraticCurveTo(70, 60, 50, 60); cx.quadraticCurveTo(30, 60, 8, 52); cx.fill();
-    cx.beginPath(); cx.moveTo(40, 78); cx.lineTo(36, 96); cx.lineTo(64, 96); cx.lineTo(60, 78); cx.fill();
-    const fl = cx.createRadialGradient(50, 36, 2, 50, 36, 26); fl.addColorStop(0, 'rgba(255,236,170,0.95)'); fl.addColorStop(1, 'rgba(255,200,80,0)'); cx.fillStyle = fl; cx.beginPath(); cx.arc(50, 36, 26, 0, 7); cx.fill();
-    cx.fillStyle = '#F2A41E'; cx.beginPath(); cx.moveTo(50, 18); cx.quadraticCurveTo(60, 40, 50, 52); cx.quadraticCurveTo(40, 40, 50, 18); cx.fill();
-    cx.restore();
-  };
-  const leaf = (x, yy, s, rot) => { cx.save(); cx.translate(x, yy); cx.rotate(rot); cx.fillStyle = 'rgba(46,110,64,0.85)'; cx.beginPath(); cx.moveTo(0, 0); cx.quadraticCurveTo(s * 0.5, -s * 0.35, s, 0); cx.quadraticCurveTo(s * 0.5, s * 0.35, 0, 0); cx.fill(); cx.restore(); };
-  const plant = (x, yy, s) => { for (let i = 0; i < 7; i++) leaf(x, yy, s * (0.7 + (i % 3) * 0.15), -2.6 + i * 0.42); cx.fillStyle = '#B98B3E'; rr(x - s * 0.18, yy, s * 0.36, s * 0.32, 6, '#B98B3E'); };
-  const page = () => {
-    const cv = document.createElement('canvas'); cv.width = A4.w; cv.height = A4.h; cx = wrapCtx(cv.getContext('2d')); pages.push(cv);
-    cx.fillStyle = C.page; cx.fillRect(0, 0, A4.w, A4.h);
-    const g = cx.createLinearGradient(0, 0, A4.w, 0); g.addColorStop(0, C.band); g.addColorStop(1, C.band2); cx.fillStyle = g; cx.fillRect(0, 0, A4.w, 176);
-    cx.fillStyle = C.gold2; cx.fillRect(0, 176, A4.w, 6);
-    text(BRAND, X0, 22, F(600, 50, true), '#FFFFFF');
-    text(m.title, X0, 92, F(600, BN ? 30 : 31), C.gold2);
-    if (m.sub) text(m.sub, X0, 134, F(400, 21), '#D7E2DA');
-    // house mark at the top right
-    cx.save(); cx.strokeStyle = C.gold2; cx.lineWidth = 3; cx.beginPath(); const hx = A4.w - X0 - 44, hy = 24; cx.moveTo(hx, hy + 22); cx.lineTo(hx + 22, hy); cx.lineTo(hx + 44, hy + 22); cx.moveTo(hx + 6, hy + 18); cx.lineTo(hx + 6, hy + 40); cx.lineTo(hx + 38, hy + 40); cx.lineTo(hx + 38, hy + 18); cx.stroke(); cx.restore();
-    text(tr('Report No: ', 'রিপোর্ট নম্বর: ') + m.no, A4.w - X0, 92, F(600, 22), '#FFFFFF', 'right');
-    text(tr('Date: ', 'তারিখ: ') + m.date, A4.w - X0, 128, F(400, 21), '#D7E2DA', 'right');
-    y = TOP;
-  };
-  const room = h => y + h <= BOT;
-  const need = h => { if (!room(h)) page(); };
-  let hn = 0;
-  // ----- the blocks. Each one draws at (x, y) in width w and returns its height. -----
-  const D = {};
-  D.h = (s, x, yy, w) => { const t = (s.num === false ? '' : (++hn) + '. ') + s.t; cx.fillStyle = C.gold; cx.fillRect(x, yy + 8, 6, 34); return para(t, x + 20, yy + 2, w - 20, F(600, 34, true), C.ink, 44) + 14; };
-  D.sub = (s, x, yy, w) => para(s.t, x, yy, w, F(600, 26), C.ink, 34) + 10;
-  D.para = (s, x, yy, w) => para(s.t, x, yy, w, F(400, s.small ? 20 : 22), C.dim, s.small ? 29 : 32) + 14;
-  D.note = (s, x, yy, w) => { cx.font = F(400, 21); const ls = wrap(s.t, w - 92), h = ls.length * 30 + 30; rr(x, yy, w, h, 12, '#FFF8E6', '#EAD9A8'); mark('info', x + 20, yy + 18, 34); ls.forEach((l, i) => text(l, x + 72, yy + 15 + i * 30, F(400, 21), C.ink)); return h + 16; };
-  // The score as a green-to-red bar: Best, Good, Doubtful, Avoid from left to right, with the home's score marked on it.
-  D.gauge = (s, x, yy, w) => {
-    const n = s.n, bands = [['best', 85, 100], ['ok', 70, 84], ['none', 50, 69], ['avoid', 0, 49]], sw = w / 4, bh = 46;
-    let k = yy;
-    // the marker: a bubble with the score, and an arrow pointing at the bar
-    const bi = bands.findIndex(([, lo]) => n >= lo), [, lo, hi] = bands[bi], fr = (hi + 1 - n) / (hi + 1 - lo);
-    const mx = x + bi * sw + Math.max(0.08, Math.min(0.92, fr)) * sw, lab = tr('Your score: ', 'আপনার স্কোর: ') + n;
-    cx.font = F(700, 22); const tw = cx.measureText(lab).width + 28, bx = Math.max(x, Math.min(x + w - tw, mx - tw / 2));
-    rr(bx, k, tw, 40, 20, C.ink); text(lab, bx + tw / 2, k + 8, F(700, 22), '#FFFFFF', 'center');
-    cx.fillStyle = C.ink; cx.beginPath(); cx.moveTo(mx - 10, k + 39); cx.lineTo(mx + 10, k + 39); cx.lineTo(mx, k + 54); cx.closePath(); cx.fill();
-    k += 58;
-    const g = cx.createLinearGradient(x, 0, x + w, 0);
-    [['#1E7A4B', 0], ['#5FA052', 0.32], ['#E0A417', 0.6], ['#D2611C', 0.78], ['#B3261E', 1]].forEach(([c, t]) => g.addColorStop(t, c));
-    cx.save(); rr(x, k, w, bh, bh / 2, '#000'); cx.clip(); cx.fillStyle = g; cx.fillRect(x, k, w, bh);
-    cx.fillStyle = 'rgba(255,255,255,0.85)'; for (let i = 1; i < 4; i++) cx.fillRect(x + i * sw - 1.5, k, 3, bh);
-    cx.restore();
-    bands.forEach(([v], i) => { cx.font = F(700, BN ? 20 : 21); text(vt(v), x + i * sw + sw / 2, k + (bh - 26) / 2, F(700, BN ? 20 : 21), '#FFFFFF', 'center'); });
-    cx.strokeStyle = C.ink; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(mx, k - 2); cx.lineTo(mx, k + bh + 2); cx.stroke();
-    k += bh + 8;
-    const mean = {best: tr('Ideal place', 'সবচেয়ে ঠিক জায়গা'), ok: tr('Fine, no change', 'ঠিক আছে'), none: tr('Small fixes help', 'সহজ সংশোধনে উপকার'), avoid: tr('Not advised', 'বাস্তু মতে উচিত নয়')};
-    bands.forEach(([v, a, b], i) => { text(`${a}–${b}`, x + i * sw + sw / 2, k, F(700, 19), C.v[v][0], 'center'); text(mean[v], x + i * sw + sw / 2, k + 26, F(400, 18), C.ink, 'center'); });
-    k += 56;
-    return k - yy;
-  };
-  D.score = (s, x, yy, w) => {
-    const n = s.n, v = scoreV(n), col = C.v[v];
-    const ex = SCORE_EXPLAIN(); cx.font = F(400, 20); const el = wrap(ex, w - 60);
-    const ch = 176 + 176 + el.length * 28 + 24;
-    rr(x, yy, w, ch, 18, C.card, C.line);
-    text(tr('Your Vastu score', 'আপনার বাস্তু স্কোর'), x + 30, yy + 20, F(600, 24), C.dim);
-    text(String(n), x + 30, yy + 52, F(700, 104, true), col[0]); cx.font = F(700, 104, true); const nw = cx.measureText(String(n)).width;
-    text(tr('out of 100', '১০০-এর মধ্যে'), x + 44 + nw, yy + 108, F(600, 26), C.ink);
-    cx.font = F(700, 28); const lt = vt(v) + ' · ' + scoreLabel(n), lw = Math.min(w * 0.5, cx.measureText(lt).width + 44);
-    rr(x + w - lw - 130, yy + 70, lw, 52, 26, col[1]); text(lt, x + w - 130 - lw / 2, yy + 81, F(700, 28), col[0], 'center');
-    diya(x + w - 116, yy + 40, 96);
-    D.gauge({n}, x + 30, yy + 170, w - 60);
-    el.forEach((l, i) => text(l, x + 30, yy + 176 + 176 + i * 28, F(400, 20), C.dim));
-    return ch + 18;
-  };
-  // Page 1 at a glance: a box for what's good, one for what needs fixing, one for the top things to do. Short plain lines.
-  const GBOX = {ok: ['#EEF7EF', '#C9E3CC'], warn: ['#FFF6E2', '#EED9A4'], up: ['#EEF3FA', '#C9D6EA']};
-  D.gbox = (s, x, yy, w) => {
-    const [bg, bd] = GBOX[s.kind];
-    const body = dry => { let q = yy + 18; if (!dry) { mark(s.kind, x + 20, q, 38); text(s.t, x + 72, q + 2, F(700, 27), C.ink); } q += 42;
-      if (s.sub) { cx.font = F(400, 19); const sl = wrap(s.sub, w - 96); if (!dry) sl.forEach((l, i) => text(l, x + 72, q + i * 26, F(400, 19), C.dim)); q += sl.length * 26 + 8; }
-      const nc = s.cols || 1, colW = (w - 96 - (nc - 1) * 24) / nc;
-      for (let r0 = 0; r0 < s.lines.length; r0 += nc) { let rh = 0;
-        s.lines.slice(r0, r0 + nc).forEach(([main, tag, tagV], c) => { const x0 = x + 72 + c * (colW + 24); cx.font = F(600, 19); const tagW = tag ? cx.measureText(tag).width + 24 : 0; cx.font = F(600, 22);
-          const ls = wrap(main, colW - 16 - tagW); if (!dry) { ls.forEach((l, j) => text(l, x0, q + j * 30, F(j && nc === 1 ? 400 : 600, 22), C.ink));
-            if (tag) { const c2 = C.v[tagV] || C.v.none; rr(x0 + colW - tagW, q - 2, tagW, 32, 8, c2[1]); text(tag, x0 + colW - tagW / 2, q + 3, F(600, 19), c2[0], 'center'); } }
-          rh = Math.max(rh, ls.length * 30 + 10); });
-        q += rh; }
-      return q - yy + 8; };
-    const h = measure(() => body(true)); rr(x, yy, w, h, 14, bg, bd); body(false); return h + 14;
-  };
-  D.gain = (s, x, yy, w) => { cx.font = F(600, 22); const ls = wrap(s.t, w - 96), h = ls.length * 31 + 30; rr(x, yy, w, h, 14, '#E7F3E7', '#BFDDBF'); ico('trend', x + 22, yy + 14, 40, C.v.best[0]); ls.forEach((l, i) => text(l, x + 78, yy + 15 + i * 31, F(600, 22), C.ink)); return h + 14; };
-  // A legend, like the one on a drawing: each colour or symbol and what it means, in plain words.
-  D.legend = (s, x, yy, w) => {
-    const cols = s.rows.length > 3 ? 2 : 1, cw = (w - 40 - (cols - 1) * 24) / cols;
-    const rowH = r => { cx.font = F(400, 18); return Math.max(34, wrap(r.d, cw - 150).length * 25 + 8); };
-    const body = dry => { let k = yy + 14; if (!dry) text(s.t || tr('Legend: what the colours mean', 'সংকেত: রং ও চিহ্নের মানে'), x + 20, k, F(700, 20), C.ink); k += 34;
-      for (let i = 0; i < s.rows.length; i += cols) { const rs = s.rows.slice(i, i + cols), h = Math.max(...rs.map(rowH));
-        if (!dry) rs.forEach((r, j) => { const cx0 = x + 20 + j * (cw + 24);
-          if (r.v) { const c2 = C.v[r.v]; rr(cx0, k, 130, 32, 8, c2[1]); cx.fillStyle = c2[0]; cx.fillRect(cx0, k, 7, 32); cx.font = F(700, 17); const ll = wrap(r.l, 112); text(ll[0], cx0 + 69, k + 7, F(700, 17), c2[0], 'center'); }
-          else if (r.c) { rr(cx0, k, 130, 32, 16, r.c); cx.font = F(600, 15); text(r.l, cx0 + 65, k + 8, F(600, 15), '#FFFFFF', 'center'); }
-          else if (r.ic) { ico(r.ic, cx0 + 4, k + 1, 30, C.ink); text(r.l, cx0 + 42, k + 6, F(600, 17), C.ink); }
-          cx.font = F(400, 18); wrap(r.d, cw - 150).forEach((l, q) => text(l, cx0 + 146, k + 5 + q * 25, F(400, 18), C.ink)); });
-        k += h + 10; }
-      return k - yy + 4; };
-    const h = measure(() => body(true)); rr(x, yy, w, h, 12, '#FBF7EE', '#E3D6B5'); body(false); return h + 14;
-  };
-  D.prop = (s, x, yy, w) => {
-    let k = yy; const kw = Math.min(330, w * 0.46);
-    s.rows.forEach(([ic, key, v], i) => {
-      cx.font = F(600, 22); const ls = v && v.pill ? [''] : wrap(v, w - kw - 24), kl = (cx.font = F(400, 21), wrap(key, kw - 64)), h = Math.max(ls.length * 31, kl.length * 29) + 22;
-      if (i % 2 === 0) rr(x, k, w, h, 6, C.soft);
-      ico(ic, x + 12, k + 11, 28, C.ink); kl.forEach((l, j) => text(l, x + 52, k + 13 + j * 29, F(400, 21), C.ink));
-      if (v && v.pill) { const col = C.v[v.pill] || C.v.none; cx.font = F(600, 22); const tw = cx.measureText(vt(v.pill)).width + 28; rr(x + kw, k + 7, tw, 34, 8, col[1]); text(vt(v.pill), x + kw + 14, k + 13, F(600, 22), col[0]); }
-      else ls.forEach((l, j) => text(l, x + kw, k + 12 + j * 31, F(600, 22), C.ink));
-      k += h;
-    });
-    if (s.note) k += 10 + para(s.note, x, k + 10, w, F(400, 19), C.dim, 27);
-    return k - yy + 18;
-  };
-  D.kv2 = (s, x, yy, w) => {
-    const n = s.rows.length, cw = (w - 12 * (n - 1)) / n;
-    const cells = s.rows.map(([a, b]) => { cx.font = F(600, 20); return {a, ls: wrap(b, cw - 24)}; });
-    const h = Math.max(...cells.map(c => 36 + c.ls.length * 27)) + 12;
-    cells.forEach((c, j) => { const cx0 = x + j * (cw + 12); rr(cx0, yy, cw, h, 8, C.soft); text(c.a, cx0 + 12, yy + 10, F(400, 18), C.dim); c.ls.forEach((l, q) => text(l, cx0 + 12, yy + 38 + q * 27, F(600, 20), C.ink)); });
-    const k = yy + h + 6 + para(s.note, x, yy + h + 8, w, F(400, 18), C.dim, 25);
-    return k - yy + 12;
-  };
-  D.take = (s, x, yy, w) => {
-    let k = yy + 14; rr(x, yy, w, 10, 0);
-    const body = () => { s.rows.forEach(([kind, label, val]) => { mark(kind, x + 16, k + 2, 34); cx.font = F(600, 22); const ls = wrap(label + ': ' + val, w - 76); ls.forEach((l, j) => { const [a, ...rest] = j ? [l] : [label + ':', l.slice(label.length + 1)]; if (j) text(l, x + 64, k + j * 31, F(400, 22), C.ink); else { text(a, x + 64, k, F(600, 22), C.ink); cx.font = F(600, 22); const aw = cx.measureText(a + ' ').width; text(rest.join(''), x + 64 + aw, k, F(400, 22), C.ink); } }); k += ls.length * 31 + 14; });
-      if (s.first) { k += 4; k += para(s.first, x + 16, k, w - 32, F(600, 21), C.v.avoid[0], 30) + 8; } };
-    const h = measure(() => { const kk = k; body(); const hh = k - yy + 8; k = kk; return hh; });
-    rr(x, yy, w, h, 12, C.card, C.line); body();
-    return h + 16;
-  };
-  D.table = (s, x, yy, w, flow) => {
-    const xs = []; let acc = x; s.cw.forEach(f => { xs.push(acc); acc += f * w; });
-    const headH = (() => { cx.font = F(600, 20); return Math.max(...s.cols.map((c, i) => wrap(c, s.cw[i] * w - 20).length)) * 26 + 20; })();
-    const head = yy0 => { rr(x, yy0, w, headH, 8, C.head); s.cols.forEach((c, i) => { cx.font = F(600, 20); wrap(c, s.cw[i] * w - 20).forEach((l, j) => text(l, xs[i] + 10, yy0 + 11 + j * 26, F(600, 20), C.ink)); }); return headH; };
-    const iconW = s.rows.some(r => r.ic) ? 36 : 0;
-    const rowH = r => { let h = 0; r.c.forEach((t, i) => { const cw = s.cw[i] * w - 20 - (i === 0 ? iconW : 0);
-        if (t && t.pill) h = Math.max(h, measure(() => pill(t.pill, 0, 0, cw)) + 6);
-        else if (i === 2 && r.v) h = Math.max(h, measure(() => pill(r.v, 0, 0, Math.min(cw, 210), r.pts ? tr(`(−${r.pts} points)`, `(−${r.pts} নম্বর)`) : '')) + 6);
-        else { cx.font = F(i === 0 || r.bold ? 600 : 400, i === 3 ? 19 : 21); h = Math.max(h, wrap(t, cw).length * (i === 3 ? 27 : 29)); } }); return h + 22; };
-    const drawRow = (r, yy0) => {
-      const h = rowH(r);
-      r.c.forEach((t, i) => { const cw = s.cw[i] * w - 20 - (i === 0 ? iconW : 0), tx = xs[i] + 10 + (i === 0 ? iconW : 0);
-        if (i === 0 && r.ic) ico(r.ic, xs[0] + 8, yy0 + 12, 26, C.gold);
-        if (t && t.pill) pill(t.pill, tx, yy0 + 10, cw);
-        else if (i === 2 && r.v) pill(r.v, tx, yy0 + 10, Math.min(cw, 210), r.pts ? tr(`(−${r.pts} points)`, `(−${r.pts} নম্বর)`) : '');
-        else { const f = F(i === 0 || r.bold ? 600 : 400, i === 3 ? 19 : 21); cx.font = f; wrap(t, cw).forEach((l, j) => text(l, tx, yy0 + 12 + j * (i === 3 ? 27 : 29), f, i === 3 ? C.dim : C.ink)); } });
-      cx.fillStyle = C.line; cx.fillRect(x, yy0 + h - 1, w, 1); return h;
-    };
-    if (!flow) { let k = yy + head(yy); s.rows.forEach(r => { k += drawRow(r, k); }); if (s.note) k += 8 + para(s.note, x, k + 8, w, F(400, 19), C.dim, 27); return k - yy + 16; }
-    // top level: the table may run onto the next page, with its header again
-    need(headH + rowH(s.rows[0])); y += head(y);
-    s.rows.forEach(r => { const h = rowH(r); if (!room(h)) { page(); if (lastLeg) y += D.legend(lastLeg, X0, y, W); y += head(y); } y += drawRow(r, y); });
-    if (s.note) { cx.font = F(400, 19); const nh = wrap(s.note, w).length * 27 + 10; need(nh); y += 8 + para(s.note, x, y + 8, w, F(400, 19), C.dim, 27); }
-    y += 20; return 0;
-  };
-  D.card = (s, x, yy, w) => { // one card, or a pair side by side (s.c2)
-    const two = !!s.c2, cw = two ? (w - 16) / 2 : w;
-    const one = (c, x0, dry, H0) => {
-      const pw = two ? cw - 20 : 180, ph = two ? 120 : 0, tx = two ? x0 + 14 : x0 + pw + 26, tw = two ? cw - 28 : cw - pw - 46;
-      let k = yy + (two ? ph + 22 : 14);
-      if (!dry) { rr(x0, yy, cw, H0, 14, C.card, C.line); pic(c.pic, x0 + 10, yy + 10, pw, two ? ph : H0 - 20); }
-      k += dry ? (cx.font = F(700, 25), wrap(c.t, tw).length * 32) : para(c.t, tx, k, tw, F(700, 25), C.ink, 32);
-      if (c.sub && c.sub !== c.t) k += dry ? (cx.font = F(400, 18), wrap(c.sub, tw).length * 25) : para(c.sub, tx, k, tw, F(400, 18), C.dim, 25);
-      k += 6;
-      c.tips.forEach(t => { cx.font = F(600, 15); const bw = cx.measureText(TIER_BADGE(t.tier)).width + 18; cx.font = F(400, 20); const ls = wrap(t.t, tw - 36 - (two ? 0 : bw + 10));
-        if (!dry) { mark('ok', tx, k + 3, 24); ls.forEach((l, j) => text(l, tx + 34, k + j * 28, F(400, 20), C.ink)); const col = t.tier === 'free' ? C.v.best[0] : t.tier === 'low' ? '#2E7D5B' : '#A8740C';
-          const bx = two ? tx + 34 : tx + tw - bw, byy = two ? k + ls.length * 28 + 2 : k + 2; rr(bx, byy, bw, 24, 12, col); text(TIER_BADGE(t.tier), bx + bw / 2, byy + 4, F(600, 15), '#FFFFFF', 'center'); }
-        k += ls.length * 28 + (two ? 36 : 10); });
-      return Math.max(k - yy + 6, two ? 0 : 150); };
-    const h = Math.max(...[s.c, s.c2].filter(Boolean).map(c => measure(() => one(c, x, true))));
-    one(s.c, x, false, h); if (two) one(s.c2, x + cw + 16, false, h);
-    return h + 14;
-  };
-  D.costs = (s, x, yy, w) => {
-    const cols = {free: C.v.best[0], low: '#2E7D5B', lm: '#557A2E', mid: '#A8740C', custom: '#6B5B3E'};
-    const nc = s.cols || (s.compact ? 1 : 2), two = nc > 1, cw = (w - 14 * (nc - 1)) / nc, fs = nc === 3 ? 18 : s.compact ? 18 : 20;
-    const cell = (c, x0, y0, dry) => { let k = y0 + 12; cx.font = F(600, 16); const bw = cx.measureText(c.badge).width + 24;
-      if (!dry) { rr(x0 + 14, k, bw, 28, 14, cols[c.k]); text(c.badge, x0 + 14 + bw / 2, k + 5, F(600, 16), '#FFFFFF', 'center'); }
-      k += 36; k += (dry ? (cx.font = F(700, fs), wrap(c.t, cw - 28).length * (fs + 8)) : para(c.t, x0 + 14, k, cw - 28, F(700, fs), C.ink, fs + 8));
-      const d = s.compact || nc === 3 ? c.d : c.d + ' ' + c.ex; k += dry ? (cx.font = F(400, fs - 2), wrap(d, cw - 28).length * (fs + 5)) : para(d, x0 + 14, k, cw - 28, F(400, fs - 2), C.dim, fs + 5);
-      return k - y0 + 10; };
-    let k = yy;
-    for (let i = 0; i < s.rows.length; i += nc) {
-      const row = s.rows.slice(i, i + nc), h = Math.max(...row.map(c => cell(c, 0, 0, true)));
-      row.forEach((c, j) => { const x0 = x + j * (cw + 14); rr(x0, k, cw, h, 12, C.card, C.line); cell(c, x0, k); });
-      k += h + 10;
-    }
-    k += para(s.note, x, k + 2, w, F(400, 18), C.dim, 25) + 6;
-    return k - yy + 10;
-  };
-  D.cgroup = (s, x, yy, w) => { // one cost group: badge and title, then this home's changes with the rooms and the reason
-    const cols = {free: C.v.best[0], low: '#2E7D5B', lm: '#557A2E', mid: '#A8740C', custom: '#6B5B3E'}, g = s.g, tw = w - 72;
-    const body = (dry) => { let k = yy + 14; cx.font = F(600, 16); const bw = cx.measureText(g.badge).width + 24;
-      if (!dry) { rr(x + 16, k, bw, 28, 14, cols[g.k]); text(g.badge, x + 16 + bw / 2, k + 5, F(600, 16), '#FFFFFF', 'center'); text(g.t + (g.cont ? tr(' (continued)', ' (আগের পাতার পর)') : ''), x + 28 + bw, k + 2, F(700, 22), C.ink); }
-      k += 42;
-      const nc = s.cols || 1, cw = (tw + 36 - (nc - 1) * 24) / nc - 36;
-      for (let r0 = 0; r0 < g.lines.length; r0 += nc) { let rh = 0;
-        g.lines.slice(r0, r0 + nc).forEach((l, c) => { const lx = x + c * (cw + 60); let q = k; cx.font = F(500, 20); const ls = wrap(l.t, cw); if (!dry) { mark('ok', lx + 18, q + 2, 22); ls.forEach((t, j) => text(t, lx + 50, q + j * 27, F(500, 20), C.ink)); } q += ls.length * 27;
-          const fr = tr('For: ', 'যার জন্য: ') + l.rooms.join(', '); cx.font = F(600, 17); const fl = wrap(fr, cw); if (!dry) fl.forEach((t, j) => text(t, lx + 50, q + 2 + j * 24, F(600, 17), C.gold)); q += fl.length * 24 + 12; rh = Math.max(rh, q - k); });
-        k += rh; }
-      return k - yy + 4; };
-    const h = measure(() => body(true)); rr(x, yy, w, h, 12, C.card, C.line); body(false); return h + 12;
-  };
-  D.colours = (s, x, yy, w) => {
-    let k = yy; const kw = 250;
-    s.rows.forEach((r, i) => { cx.font = F(400, 21); const ls = wrap(r.t, w - kw - 30), h = ls.length * 29 + 22; rr(x, k, w, h, 6, i % 2 ? C.card : C.soft); ico(r.ic, x + 12, k + 10, 28, C.gold); text(r.name, x + 52, k + 13, F(600, 22), C.ink); ls.forEach((l, j) => text(l, x + kw, k + 12 + j * 29, F(400, 21), C.ink)); k += h; });
-    k += para(s.note, x, k + 8, w, F(400, 19), C.dim, 27) + 10;
-    return k - yy + 14;
-  };
-  D.svc = (s, x, yy, w) => {
-    let k = yy;
-    if (s.list) { // a short list: name, price and one line each
-      s.items.forEach(v => { const pr = v.from ? tr('From ' + v.price, v.price + ' থেকে শুরু') : v.price; cx.font = F(700, 20); const pw = cx.measureText(pr).width + 24;
-        const tl = wrap(v.t, w - pw - 40), h = tl.length * 27 + 22; rr(x, k, w, h, 10, C.card, C.line); tl.forEach((l, j) => text(l, x + 14, k + 11 + j * 27, F(600, 20), C.ink));
-        rr(x + w - pw - 10, k + (h - 34) / 2, pw, 34, 17, '#FBEBC2'); text(pr, x + w - 10 - pw / 2, k + (h - 34) / 2 + 6, F(700, 20), C.ink, 'center'); k += h + 8; });
-      return k - yy + 4;
-    }
-    if (s.compact) { // three cards in a row
-      const cw = (w - 30) / 3; let hmax = 0;
-      const one = (v, cx0, dry) => { let kk = yy + 150; kk += para(v.t, cx0 + 14, kk, cw - 28, F(700, 21), C.ink, 28); const pr = v.from ? tr('From ' + v.price, v.price + ' থেকে শুরু') : v.price; kk += para(pr, cx0 + 14, kk + 4, cw - 28, F(700, 22), C.gold, 30) + 10; return kk - yy; };
-      s.items.forEach((v, i) => { hmax = Math.max(hmax, measure(() => one(v, 0, true))); });
-      s.items.forEach((v, i) => { const cx0 = x + i * (cw + 15); rr(cx0, yy, cw, hmax, 12, C.card, C.line); pic(v.img, cx0 + 8, yy + 8, cw - 16, 132); one(v, cx0); });
-      return hmax + 16;
-    }
-    s.items.forEach(v => {
-      const pw = 210, tx = x + pw + 30, prw = 170, tw = w - pw - prw - 64; cx.font = F(400, 20); const dl = wrap(v.d, tw), h = Math.max(150, 56 + dl.length * 28 + 16);
-      rr(x, k, w, h, 14, C.card, C.line); pic(v.img, x + 10, k + 10, pw, h - 20);
-      para(v.t, tx, k + 16, tw, F(700, 25), C.ink, 32); dl.forEach((l, j) => text(l, tx, k + 56 + j * 28, F(400, 20), C.dim));
-      const px = x + w - prw - 16; rr(px, k + (h - 92) / 2, prw, 92, 12, '#FBEBC2');
-      if (v.from) { text(tr('From', 'থেকে শুরু'), px + prw / 2, k + (h - 92) / 2 + 12, F(600, 20), C.ink, 'center'); text(v.price, px + prw / 2, k + (h - 92) / 2 + 40, F(700, 32), C.ink, 'center'); }
-      else text(v.price, px + prw / 2, k + (h - 92) / 2 + 26, F(700, 38), C.ink, 'center');
-      k += h + 12;
-    });
-    return k - yy + 4;
-  };
-  D.wa = (s, x, yy, w) => { if (s.small) return para(s.t, x, yy + 4, w, F(600, 19), C.v.best[0], 27) + 12; cx.save(); cx.fillStyle = '#25A244'; cx.beginPath(); cx.arc(x + 30, yy + 30, 28, 0, 7); cx.fill(); cx.strokeStyle = '#FFFFFF'; cx.lineWidth = 4; cx.beginPath(); cx.arc(x + 30, yy + 30, 16, 0, 7); cx.stroke(); cx.fillStyle = '#25A244'; cx.fillRect(x + 22, yy + 22, 16, 16); cx.restore(); return Math.max(64, para(s.t, x + 76, yy + 8, w - 76, F(600, 23), C.ink, 32) + 16) + 10; };
-  D.bullets = (s, x, yy, w) => { let k = yy; const fs = s.small ? 19 : 21, lh = s.small ? 27 : 30; s.items.forEach(t => { cx.fillStyle = C.gold; cx.beginPath(); cx.arc(x + 8, k + lh / 2, 5, 0, 7); cx.fill(); k += para(t, x + 26, k, w - 26, F(400, fs), C.ink, lh) + 8; }); return k - yy + 10; };
-  D.ticks = (s, x, yy, w) => { let k = yy; s.rows.forEach(t => { mark('ok', x, k + 2, 26); cx.font = F(400, 20); const ls = wrap(t.t, w - 40); ls.forEach((l, j) => text(l, x + 38, k + j * 28, F(400, 20), C.ink)); k += ls.length * 28 + 10; }); if (s.note) k += para(s.note, x, k + 4, w, F(400, 18), C.dim, 26) + 6; return k - yy + 10; };
-  D.banner = (s, x, yy, w) => {
-    const h = s.slim ? 120 : 200; rr(x, yy, w, h, 18, C.band); cx.save(); rr(x, yy, w, h, 18); cx.clip();
-    if (PIMG.interior) { const im = PIMG.interior, sc2 = Math.max((w * 0.42) / im.width, h / im.height); cx.globalAlpha = 0.9; cx.drawImage(im, x, yy + (h - im.height * sc2) / 2, im.width * sc2, im.height * sc2); cx.globalAlpha = 1; }
-    const g = cx.createLinearGradient(x + w * 0.3, 0, x + w * 0.5, 0); g.addColorStop(0, 'rgba(15,51,36,0)'); g.addColorStop(1, 'rgba(15,51,36,1)'); cx.fillStyle = g; cx.fillRect(x, yy, w, h); cx.restore();
-    cx.save(); cx.strokeStyle = C.gold2; cx.lineWidth = 3; cx.font = F(600, s.slim ? 40 : 52, true); const bw0 = cx.measureText(BRAND).width; const hx = s.slim ? x + w - 40 - bw0 - 70 : x + w - 150, hy = yy + (s.slim ? 22 : 16); cx.beginPath(); cx.moveTo(hx, hy + 22); cx.lineTo(hx + 22, hy); cx.lineTo(hx + 44, hy + 22); cx.moveTo(hx + 6, hy + 18); cx.lineTo(hx + 6, hy + 40); cx.lineTo(hx + 38, hy + 40); cx.lineTo(hx + 38, hy + 18); cx.stroke(); cx.restore();
-    text(BRAND, x + w - 40, yy + (s.slim ? 18 : 64), F(600, s.slim ? 40 : 52, true), '#FFFFFF', 'right');
-    text(TAGLINE(), x + w - 40, yy + (s.slim ? 72 : 134), F(600, s.slim ? 26 : 30), C.gold2, 'right');
-    return h + 10;
-  };
-  D.cover = (s, x, yy, w) => {
-    const h = 640; cover(PIMG.interior, x, yy, w, h, 16);
-    cx.save(); rr(x, yy, w, h, 16); cx.clip(); const g = cx.createLinearGradient(0, yy, 0, yy + h); g.addColorStop(0, 'rgba(251,247,238,0.94)'); g.addColorStop(0.55, 'rgba(251,247,238,0.75)'); g.addColorStop(1, 'rgba(251,247,238,0.05)'); cx.fillStyle = g; cx.fillRect(x, yy, w, h); cx.restore();
-    let k = yy + 60; k += para(tr('Home Selection Vastu Report', 'বাড়ি নির্বাচনের বাস্তু রিপোর্ট'), x + 30, k, w - 60, F(600, 44, true), C.ink, 54) + 16;
-    para(tr('A detailed Vastu comparison of three homes, to help you choose the most suitable one.', 'তিনটি বাড়ির বিস্তারিত বাস্তু তুলনা, যাতে আপনি সবচেয়ে উপযুক্ত বাড়িটি বেছে নিতে পারেন।'), x + 30, k, w - 60, F(400, 23), C.ink, 33);
-    diya(x + w - 150, yy + h - 170, 110);
-    return h + 16;
-  };
-  D.bars = (s, x, yy, w) => {
-    let k = yy;
-    s.rows.forEach(r => {
-      const col = C.v[scoreV(r.n)], h = r.pick ? 112 : 88;
-      rr(x, k, w, h, 12, r.pick ? '#FBEBC2' : C.card, r.pick ? C.gold2 : C.line);
-      ico(r.pick ? 'crown' : 'building', x + 14, k + 18, 34, r.pick ? C.gold : C.dim);
-      text(r.name, x + 60, k + 16, F(600, 24), C.ink); text(r.n + '/100', x + w - 16, k + 12, F(700, 34, true), col[0], 'right');
-      const bx = x + 60, bw = w - 76; rr(bx, k + 58, bw, 14, 7, '#ECE6D8'); rr(bx, k + 58, bw * r.n / 100, 14, 7, col[0]);
-      if (r.after > r.n) { cx.save(); cx.strokeStyle = C.v.best[0]; cx.setLineDash([6, 4]); cx.lineWidth = 2; cx.strokeRect(bx + bw * r.n / 100, k + 58, bw * (r.after - r.n) / 100, 14); cx.restore(); }
-      if (r.pick) { cx.font = F(600, 17); const t = tr('OUR RECOMMENDATION', 'আমাদের সুপারিশ'), tw = cx.measureText(t).width + 24; rr(bx, k + 80, tw, 26, 13, C.band); text(t, bx + 12, k + 84, F(600, 17), C.gold2); }
-      k += h + 12;
-    });
-    k += para(tr('Each bar is the home\'s Vastu score out of 100. The dashed part is what the suggested changes may add (an estimate).', 'প্রতিটি দাগ সেই বাড়ির ১০০-এর মধ্যে বাস্তু স্কোর। ডটেড অংশটি পরামর্শ মানলে কতটা বাড়তে পারে (আনুমানিক)।'), x, k, w, F(400, 19), C.dim, 27);
-    return k - yy + 14;
-  };
-  D.finds = (s, x, yy, w) => { let k = yy + 14; const body = () => { s.rows.forEach(([kind, t]) => { if (kind === 'up') ico('trend', x + 14, k, 32, C.v.best[0]); else mark(kind, x + 14, k, 30); k += para(t, x + 58, k, w - 72, F(400, 21), C.ink, 30) + 12; }); };
-    const h = measure(() => { const kk = k; body(); const hh = k - yy + 4; k = kk; return hh; }); rr(x, yy, w, h, 12, C.card, C.line); body(); return h + 14; };
-  D.rec = (s, x, yy, w) => {
-    const body = () => { let k = yy + 70; k += para(s.name, x + 20, k, w - 40, F(700, 34, true), C.ink, 42); if (s.n != null) k += para(tr(`Score: ${s.n}/100`, `স্কোর: ${s.n}/100`), x + 20, k, w - 40, F(400, 21), C.dim, 30);
-      if (PIMG.elev) { cover(PIMG.elev, x + 20, k + 8, w - 40, 150, 10); k += 170; }
-      if (s.t) k += para(s.t, x + 20, k, w - 40, F(400, 20), C.ink, 29) + 8;
-      (s.ticks || []).forEach(t => { mark('ok', x + 20, k + 2, 24); k += para(t, x + 54, k, w - 74, F(400, 20), C.ink, 28) + 8; });
-      return k - yy + 12; };
-    const h = measure(body); rr(x, yy, w, h, 14, '#FFFDF6', C.gold2, 3); rr(x, yy, w, 56, 14, C.band); cx.fillStyle = C.band; cx.fillRect(x, yy + 40, w, 16);
-    ico('crown', x + 18, yy + 12, 32, C.gold2); text(tr('Our Recommendation', 'আমাদের সুপারিশ'), x + 62, yy + 14, F(600, 24), '#FFFFFF'); body();
-    return h + 14;
-  };
-  D.strip = (s, x, yy, w) => {
-    rr(x, yy, w, 70, 12, C.head); cx.fillStyle = C.gold; cx.fillRect(x, yy, 8, 70);
-    cx.font = F(600, 30, true); text(s.t, x + 24, yy + 16, F(600, 30, true), C.ink);
-    const t2 = tr(`Current Score: ${s.n}/100   |   Potential Score: ${s.after}/100`, `এখনকার স্কোর: ${s.n}/100   |   সম্ভাব্য স্কোর: ${s.after}/100`);
-    cx.font = F(600, 21); const tw = cx.measureText(t2).width + 30; rr(x + w - tw - 14, yy + 15, tw, 40, 20, '#FFFFFF', C.gold2); text(t2, x + w - tw / 2 - 14, yy + 24, F(600, 21), C.ink, 'center');
-    let k = 84; if (s.pick) { cx.font = F(600, 18); const t = tr('OUR RECOMMENDATION', 'আমাদের সুপারিশ'), bw = cx.measureText(t).width + 60; rr(x, yy + k, bw, 32, 16, C.band); ico('crown', x + 10, yy + k + 5, 22, C.gold2); text(t, x + 40, yy + k + 6, F(600, 18), C.gold2); k += 44; }
-    return k + 6;
-  };
-  D.grid = (s, x, yy, w) => {
-    const n = s.cols.length, c0 = w * 0.36, cw = (w - c0) / (n - 1); let k = yy;
-    const cellX = i => i === 0 ? x : x + c0 + (i - 1) * cw;
-    cx.font = F(600, 19); const hh = Math.max(...s.cols.map((c, i) => wrap(c, (i ? cw : c0) - 16).length)) * 25 + 18;
-    rr(x, k, w, hh, 8, C.head); s.cols.forEach((c, i) => { cx.font = F(600, 19); wrap(c, (i ? cw : c0) - 16).forEach((l, j) => text(l, i ? cellX(i) + cw / 2 : x + 10, k + 10 + j * 25, F(600, 19), C.ink, i ? 'center' : 'left')); }); k += hh;
-    if (s.hi > 0) { cx.fillStyle = 'rgba(226,178,60,0.18)'; cx.fillRect(cellX(s.hi), k, cw, 0); }
-    s.rows.forEach(r => {
-      cx.font = F(400, 19); const lh = wrap(r[0], c0 - 16).length * 26, h = Math.max(lh, 34) + 18;
-      if (s.hi > 0) { cx.fillStyle = 'rgba(226,178,60,0.16)'; cx.fillRect(cellX(s.hi), k, cw, h); }
-      wrap(r[0], c0 - 16).forEach((l, j) => text(l, x + 10, k + 10 + j * 26, F(400, 19), C.ink));
-      r.slice(1).forEach((v, i) => { const cx0 = cellX(i + 1); if (v && v.pill) { const col = C.v[v.pill]; cx.font = F(600, 18); const tw = Math.min(cw - 10, cx.measureText(vt(v.pill)).width + 18); rr(cx0 + (cw - tw) / 2, k + 8, tw, h - 16, 8, col[1]); cx.font = F(600, 18); const ll = wrap(vt(v.pill), tw - 8); ll.forEach((l, j) => text(l, cx0 + cw / 2, k + (h - ll.length * 22) / 2 + j * 22, F(600, 18), col[0], 'center')); }
-        else text(v, cx0 + cw / 2, k + (h - 26) / 2, F(i + 1 === s.hi ? 700 : 600, 24), i + 1 === s.hi ? C.v.best[0] : C.ink, 'center'); });
-      cx.fillStyle = C.line; cx.fillRect(x, k + h - 1, w, 1); k += h;
-    });
-    return k - yy + 16;
-  };
-  D.fig = (s, x, yy, w) => {
-    const g = s.g, fw = Math.round(w * (s.legendBelow ? 1 : s.size || 0.5)), fh = Math.round(fw * g.ar), x0 = x, y0 = yy, P = (u, v) => [x0 + u * fw, y0 + v * fh];
-    cx.save(); rr(x0, y0, fw, fh, 10, '#FFFFFF', C.line); cx.beginPath(); cx.rect(x0, y0, fw, fh); cx.clip();
-    if (g.img && g.pb) { const [a, b] = P(g.pb[0], g.pb[1]), [c2, d] = P(g.pb[2], g.pb[3]); cx.globalAlpha = 0.85; cx.drawImage(g.img, a, b, c2 - a, d - b); cx.globalAlpha = 1; }
-    const poly = () => { cx.beginPath(); g.pts.forEach((p, i) => { const [a, b] = P(p[0], p[1]); i ? cx.lineTo(a, b) : cx.moveTo(a, b); }); cx.closePath(); };
-    if (!g.img) { poly(); cx.fillStyle = '#FFFDF7'; cx.fill(); }
-    const [ox, oy] = P(g.cx, g.cy), far = fw + fh;
-    cx.save(); poly(); cx.clip();
-    cx.strokeStyle = 'rgba(184,134,11,0.9)'; cx.lineWidth = 2; cx.setLineDash([10, 7]);
-    g.rays.forEach(d => { const L = Math.hypot(d[0] * fw, d[1] * fh); cx.beginPath(); cx.moveTo(ox, oy); cx.lineTo(ox + d[0] * fw / L * far, oy + d[1] * fh / L * far); cx.stroke(); });
-    cx.setLineDash([]); const [b1, b2] = P(g.box[0], g.box[1]), [b3, b4] = P(g.box[2], g.box[3]); cx.fillStyle = 'rgba(226,178,60,0.16)'; cx.fillRect(b1, b2, b3 - b1, b4 - b2); cx.strokeStyle = C.gold; cx.strokeRect(b1, b2, b3 - b1, b4 - b2);
-    cx.restore();
-    poly(); cx.strokeStyle = C.ink; cx.lineWidth = 4; cx.stroke();
-    const edge = (d, inset) => { const ux = d[0] * fw, uy = d[1] * fh, L = Math.hypot(ux, uy), vx = ux / L, vy = uy / L; const t = Math.min(vx ? Math.abs(((vx > 0 ? x0 + fw - inset : x0 + inset) - ox) / vx) : 1e9, vy ? Math.abs(((vy > 0 ? y0 + fh - inset : y0 + inset) - oy) / vy) : 1e9); return [ox + vx * t, oy + vy * t]; };
-    cx.textAlign = 'center'; cx.textBaseline = 'middle';
-    if (!BN) g.zones.forEach((z, k) => { if (k % 2) { const [a, b] = edge(z.d, 20); cx.fillStyle = C.dim; cx.font = F(600, 15); cx.fillText(z.t, a, b); } });
-    g.labs.forEach(l => { const [a, b] = edge(l.d, 26); cx.fillStyle = '#FFFFFF'; cx.beginPath(); cx.arc(a, b, 21, 0, 7); cx.fill(); cx.strokeStyle = C.gold; cx.lineWidth = 2; cx.stroke(); cx.fillStyle = C.ink; cx.font = F(700, l.t.length > 2 ? 14 : 18); cx.fillText(l.t, a, b + 1); });
-    g.items.forEach(it => { const [a0, b0] = P(it.x, it.y), col = C.v[it.v] || C.v.none;
-      if (!g.img) { cx.font = F(600, 15); const tw = cx.measureText(it.short).width; cx.fillStyle = 'rgba(255,255,255,0.85)'; cx.fillRect(a0 - tw / 2 - 4, b0 + 20 - 10, tw + 8, 20); cx.fillStyle = C.ink; cx.fillText(it.short, a0, b0 + 20); }
-      cx.fillStyle = col[0]; cx.beginPath(); cx.arc(a0, b0 - 6, 16, 0, 7); cx.fill(); cx.strokeStyle = '#FFFFFF'; cx.lineWidth = 3; cx.stroke(); cx.fillStyle = '#FFFFFF'; cx.font = F(700, 17); cx.fillText(String(it.n), a0, b0 - 5); });
-    { const [a, b] = P(g.door.x, g.door.y), col = C.v[g.door.v] || C.v.none; cx.font = F(700, 14); const t = tr('DOOR', 'দরজা'), tw = cx.measureText(t).width + 18; cx.fillStyle = col[0]; cx.fillRect(a - tw / 2, b - 13, tw, 26); cx.fillStyle = '#FFFFFF'; cx.fillText(t, a, b + 1); }
-    // North arrow in the top-right corner
-    { const ax = x0 + fw - 40, ay = y0 + 44, L = Math.hypot(g.north[0] * fw, g.north[1] * fh), ux = g.north[0] * fw / L, uy = g.north[1] * fh / L;
-      cx.fillStyle = 'rgba(255,255,255,0.92)'; cx.beginPath(); cx.arc(ax, ay, 30, 0, 7); cx.fill(); cx.strokeStyle = C.ink; cx.lineWidth = 1.5; cx.stroke();
-      cx.fillStyle = C.v.avoid[0]; cx.beginPath(); cx.moveTo(ax + ux * 22, ay + uy * 22); cx.lineTo(ax - uy * 7, ay + ux * 7); cx.lineTo(ax + uy * 7, ay - ux * 7); cx.closePath(); cx.fill();
-      cx.fillStyle = C.ink; cx.beginPath(); cx.moveTo(ax - ux * 18, ay - uy * 18); cx.lineTo(ax - uy * 7, ay + ux * 7); cx.lineTo(ax + uy * 7, ay - ux * 7); cx.closePath(); cx.fill();
-      cx.fillStyle = C.v.avoid[0]; cx.font = F(700, 14); cx.fillText(tr('N', 'উ'), ax + ux * 38 > x0 + fw - 6 ? ax - 34 : ax + ux * 38, ay + uy * 38 < y0 + 8 ? ay + 36 : ay + uy * 38); }
-    cx.restore(); cx.textAlign = 'left'; cx.textBaseline = 'top';
-    // the key
-    let kx, ky, kw;
-    if (s.legendBelow) { kx = x0; ky = y0 + fh + 18; kw = fw; } else { kx = x0 + fw + 30; ky = y0; kw = w - fw - 30; }
-    text(tr('Legend (Room – Zone – Rating)', 'চিহ্ন (ঘর – দিক – মূল্যায়ন)'), kx, ky, F(600, 21), C.ink); ky += 36;
-    const keyRow = (drawMark, txt, col) => { cx.font = F(400, 19); const ls = wrap(txt, kw - 46); drawMark(kx + 15, ky + 14, col); ls.forEach((t, j) => text(t, kx + 40, ky + 3 + j * 26, F(400, 19), C.ink)); ky += ls.length * 26 + 8; };
-    const dot = n => (a, b, col) => { cx.fillStyle = col[0]; cx.beginPath(); cx.arc(a, b, 14, 0, 7); cx.fill(); cx.fillStyle = '#FFFFFF'; cx.font = F(700, 15); cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(String(n), a, b + 1); cx.textAlign = 'left'; cx.textBaseline = 'top'; };
-    keyRow((a, b, col) => { cx.fillStyle = col[0]; cx.fillRect(a - 14, b - 9, 28, 18); }, tr('Front door – ', 'সদর দরজা – ') + vt(g.door.v), C.v[g.door.v] || C.v.none);
-    g.items.forEach(it => keyRow(dot(it.n), `${it.name} – ${it.z} – ${vt(it.v)}`, C.v[it.v] || C.v.none));
-    ky += 6; mark('info', kx, ky, 26); ky += para(g.note, kx + 38, ky, kw - 38, F(400, 18), C.dim, 25) + 4;
-    ky += para(g.src2, kx + 38, ky, kw - 38, F(400, 18), C.dim, 25);
-    return Math.max(fh + (s.legendBelow ? 0 : 0), ky - yy) + 18;
-  };
-  D.side = (s, x, yy, w) => {
-    const lw = Math.round((w - 30) * s.split), rw = w - 30 - lw;
-    const col = (bs, cx0, cw, dry) => { let k = yy; bs.forEach(b => { k += dry ? measure(() => D[b.type](b, cx0, k, cw)) : D[b.type](b, cx0, k, cw); }); return k - yy; };
-    const keepN = hn; const lh = col(s.l, x, lw, true), rh = col(s.r, x + lw + 30, rw, true); hn = keepN;
-    col(s.l, x, lw); col(s.r, x + lw + 30, rw);
-    return Math.max(lh, rh) + 4;
-  };
-  // ----- lay out the blocks over the pages -----
-  page();
-  let lastLeg = null; const LEG_FOR = {card: 1, cgroup: 1, gbox: 1};
-  m.blocks.forEach((s, i) => {
-    if (s.type === 'break') { if (y > TOP + 10) page(); return; }
-    if (s.type === 'h') lastLeg = null;
-    if (s.type === 'legend') { lastLeg = s; const nb = m.blocks[i + 1]; const lh = measure(() => D.legend(s, X0, 0, W)); const nh = !nb ? 0 : nb.type === 'table' ? 210 : nb.type === 'legend' ? 0 : Math.min(measure(() => D[nb.type](nb, X0, 0, W)), nb.type === 'cgroup' || nb.type === 'card' ? 280 : 520); need(lh + nh); y += D.legend(s, X0, y, W); return; }
-    if (s.type === 'cgroup') { // a long cost group may run on to the next page, with its legend again at the top
-      let g = s.g; const hOf = gg => measure(() => D.cgroup({...s, g: gg}, X0, y, W));
-      while (!room(hOf(g)) && g.lines.length > (s.cols || 1)) {
-        let n = g.lines.length - 1; while (n > 0 && !room(hOf({...g, lines: g.lines.slice(0, n)}))) n--;
-        if (n >= Math.min(2, g.lines.length - 1)) { n -= n % (s.cols || 1) || 0; if (n < 1) n = 1; y += D.cgroup({...s, g: {...g, lines: g.lines.slice(0, n)}}, X0, y, W); g = {...g, lines: g.lines.slice(n), cont: true}; }
-        page(); if (lastLeg) y += D.legend(lastLeg, X0, y, W);
-      }
-      y += D.cgroup({...s, g}, X0, y, W); return;
-    }
-    if (lastLeg && LEG_FOR[s.type]) { const kn = hn, hh = measure(() => D[s.type](s, X0, y, W)); hn = kn; if (!room(hh)) { page(); y += D.legend(lastLeg, X0, y, W); } }
-    if (s.type === 'table') { const nx = m.blocks[i]; D.table(s, X0, y, W, true); return; }
-    const keepN = hn; let h = measure(() => D[s.type](s, X0, y, W)); hn = keepN;
-    if (s.type === 'h' || s.type === 'sub') { // keep a heading with its notes, legend and the first thing they explain
-      let h2 = 0, j = i + 1; while (m.blocks[j] && ['para', 'legend', 'note'].includes(m.blocks[j].type)) { const bj = m.blocks[j]; h2 += measure(() => D[bj.type](bj, X0, 0, W)); j++; }
-      const nb = m.blocks[j]; h2 += !nb || nb.type === 'h' ? 0 : nb.type === 'table' ? 210 : Math.min(measure(() => D[nb.type](nb, X0, 0, W)), nb.type === 'cgroup' || nb.type === 'card' ? 280 : 520); hn = keepN; need(h + Math.min(h2, BOT - TOP - h)); }
-    else if (s.type === 'banner') { if (!room(h)) { s = {...s, slim: true}; h = 130; if (!room(h)) return; } }
-    else need(h);
-    if (s.type === 'banner' && room(h)) y = Math.max(y, BOT - h);
-    if (window.__dbg) window.__dbg.push([pages.length, s.type, Math.round(h), Math.round(y)]);
-    y += D[s.type](s, X0, y, W);
-  });
-  pages.forEach((cv, i) => { const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.textBaseline = 'top';
-    const g = c.createLinearGradient(0, 0, A4.w, 0); g.addColorStop(0, C.band); g.addColorStop(1, C.band2); c.fillStyle = g; c.fillRect(0, A4.h - 78, A4.w, 78); c.fillStyle = C.gold2; c.fillRect(0, A4.h - 82, A4.w, 4);
-    c.fillStyle = '#FFFFFF'; c.font = F(600, 22); c.fillText(bnD(m.foot), A4.m, A4.h - 52); c.textAlign = 'right'; c.font = F(400, 22); c.fillText(bnD(tr(`Page ${i + 1} of ${pages.length}`, `পাতা ${i + 1} / ${pages.length}`)), A4.w - A4.m, A4.h - 52); c.textAlign = 'left'; });
-  return pages;
 }
 const b64bytes = u => { const b = atob(u.split(',')[1]), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
 function pdfFrom(jpegs) { // a plain PDF, one full-page JPEG per A4 page
