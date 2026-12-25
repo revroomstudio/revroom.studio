@@ -1104,7 +1104,7 @@ function shortSum(res, open) {
   const look = items.filter(i => i.v === 'avoid' || i.v === 'none'), nGood = items.filter(i => i.v === 'best' || i.v === 'ok').length + (di.v === 'best' || di.v === 'ok'), nLook = look.length + (di.v === 'avoid' || di.v === 'none');
   const where = it => it.z === 'C' ? tr('Centre', 'মাঝখান') : zn(it.z);
   const list = [...(di.v === 'avoid' || di.v === 'none' ? [tr('Front door position', 'সদর দরজার জায়গা')] : []), ...look.map(i => i.name + ' (' + where(i) + ')')];
-  return who + head + '\n' + tr(`${nGood} good point${nGood === 1 ? '' : 's'}, ${nLook} to correct${list.length ? ': ' + list.join(', ') : ''}.`, `${nGood}টি ভালো দিক, ${nLook}টি সংশোধন করার মত জায়গা${list.length ? ': ' + list.join(', ') : ''}।`);
+  return who + head + '\n' + tr(`${nGood} sit${nGood === 1 ? 's' : ''} well, ${nLook} to correct${list.length ? ': ' + list.join(', ') : ''}.`, `${nGood}টি ঠিক জায়গা, ${nLook}টি সংশোধন করার মত জায়গা${list.length ? ': ' + list.join(', ') : ''}।`);
 }
 const REMEDY = () => tr('Remedies advice from ₹1,999. Remedy items, if needed, are charged separately.', 'প্রতিকারের পরামর্শ ₹1,999 থেকে। প্রতিকারের জিনিস লাগলে তার দাম আলাদা।');
 function renderLocked(res) {
@@ -1151,7 +1151,7 @@ function renderResult() {
     <div class="sum">
       <span class="small repno">${tr('Report no. ', 'রিপোর্ট নং ')}${repNo(H)} · ${repDate(H.unlocked)}</span>
       <span class="small">${esc(kindTxt(H.kind))}${H.name ? ' · ' + esc(H.name) : ''}</span>
-      <h2>${tr(`Your home has ${nGood} good point${nGood === 1 ? '' : 's'} and ${nFix} place${nFix === 1 ? '' : 's'} to correct.`, `আপনার বাড়িতে ${nGood}টি ভালো দিক আর ${nFix}টি সংশোধন করার মত জায়গা রয়েছে।`)}</h2>
+      <h2>${tr(`Your home has ${nGood} place${nGood === 1 ? '' : 's'} that sit${nGood === 1 ? 's' : ''} well and ${nFix} place${nFix === 1 ? '' : 's'} to correct.`, `আপনার বাড়িতে ${nGood}টি ঠিক জায়গা আর ${nFix}টি সংশোধন করার মত জায়গা রয়েছে।`)}</h2>
       <span class="small">${tr(`Front door faces ${dirName(H.facing)}, ${H.facing}°${H.method === 'hand' ? ' (chosen by hand)' : ''}`, `সদর দরজা ${dirName(H.facing)} মুখী, ${H.facing}°${H.method === 'hand' ? ' (নিজে বেছে নেওয়া)' : ''}`)}${H.dim ? tr(` · Size ${ftIn(H.dim.w)} × ${ftIn(H.dim.d)}`, ` · মাপ ${ftIn(H.dim.w)} × ${ftIn(H.dim.d)}`) : ''}</span>
       ${rateBar(c4)}
     </div>
@@ -1204,7 +1204,7 @@ function reportModel(h) {
     const placed = items.filter(i => i.v !== 'out'), out = items.filter(i => i.v === 'out');
     const nGood = placed.filter(i => i.v === 'best' || i.v === 'ok').length + (di.v === 'best' || di.v === 'ok'), nOk = placed.filter(i => i.v === 'none').length + (di.v === 'none'), nLook = placed.filter(i => i.v === 'avoid').length + (di.v === 'avoid');
     const where = it => it.z === 'C' ? tr('Centre', 'মাঝখান') : zn(it.z);
-    const lookNames = [...(di.v === 'avoid' ? [tr('Front door', 'সদর দরজা')] : []), ...placed.filter(i => i.v === 'avoid').map(i => `${i.name} (${where(i)})`)];
+    const lookNames = [...(di.v === 'avoid' || di.v === 'none' ? [tr('Front door', 'সদর দরজা')] : []), ...placed.filter(i => i.v === 'avoid' || i.v === 'none').map(i => `${i.name} (${where(i)})`)];
     const goodNames = [...(di.v === 'best' || di.v === 'ok' ? [tr('Front door', 'সদর দরজা')] : []), ...placed.filter(i => i.v === 'best' || i.v === 'ok').map(i => `${i.name} (${where(i)})`)];
     const plan = !!h.planPaid, si = scoreInfo(h), fg = fixGroups(h);
     const prop = [
@@ -1218,7 +1218,7 @@ function reportModel(h) {
     ];
     const summary = [];
     if (goodNames.length) summary.push(tr('Sits well: ', 'সঠিক জায়গায় আছে: ') + goodNames.join(', ') + tr('.', '।'));
-    summary.push(lookNames.length ? tr('To correct: ', 'সংশোধন করার মত জায়গা: ') + lookNames.join(', ') + tr('.', '।') : tr('No room sits in a place that tradition usually avoids.', 'কোনও ঘরই এমন জায়গায় নেই, যেটি বাস্তু মতে এড়িয়ে চলা উচিত।'));
+    summary.push(lookNames.length ? tr('To correct: ', 'সংশোধন করার মত জায়গা: ') + lookNames.join(', ') + tr('.', '।') : tr('No room needs correcting.', 'কোনও ঘর সংশোধন করার দরকার নেই।'));
     if (di.skew) summary.push(tr('The home faces between two directions, so treat the door result as a guide.', 'বাড়িটি দুটি দিকের মাঝামাঝি মুখ করে আছে, তাই সদর দরজার মূল্যায়নটি আনুমানিক হিসেবে ধরুন।'));
     const doorRow = {c: [tr('Front door', 'সদর দরজা'), dirName(h.facing) + tr(' wall', ' দিকের দেওয়াল'), vt(di.v), di.v === 'best' ? tr('Traditionally favoured part of the wall for the main door.', 'বাস্তু মতে দেওয়ালের এই অংশে সদর দরজা রাখা ভালো।') : di.v === 'avoid' ? tr('Usually avoided for the main door' + (di.hint ? `; a spot further ${di.hint} on the same wall is preferred.` : '.'), 'দেওয়ালের এই অংশে সদর দরজা না রাখাই ভালো' + (di.hint ? (di.hint === 'left' ? '; একই দেওয়ালে আরও বাঁদিকে হলে ভালো।' : '; একই দেওয়ালে আরও ডানদিকে হলে ভালো।') : '।')) : di.v === 'ok' ? tr('Many consultants today accept this part of the wall.', 'এই অবস্থানে সদর দরজা রাখা যেতে পারে। বর্তমানে অনেক বাস্তু বিশেষজ্ঞ দেওয়ালের এই অংশ মেনে নেন।') : tr('Traditional guidance is mixed for this part of the wall.', 'দেওয়ালের এই অংশ নিয়ে বাস্তু মতে বিভিন্ন মত রয়েছে।')], v: di.v};
     const pOff = nm => si.offBy[nm] ? '\n' + tr(`−${si.offBy[nm]} points`, `−${si.offBy[nm]} নম্বর`) : '';
