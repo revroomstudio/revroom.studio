@@ -86,7 +86,7 @@ function applyLang() {
 const WA = '918293011614';
 const wa = t => 'https://wa.me/' + WA + '?text=' + encodeURIComponent(t);
 
-/* ===== payments (Instamojo Smart Pages, direct one-tap pages) =====
+/* ===== payments: Cashfree through RevRoom's server (see startPay); these Instamojo pages are the fallback until the Cashfree keys are in =====
    Each page sends the buyer back to:  https://revroomstudio.online/compass/?paid=self | ?paid=pack3 | ?paid=plan
    (set in each page's "Redirect the page" box). Instamojo may add payment_id and payment_status.
    Link to the page itself, never to its /checkout address: that one can show the last page's price. */
@@ -355,7 +355,7 @@ $('savedList').addEventListener('click', e => {
   const o = e.target.closest('[data-open]'), d = e.target.closest('[data-del]'), k = e.target.closest('[data-cmp]');
   if (k) {
     const homes = S.homes.filter(h => h.unlocked && h.rooms.length && h.facing != null);
-    if (k.dataset.cmp === 'pdf') makePdf(k, () => compareModel(homes), 'RevRoom-Vastu-comparison');
+    if (k.dataset.cmp === 'pdf') makePdf(k, () => compareModel(homes), 'RevRoom-Vastu-comparison').then(() => emailCompare(homes, pdfFile));
     else copyText(reportTextFrom(compareModel(homes)));
     return;
   }
@@ -909,7 +909,7 @@ function planForm(paidAlready, noBuyer, upgrade) {
     ${noBuyer ? `<p class="small">${tr('We use your details above.', 'উপরে দেওয়া আপনার তথ্যই ব্যবহার হবে।')}</p>` : buyerBox()}
     <button class="btn main" id="upGo">${paidAlready ? tr('Upload my plan', 'প্ল্যান আপলোড করুন') : tr(`Upload plan and pay ${PRICE.plan}`, `প্ল্যান আপলোড করে ${PRICE.plan} দিন`)}</button>
     <p class="small" id="upMsg" role="status"></p>
-    <p class="price">${paidAlready ? tr('RevRoom marks the rooms on your plan for an exact result. Payment is taken by Instamojo.', 'একদম ঠিক ফলাফলের জন্য RevRoom আপনার প্ল্যানে ঘরগুলি দাগ দিয়ে দেখাবে। পেমেন্ট হয় Instamojo-তে।') : tr('RevRoom marks the rooms on your plan for an exact result, and your Vastu Check opens too. Payment is taken by Instamojo.', 'একদম ঠিক ফলাফলের জন্য RevRoom আপনার প্ল্যানে ঘরগুলি দাগ দিয়ে দেখাবে, আর আপনার নিজের চেকের ফলাফলও খুলে যাবে। পেমেন্ট হয় Instamojo-তে।')}</p>
+    <p class="price">${paidAlready ? tr('RevRoom marks the rooms on your plan for an exact result. Payment is taken by Cashfree Payments.', 'একদম ঠিক ফলাফলের জন্য RevRoom আপনার প্ল্যানে ঘরগুলি দাগ দিয়ে দেখাবে। পেমেন্ট নেয় Cashfree Payments।') : tr('RevRoom marks the rooms on your plan for an exact result, and your Vastu Check opens too. Payment is taken by Cashfree Payments.', 'একদম ঠিক ফলাফলের জন্য RevRoom আপনার প্ল্যানে ঘরগুলি দাগ দিয়ে দেখাবে, আর আপনার নিজের চেকের ফলাফলও খুলে যাবে। পেমেন্ট নেয় Cashfree Payments।')}</p>
   </div>`;
 }
 const planDone = () => `<div class="note ok"><b>${tr('Plan uploaded successfully.', 'প্ল্যান আপলোড হয়ে গেছে।')}</b><br>${tr('RevRoom will check your plan and contact you on the phone number you gave.', 'RevRoom আপনার প্ল্যান দেখে আপনার দেওয়া ফোন নম্বরে যোগাযোগ করবে।')}</div>`;
@@ -943,7 +943,7 @@ function wirePlanForm(txt) {
     say(tr('Plan received. Opening the payment page…', 'প্ল্যান চলে গেছে। এবার পেমেন্টের পেজ খুলছে…'));
     S.pending = {item: 'plan', home: H.id, upload: id, at: Date.now()}; saveNow();
     if (framed) { applyPayment('plan', 'TEST-' + uid(), 'Credit'); return; }
-    location.href = payUrl('plan', b);
+    if (!(await startPay('plan', b))) { btn.disabled = false; say(tr('The payment page did not open, and you have not been charged. Check your internet and try again.', 'পেমেন্টের পেজ খোলেনি, আর আপনার কোনও টাকা কাটা হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।'), true); }
   };
 }
 /* ----- buyer details, asked once before paying (kept on this phone only) ----- */
@@ -998,7 +998,7 @@ function payBtn(item, label, main) {
   if (PAY[item]) return `<a class="btn${main ? ' main' : ''}" href="${esc(PAY[item])}" data-pay="${item}">${label}</a>`;
   return `<button class="btn${main ? ' main' : ''}" disabled>${label} ${tr('(payment opens soon)', '(পেমেন্ট শিগগিরই চালু হবে)')}</button>`;
 }
-function unlock(h) { if (!h || h.unlocked || S.credits < 1) return false; S.credits--; h.unlocked = Date.now(); saveNow(); return true; }
+function unlock(h) { if (!h || h.unlocked || S.credits < 1) return false; S.credits--; h.unlocked = Date.now(); if (!h.order && S.creditOrder) h.order = S.creditOrder; saveNow(); return true; }
 function applyPayment(item, pid, status) {
   if (status && /fail/i.test(status)) { toast(tr('The payment did not go through. You can try again.', 'পেমেন্ট হয়নি। আপনি আবার চেষ্টা করতে পারেন।')); return false; }
   if (pid && S.paid.some(p => p.pid === pid)) { toast(tr('This payment is already counted.', 'এই পেমেন্টটি আগেই যোগ হয়ে গেছে।')); return false; }
@@ -1006,11 +1006,13 @@ function applyPayment(item, pid, status) {
   S.paid.push({item, pid: pid || '', at: Date.now()});
   const target = S.homes.find(h => h.id === (S.pending && S.pending.home)) || H;
   if (!(item === 'plan' && target && target.unlocked)) S.credits += GRANT[item]; // a plan check on an open home adds no spare check
-  const upl = S.pending && S.pending.upload;
+  const upl = S.pending && S.pending.upload, ord = (S.pending && S.pending.order) || '';
+  if (item === 'pack3' && ord) S.creditOrder = ord;
   S.pending = null;
   if (item === 'plan') S.planPid = pid || 'paid';
   if (target && target.rooms.length) {
     if (item === 'plan') { target.planPaid = pid || 'paid'; if (upl) target.planUpload = upl; }
+    if (ord && item !== 'pack3') { target.order = ord; target.emailed = 0; }
     unlock(target);
     H = target; S.cur = target.id; saveNow(); show('result');
     if (item === 'plan') markPlanPaid(target);
@@ -1026,12 +1028,73 @@ document.addEventListener('click', e => {
   if (a) {
     e.preventDefault();
     const b = readBuyer(); if (!b) { toast(tr('Please fill in your details first.', 'আগে আপনার তথ্যগুলি লিখুন।')); return; }
+    if (a.getAttribute('aria-busy')) return;
     S.pending = {item: a.dataset.pay, home: H && H.id, at: Date.now()}; saveNow();
-    location.href = payUrl(a.dataset.pay, b);
+    a.setAttribute('aria-busy', 'true');
+    startPay(a.dataset.pay, b).then(ok => { a.removeAttribute('aria-busy'); if (!ok) toast(tr('The payment page did not open, and you have not been charged. Check your internet and try again.', 'পেমেন্টের পেজ খোলেনি, আর আপনার কোনও টাকা কাটা হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।')); });
   }
   const t = e.target.closest('[data-test]');
   if (t && framed) { S.pending = {item: t.dataset.test, home: H && H.id, at: Date.now()}; applyPayment(t.dataset.test, 'TEST-' + uid(), 'Credit'); }
 });
+/* ----- Cashfree: RevRoom's server makes the order and confirms the payment before anything opens ----- */
+async function vc(body) {
+  const r = await sbFetch('/functions/v1/vc', {method: 'POST', headers: {...SB_H, 'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  let j = {}; try { j = await r.json(); } catch {} return {http: r.status, ...j};
+}
+let cfLib = null;
+const loadCf = () => cfLib || (cfLib = new Promise((ok, no) => {
+  if (window.Cashfree) return ok(window.Cashfree);
+  const sc = document.createElement('script'); sc.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
+  sc.onload = () => window.Cashfree ? ok(window.Cashfree) : no(new Error('sdk')); sc.onerror = () => { cfLib = null; no(new Error('sdk')); };
+  document.head.appendChild(sc);
+}));
+const TESTPAY = (() => { try { const t = new URLSearchParams(location.search).get('test'); if (t) sessionStorage.setItem('rr-test', t); return sessionStorage.getItem('rr-test') || ''; } catch { return ''; } })();
+async function startPay(item, b) {
+  if (navigator.onLine === false) return false;
+  toast(tr('Opening the payment page…', 'পেমেন্টের পেজ খুলছে…'));
+  let o; try { o = await vc({action: 'order', item, buyer: b, home: S.pending && S.pending.home, lang: LANG, test: TESTPAY || undefined}); } catch { return false; }
+  if (o.http === 503 && o.error === 'not_configured' && PAY[item]) { location.href = payUrl(item, b); return true; } // until the Cashfree keys are in
+  if (!o.payment_session_id) return false;
+  if (S.pending) { S.pending.order = o.order_id; saveNow(); }
+  try { const cf = (await loadCf())({mode: o.mode === 'sandbox' ? 'sandbox' : 'production'}); await cf.checkout({paymentSessionId: o.payment_session_id, redirectTarget: '_self'}); return true; }
+  catch { return false; }
+}
+async function verifyOrder(id, tries) {
+  if (S.paid.some(p => p.pid === id)) return;
+  if (!tries) toast(tr('Checking your payment…', 'আপনার পেমেন্ট দেখা হচ্ছে…'));
+  let v = {}; try { v = await vc({action: 'verify', order_id: id}); } catch {}
+  if (v.status === 'PAID') {
+    if (!S.pending || S.pending.order !== id) S.pending = {item: v.item, home: v.home, order: id, at: Date.now()};
+    applyPayment(v.item, id, 'Credit'); return;
+  }
+  if ((tries || 0) < 5 && v.status !== 'EXPIRED' && v.status !== 'TERMINATED') { setTimeout(() => verifyOrder(id, (tries || 0) + 1), 3000); return; }
+  toast(tr('The payment was not completed, so your result has not opened. If money was taken, send a screenshot to RevRoom on WhatsApp.', 'পেমেন্ট সম্পূর্ণ হয়নি, তাই ফলাফল খোলেনি। টাকা কেটে থাকলে WhatsApp-এ RevRoom-কে একটি স্ক্রিনশট পাঠান।'));
+}
+const b64of = async blob => { const a = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
+const sending = new Set();
+async function emailReport(h) { // the report goes to the buyer's email and to RevRoom's register, once per paid report
+  if (!h || !h.unlocked || !h.order || h.emailed || sending.has(h.id)) return;
+  sending.add(h.id);
+  try {
+    const m = reportModel(h), pages = await reportPages(m), pdf = pdfFrom(pages.map(c => b64bytes(c.toDataURL('image/jpeg', 0.88))));
+    const r = await vc({action: 'report', order_id: h.order, report_no: m.no, score: scoreInfo(h).n, check: h.planPaid ? 'plan' : 'self', pdf_b64: await b64of(pdf)});
+    if (r.ok || r.error === 'limit') { h.emailed = Date.now(); saveNow(); }
+    if (r.ok && r.mailed && S.buyer && S.buyer.email && H === h) mailNote(S.buyer.email);
+  } catch {} finally { sending.delete(h.id); }
+}
+async function emailCompare(homes, file) {
+  const ord = S.creditOrder; // the comparison is part of the 3-flat order
+  if (!file || !ord || !homes.some(h => h.order === ord) || S.cmpMailed === ord) return;
+  try {
+    const m = compareModel(homes), r = await vc({action: 'report', order_id: ord, report_no: m.no, check: 'compare', pdf_b64: await b64of(file)});
+    if (r.ok || r.error === 'limit') { S.cmpMailed = ord; saveNow(); }
+    if (r.ok && r.mailed && S.buyer && S.buyer.email) toast(tr('The comparison report has also been emailed to ' + S.buyer.email, 'তুলনা রিপোর্টটি ' + S.buyer.email + '-এ ইমেলও করা হয়েছে'));
+  } catch {}
+}
+function mailNote(email) {
+  toast(tr('Your report has also been emailed to ' + email, 'আপনার রিপোর্টটি ' + email + '-এ ইমেলও করা হয়েছে'));
+  const n = $('mailMsg'); if (n) n.textContent = tr('A copy of this report has been emailed to ' + email + '.', 'এই রিপোর্টের একটি কপি ' + email + '-এ ইমেল করা হয়েছে।');
+}
 function shortSum(res, open) {
   const {items, di} = res, n = items.length;
   const who = S.buyer && S.buyer.name ? (LANG === 'bn' ? 'নাম: ' : 'Name: ') + S.buyer.name + '\n' : '';
@@ -1061,7 +1124,7 @@ function renderLocked(res) {
     ${planForm(false, true)}
     ${payBtn('pack3', tr('Smart Vastu Compare · 3 Flats', 'স্মার্ট বাস্তু তুলনা · 3টে ফ্ল্যাট'), false)}<p class="price">${offer('pack3')}<br>${tr('3 checks, to see up to 3 homes side by side.', '3টে চেক, 3টে পর্যন্ত বাড়ি পাশাপাশি মিলিয়ে দেখার জন্য।')}</p>
     <a class="btn" href="${wa(tr("Hi RevRoom, I'd like remedies advice for my home.\n\n", 'নমস্কার RevRoom, আমি আমার বাড়ির জন্য প্রতিকারের পরামর্শ চাই।\n\n') + shortSum(res, false))}" target="_blank" rel="noopener">${tr('Ask about remedies on WhatsApp', 'প্রতিকারের ব্যাপারে WhatsApp-এ জিজ্ঞেস করুন')}</a><p class="price">${REMEDY()}</p>
-    <p class="price">${tr('Payments are taken by Instamojo. After paying, you come back here and your result opens on this phone.', 'পেমেন্ট হয় Instamojo-তে। টাকা দেওয়ার পরে এখানে ফিরে আসবেন, আর এই ফোনেই ফলাফল খুলে যাবে।')}</p>`;
+    <p class="price">${tr('Payments are taken securely by Cashfree Payments. After paying, you come back here, your result opens on this phone, and the report is emailed to you.', 'পেমেন্ট নিরাপদে নেয় Cashfree Payments। টাকা দেওয়ার পরে এখানে ফিরে আসবেন, এই ফোনেই ফলাফল খুলে যাবে, আর রিপোর্টটি আপনার ইমেলে পাঠানো হবে।')}</p>`;
   if (use) $('useCredit').onclick = () => { unlock(H); renderResult(); toast(tr('Unlocked', 'খুলে গেছে')); };
   wireBuyer(); wirePlanForm(reportText(res));
   $('copy').hidden = true; $('print').hidden = true; $('resBack').hidden = false;
@@ -1099,8 +1162,10 @@ function renderResult() {
   const redesign = `<a class="btn main" href="${wa(msg('a quote to redesign my plan to Vastu', 'বাস্তু মেনে আমার প্ল্যান নতুন করে সাজানোর খরচ জানতে চাই'))}" target="_blank" rel="noopener">${tr('Redesign it to Vastu', 'বাস্তু মেনে নতুন করে সাজান')}</a><p class="price">${tr('From ₹2,999, before you start building.', '₹2,999 থেকে, বাড়ি বানানো শুরুর আগে।')}</p>`;
   const planChk = H.planPaid && H.planUpload ? planDone() : planForm(!!H.planPaid, false, !H.planPaid);
   const opts = H.planPaid ? planChk + remedies + (H.kind === 'build' ? redesign : '') : H.kind === 'build' ? redesign + remedies + planChk : remedies + planChk;
-  $('next').innerHTML = `<h3>${tr('What would you like to do?', 'এবার কী করতে চান?')}</h3>${opts}`;
+  const mailed = H.emailed && H.order && S.buyer && S.buyer.email ? tr('A copy of this report has been emailed to ' + S.buyer.email + '.', 'এই রিপোর্টের একটি কপি ' + S.buyer.email + '-এ ইমেল করা হয়েছে।') : '';
+  $('next').innerHTML = `<p class="small" id="mailMsg" role="status">${esc(mailed)}</p><h3>${tr('What would you like to do?', 'এবার কী করতে চান?')}</h3>${opts}`;
   wireBuyer(); wirePlanForm(txt);
+  if (H.order && !H.emailed) setTimeout(() => emailReport(H), 300);
   $('copy').onclick = () => copyText(reportTextFrom(reportModel(H)));
 }
 /* ===== report template =====
@@ -1471,9 +1536,10 @@ $('lang').onclick = () => {
   show(S.step && (S.step === 'home' || H) ? S.step : 'home');
 };
 const Q = new URLSearchParams(location.search.slice(1).replace(/\?/g, '&'));
-const PAID = Q.get('paid');
-if (PAID) try { history.replaceState(null, '', location.pathname); } catch {}
-if (PAID && GRANT[PAID] && applyPayment(PAID, Q.get('payment_id') || '', Q.get('payment_status') || '')) {}
+const PAID = Q.get('paid'), CFO = Q.get('cf') && Q.get('order_id');
+if (PAID || CFO || Q.get('test')) try { history.replaceState(null, '', location.pathname); } catch {}
+if (CFO) { if (H && S.step !== 'home') show(S.step); else show('home'); verifyOrder(CFO, 0); }
+else if (PAID && GRANT[PAID] && applyPayment(PAID, Q.get('payment_id') || '', Q.get('payment_status') || '')) {}
 else if (H && S.step !== 'home') show(H.kind ? (H.facing == null && ['rooms','result'].includes(S.step) ? 'dir' : S.step) : 'kind'); else show('home');
 // finish any 'mark as paid' that could not reach the store last time, and a tiny visit so the free store stays awake
 S.homes.forEach(h => { if (h.planUpload && h.planPaid && !h.planMarked) markPlanPaid(h); });
