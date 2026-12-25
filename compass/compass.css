@@ -198,3 +198,16 @@ main{max-width:640px;margin:auto;padding:8px 16px 40px}
 .tease{display:flex;gap:14px;align-items:center;background:#fff;border:1px dashed var(--gold);border-radius:12px;padding:10px 14px}
 .tease .num{font:600 30px/1 Georgia,serif;color:var(--ink);background:#F1ECDF;border-radius:10px;padding:10px 12px;letter-spacing:2px}
 .tease .lab{font-size:14px;color:#55645C}
+
+.doorhint{background:#FFF4D6;border:1px solid #E2B33D;border-radius:10px;padding:9px 12px;font-size:15px;line-height:1.5;margin:6px 0 10px;color:#1C1705;font-weight:600}
+#board.needdoor .tok.door{animation:doorpulse 1.3s ease-in-out infinite}
+@keyframes doorpulse{0%,100%{box-shadow:0 0 0 0 rgba(184,145,47,.75)}50%{box-shadow:0 0 0 9px rgba(184,145,47,0)}}
+@media (prefers-reduced-motion:reduce){#board.needdoor .tok.door{animation:none;outline:3px solid #B8912F}}
+.buyer select{width:100%;font:16px Archivo,Bangla,system-ui,sans-serif;min-height:48px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--deep);color:var(--ivory);margin-top:6px}
+.buyer select option{color:#1C1705;background:#fff}
+.buyer .consent{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-top:8px}
+.buyer .consent input{width:22px;height:22px;flex:0 0 22px;margin-top:1px}
+.buyer .consent a{color:var(--gold);text-decoration:underline}
+
+.upl.upgrade{border:2px solid var(--gold,#B8912F)}
+.upl .uptag{display:inline-block;background:var(--gold,#B8912F);color:#1C1705;font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:6px;margin:0 0 6px}
