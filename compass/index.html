@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RevRoom Compass</title>
+<meta name="description" content="Building or buying a home? Check its Vastu first. Place your rooms on a simple outline and see the good points and the points to look at.">
+<meta name="theme-color" content="#0E2A1F">
+<link rel="icon" href="logo-icon.png">
+<link rel="stylesheet" href="compass.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="logo-icon.png" alt="" width="30" height="28"><span><b>RevRoom</b> Compass</span></div>
+  <button id="lang" class="link langbtn" lang="bn">বাংলা</button>
+  <button id="restart" class="link" hidden data-i18n="restart">Start over</button>
+</header>
+<ol class="steps" id="steps" hidden>
+  <li data-s="kind" data-i18n="stHome">Home</li><li data-s="dir" data-i18n="stDir">Direction</li><li data-s="rooms" data-i18n="stRooms">Rooms</li><li data-s="result" data-i18n="stRes">Result</li>
+</ol>
+
+<main>
+<!-- HOME -->
+<section id="s-home" class="scr">
+  <div class="hero">
+    <svg class="hero-art" viewBox="0 0 200 150" aria-hidden="true">
+      <rect x="20" y="18" width="160" height="114" rx="3" class="h-out"/>
+      <path d="M100 18v114M20 75h160M20 18l160 114M180 18L20 132" class="h-ln"/>
+      <rect x="47" y="30" width="44" height="30" rx="4" class="h-rm h-g"/><text x="69" y="49" data-i18n="hPooja">Pooja</text>
+      <rect x="112" y="90" width="52" height="30" rx="4" class="h-rm h-g"/><text x="138" y="109" data-i18n="hKitchen">Kitchen</text>
+      <rect x="30" y="92" width="58" height="30" rx="4" class="h-rm h-a"/><text x="59" y="111" data-i18n="hToilet">Toilet</text>
+      <rect x="88" y="128" width="24" height="8" class="h-door"/>
+    </svg>
+    <h1 data-i18n="h1">Building or buying a home? Check its Vastu first.</h1>
+    <p class="lead" data-i18n="lead">Moving a kitchen on paper is easy. After casting, it isn't.</p>
+  </div>
+  <div class="how">
+    <div><b>1</b><span data-i18n="how1">Take the direction outside your front door, twice</span></div>
+    <div><b>2</b><span data-i18n="how2">Drag your rooms onto the outline or your plan</span></div>
+    <div><b>3</b><span data-i18n="how3">See the good points and the points to look at</span></div>
+  </div>
+  <button class="main big" id="go" data-i18n="go">Start the check</button>
+  <p class="small center" data-i18n="takes">Takes about 5 minutes. Your rooms stay on this phone.</p>
+  <details class="saved" id="saved" hidden><summary data-i18n="saved">Checks saved on this phone</summary><div id="savedList"></div></details>
+</section>
+
+<!-- KIND -->
+<section id="s-kind" class="scr" hidden>
+  <h2 data-i18n="kindH">What is this home?</h2>
+  <div class="choice" id="kinds">
+    <button data-k="build"><b data-i18n="kBuild">Going to build</b><span data-i18n="kBuildS">A plot or a drawing</span></button>
+    <button data-k="buy"><b data-i18n="kBuy">Going to buy</b><span data-i18n="kBuyS">A flat or villa, from the builder's plan</span></button>
+    <button data-k="live"><b data-i18n="kLive">Already living there</b><span data-i18n="kLiveS">A finished home</span></button>
+  </div>
+  <label><span data-i18n="nameL">Name this check (you can leave it blank)</span><input id="hname" maxlength="40" placeholder="For example: Flat 3B, Lake View" data-i18n-ph="nameP"></label>
+  <div class="nav"><button id="kindBack" data-i18n="back">Back</button><button class="main" id="kindNext" disabled data-i18n="next">Next</button></div>
+</section>
+
+<!-- DIRECTION -->
+<section id="s-dir" class="scr" hidden>
+  <h2 data-i18n="dirH">Which way does your front door face?</h2>
+  <div class="pic">
+    <svg viewBox="0 0 220 120" aria-hidden="true">
+      <rect x="10" y="10" width="200" height="40" class="d-wall"/>
+      <rect x="92" y="38" width="36" height="12" class="d-door"/><text x="110" y="30" data-i18n="yourHome">Your home</text>
+      <circle cx="110" cy="86" r="8" class="d-man"/><rect x="101" y="96" width="18" height="16" rx="5" class="d-man"/>
+      <path d="M110 74v-10" class="d-dash"/><path d="M140 92h50m-10-8 10 8-10 8" class="d-arrow"/>
+      <path d="M110 108v4" class="d-dash"/>
+      <text x="168" y="80" class="d-t" data-i18n="lookOut">look out</text>
+    </svg>
+    <p data-i18n="goOut">Go outside and stand about <b>10 ft (3 m)</b> from the front door, with your back to it, looking out the way the door faces. Hold the phone <b>flat</b>, with its top pointing away from the door.</p>
+    <p class="small" id="flatNote" data-i18n="flatNote">In a flat: stand on the ground outside the building and look out the same way your flat's front door faces.</p>
+  </div>
+
+  <div class="card" id="live">
+    <div class="needle"><svg viewBox="0 0 100 100" id="needle"><circle cx="50" cy="50" r="46" class="n-ring"/><g id="needleG"><path d="M50 10 58 50 50 44 42 50Z" class="n-up"/><path d="M50 90 58 50 50 56 42 50Z" class="n-dn"/></g><text x="50" y="25" id="nN">N</text></svg></div>
+    <div class="reading">
+      <div class="now" id="now">–</div>
+      <div class="small" id="sensorMsg" data-i18n="tapStart">Tap the button to start the compass.</div>
+    </div>
+  </div>
+  <button class="main big" id="sensorStart">Start the compass</button>
+  <button class="main big" id="take" hidden>Save reading 1</button>
+  <ul class="reads" id="reads"></ul>
+  <div class="note warn" id="mismatch" hidden></div>
+  <div class="note ok" id="dirDone" hidden></div>
+  <button class="link" id="redo" hidden data-i18n="redo">Take the readings again</button>
+
+  <details class="card manual" id="manualBox">
+    <summary data-i18n="manualS">My phone has no compass, or I'll choose by hand</summary>
+    <p class="small" data-i18n="maps">Open Google Maps, find your home and see which way the front door looks out. Then pick it here.</p>
+    <div class="grid8" id="grid8"></div>
+    <label class="fine"><span data-i18n="fineT">Fine-tune:</span> <output id="fineOut"></output><input type="range" id="fine" min="0" max="355" step="5" value="90"></label>
+    <button class="main" id="useManual" data-i18n="useManual">Use this direction</button>
+  </details>
+  <div class="nav"><button id="dirBack" data-i18n="back">Back</button><button class="main" id="dirNext" disabled data-i18n="next">Next</button></div>
+</section>
+
+<!-- ROOMS -->
+<section id="s-rooms" class="scr" hidden>
+  <h2 data-i18n="roomsH">Place your rooms</h2>
+  <p class="small" data-i18n="roomsP">Your front door is at the bottom. Drag each room to where it is in your home.</p>
+  <div class="seg" id="shapes">
+    <button data-sh="rect" data-i18n="shRect">Rectangle</button><button data-sh="L" data-i18n="shL">L-shape</button><button data-sh="plan" data-i18n="shPlan">My plan photo</button>
+  </div>
+  <div class="seg sub" id="props">
+    <button data-p="sq" data-i18n="pSq">Square</button><button data-p="wide" data-i18n="pWide">Wider</button><button data-p="deep" data-i18n="pDeep">Deeper</button><button data-p="flip" id="flipBtn" hidden data-i18n="pFlip">Flip L</button>
+  </div>
+  <div class="seg sub" id="planTools" hidden>
+    <label class="btn" for="planFile" data-i18n="choosePlan">Choose plan photo</label><input type="file" id="planFile" accept="image/*" hidden>
+    <button id="rot" data-i18n="rot">Turn plan</button>
+  </div>
+  <p class="small" id="planHelp" hidden data-i18n="planHelp">Turn the plan until the front door is at the bottom. Then drag the two gold corners to the outer walls of the home.</p>
+
+  <div class="board" id="board">
+    <img id="planImg" alt="" hidden>
+    <svg id="svg" aria-hidden="true"></svg>
+    <div id="tokens"></div>
+  </div>
+
+  <div class="info" id="info"><span class="small">Tap a room below to add it, or drag it straight onto the plan.</span></div>
+  <div class="tray" id="tray"></div>
+  <button class="link" id="moreRooms">More rooms</button>
+  <div class="nav"><button id="roomsBack" data-i18n="back">Back</button><button class="main" id="roomsNext" disabled data-i18n="seeRes">See my result</button></div>
+</section>
+
+<!-- RESULT -->
+<section id="s-result" class="scr" hidden>
+  <div id="report"></div>
+  <div class="next" id="next"></div>
+  <div class="row keep">
+    <button id="print" data-i18n="print">Save as PDF</button>
+    <button id="copy" data-i18n="copy">Copy report</button>
+    <button id="another" data-i18n="another">Check another home</button>
+  </div>
+  <div class="nav"><button id="resBack" data-i18n="resBack">Change rooms</button></div>
+</section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script src="compass.js"></script>
+</body>
+</html>

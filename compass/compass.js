@@ -1,0 +1,860 @@
+"use strict";
+{
+/* ===== helpers ===== */
+const $ = id => document.getElementById(id);
+const R = Math.PI / 180;
+const norm = d => ((d % 360) + 360) % 360;
+const diff = (a, b) => ((a - b + 540) % 360) - 180;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+let tt; const toast = m => { $('toast').textContent = m; $('toast').style.opacity = 1; clearTimeout(tt); tt = setTimeout(() => $('toast').style.opacity = 0, 3200); };
+const cmean = l => { let x = 0, y = 0; l.forEach(d => { x += Math.sin(d * R); y += Math.cos(d * R); }); return norm(Math.atan2(x, y) / R); };
+const spread = l => { const m = cmean(l); return Math.max(0, ...l.map(d => Math.abs(diff(d, m)))); };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+/* ===== language: English / বাংলা, kept on this phone ===== */
+const LKEY = 'revroom-compass-lang';
+let LANG = (() => { try { const u = new URLSearchParams(location.search.slice(1).replace(/\?/g, '&')).get('lang'); if (u === 'en' || u === 'bn') { localStorage.setItem(LKEY, u); return u; } } catch {} try { const v = localStorage.getItem(LKEY); if (v === 'en' || v === 'bn') return v; } catch {} return /^bn/i.test(navigator.language || '') ? 'bn' : 'en'; })();
+const tr = (en, bn) => LANG === 'bn' ? bn : en;
+const inEn = fn => { const k = LANG; LANG = 'en'; try { return fn(); } finally { LANG = k; } }; // what RevRoom's store keeps stays in English
+const BN = { // the fixed words on the page, by data-i18n key
+  stHome: 'বাড়ি', stDir: 'দিক', stRooms: 'ঘর', stRes: 'ফলাফল',
+  hPooja: 'ঠাকুরঘর', hKitchen: 'রান্নাঘর', hToilet: 'টয়লেট',
+  h1: 'বাড়ি বানাচ্ছেন বা কিনছেন? আগে বাস্তু মিলিয়ে নিন।',
+  lead: 'কাগজে রান্নাঘর সরানো সহজ। ঢালাইয়ের পরে আর নয়।',
+  how1: 'সদর দরজার বাইরে দাঁড়িয়ে দু\'বার দিক মাপুন',
+  how2: 'আপনার ঘরগুলো বাড়ির ছকে বা প্ল্যানের ছবিতে টেনে বসান',
+  how3: 'দেখুন কোনগুলো ভালো, আর কোনগুলো একবার দেখে নেওয়া দরকার',
+  go: 'চেক শুরু করুন',
+  takes: 'মোটামুটি 5 মিনিট লাগে। আপনার ঘরের তথ্য এই ফোনেই থাকে।',
+  saved: 'এই ফোনে রাখা চেকগুলো',
+  kindH: 'এই বাড়িটা নিয়ে কী করছেন?',
+  kBuild: 'বানাতে চলেছি', kBuildS: 'জমি আছে, বা নকশা হাতে আছে',
+  kBuy: 'কিনতে চলেছি', kBuyS: 'ফ্ল্যাট বা বাড়ি, বিল্ডারের প্ল্যান দেখে',
+  kLive: 'এখন সেখানেই থাকি', kLiveS: 'তৈরি বাড়ি',
+  nameL: 'চেকটার একটা নাম দিন (না দিলেও চলবে)', nameP: 'যেমন: ফ্ল্যাট 3B, লেক ভিউ',
+  back: 'পিছনে', next: 'পরের ধাপ',
+  dirH: 'আপনার সদর দরজা কোন দিকে মুখ করে আছে?',
+  yourHome: 'আপনার বাড়ি', lookOut: 'বাইরের দিকে',
+  goOut: 'বাইরে গিয়ে সদর দরজা থেকে প্রায় <b>10 ফুট (3 মিটার)</b> দূরে দাঁড়ান। দরজার দিকে পিঠ করে, দরজা যেদিকে মুখ করে আছে সেদিকে তাকান। ফোনটা <b>সমান করে</b> ধরুন, ফোনের মাথা দরজা থেকে উল্টো দিকে।',
+  flatNote: 'ফ্ল্যাট হলে: বিল্ডিংয়ের বাইরে মাটিতে দাঁড়ান, আর আপনার ফ্ল্যাটের সদর দরজা যেদিকে মুখ করে আছে সেদিকেই তাকান।',
+  redo: 'আবার মাপুন',
+  manualS: 'আমার ফোনে কম্পাস নেই, বা আমি নিজে দিক বেছে নেব',
+  maps: 'Google Maps খুলে আপনার বাড়িটা খুঁজুন। দেখুন সদর দরজা কোন দিকে মুখ করে আছে। তারপর এখানে বেছে নিন।',
+  fineT: 'একটু এদিক-ওদিক করুন:', useManual: 'এই দিকটাই নিন',
+  roomsH: 'আপনার ঘরগুলো বসান',
+  roomsP: 'আপনার সদর দরজা নিচের দিকে আছে। প্রতিটা ঘর টেনে নিয়ে আপনার বাড়িতে যেখানে আছে, সেখানে বসান।',
+  shRect: 'চারকোনা', shL: 'L-আকার', shPlan: 'আমার প্ল্যানের ছবি',
+  pSq: 'চৌকো', pWide: 'বেশি চওড়া', pDeep: 'বেশি লম্বা', pFlip: 'L উল্টে দিন',
+  choosePlan: 'প্ল্যানের ছবি বেছে নিন', rot: 'প্ল্যান ঘোরান',
+  planHelp: 'সদর দরজা নিচে না আসা পর্যন্ত প্ল্যানটা ঘোরান। তারপর সোনালি দুটো কোণ টেনে বাড়ির বাইরের দেওয়ালে মেলান।',
+  seeRes: 'ফলাফল দেখুন', restart: 'নতুন করে শুরু', tapStart: 'কম্পাস চালু করতে বোতামটা চাপুন।',
+  print: 'PDF করে রাখুন', copy: 'রিপোর্ট কপি করুন', another: 'আরেকটা বাড়ি চেক করুন', resBack: 'ঘর বদলান'
+};
+const EN = new Map();
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-i18n]').forEach(el => { if (!EN.has(el)) EN.set(el, el.innerHTML); el.innerHTML = LANG === 'bn' && BN[el.dataset.i18n] ? BN[el.dataset.i18n] : EN.get(el); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { if (!el.dataset.enPh) el.dataset.enPh = el.placeholder; el.placeholder = LANG === 'bn' ? BN[el.dataset.i18nPh] : el.dataset.enPh; });
+  const b = document.getElementById('lang'); b.textContent = LANG === 'bn' ? 'English' : 'বাংলা'; b.lang = LANG === 'bn' ? 'en' : 'bn';
+  b.setAttribute('aria-label', LANG === 'bn' ? 'Switch to English' : 'বাংলায় দেখুন');
+}
+
+/* ===== RevRoom contact (WhatsApp only, number never shown as text) ===== */
+const WA = '918293011614';
+const wa = t => 'https://wa.me/' + WA + '?text=' + encodeURIComponent(t);
+
+/* ===== payments (Instamojo payment pages) =====
+   Each page sends the buyer back to:  <this page>?paid=self | ?paid=pack3 | ?paid=plan
+   Instamojo adds payment_id and payment_status to that address. */
+const PAY = {
+  self:  'https://revroomstudio.myinstamojo.com/product/vastu-self-check/', // ₹199 self check, one home
+  pack3: 'https://revroomstudio.myinstamojo.com/product/compare-3-flats-vastu/', // ₹499 compare 3 flats, three checks
+  plan:  'https://revroomstudio.myinstamojo.com/product/vastu-plan-check/'  // ₹799 plan check by RevRoom
+};
+const PRICE = {self: '₹199', pack3: '₹499', plan: '₹799'};
+const REG = {self: '₹299', pack3: '₹699', plan: '₹1,199'}; // regular prices
+const SAVE = {self: '₹100', pack3: '₹200', plan: '₹400'};
+const offer = k => `<span class="offer"><s>${REG[k]}</s> <b>${PRICE[k]}</b> · ${tr('Save', 'বাঁচবে')} ${SAVE[k]}<br>${tr('Special introductory price', 'শুরুর বিশেষ দাম')}</span>`;
+const GRANT = {self: 1, pack3: 3, plan: 1};
+
+/* ===== Vastu data (same room rules as the RevRoom survey compass) ===== */
+const Z16 = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+const ZN = {N:'North',NNE:'North-north-east',NE:'North-east',ENE:'East-north-east',E:'East',ESE:'East-south-east',SE:'South-east',SSE:'South-south-east',S:'South',SSW:'South-south-west',SW:'South-west',WSW:'West-south-west',W:'West',WNW:'West-north-west',NW:'North-west',NNW:'North-north-west',C:'Centre'};
+const G = (best, ok, avoid) => ({best: best.split(' '), ok: ok.split(' '), avoid: avoid.split(' ')});
+const ROOMS = {
+  'Kitchen': G('SE','ESE SSE NW','NE SW N NNE C'),
+  'Master bedroom': G('SW','S W WSW','NE SE ENE C'),
+  'Bedroom': G('W NW','S SW N E WNW NNW','NE SE C'),
+  'Toilet': G('SSW WNW ESE','NW W S','NE SW E N NNE ENE C'),
+  'Pooja room': G('NE','ENE NNE E N W','S SSW SW SE C'),
+  'Living room': G('N E NE','NW NNE ENE C','SW'),
+  'Dining': G('W','E SE S WNW WSW','SW C'),
+  'Staircase': G('S SW W','SSW WSW SE NW','NE NNE ENE C'),
+  "Children's bedroom": G('W NW','N E WNW NNW','SW SE C'),
+  'Guest bedroom': G('NW','WNW NNW W N','SW NE C'),
+  'Study': G('E N NE WSW','W ENE NNE','SW SE C'),
+  'Store': G('SW S W','NW SSW WSW','NE C'),
+  'Balcony': G('N E NE','NW NNE ENE','SW'),
+  'Locker or cash': G('N','E NE NNE','SE SW C'),
+  'Inverter or meter': G('SE','ESE SSE','NE C'),
+  'Borewell or sump': G('NE N E','NNE ENE','SW S SE SSW C'),
+  'Overhead tank': G('SW W','S WSW SSW','NE SE C'),
+  'Septic tank': G('WNW NW','NNW W','NE SW SE E N C'),
+  'Parking': G('NW SE','E N W','SW NE')
+};
+const FIRST = 8; // rooms shown before "More rooms"
+const SHORT = {'Master bedroom':'Master bed',"Children's bedroom":"Kids' bed",'Guest bedroom':'Guest bed','Locker or cash':'Locker','Inverter or meter':'Meter','Borewell or sump':'Sump','Overhead tank':'OH tank','Septic tank':'Septic','Living room':'Living','Pooja room':'Pooja'};
+const WHY = {
+  'Kitchen': 'Tradition links the South-east with Agni, the fire, so the kitchen is placed there.',
+  'Master bedroom': 'Tradition gives the South-west, the heaviest and most stable corner, to the head of the family.',
+  'Toilet': 'Tradition keeps toilets away from the North-east and the centre of the home.',
+  'Pooja room': 'Tradition keeps the North-east light, clean and calm, which suits prayer.',
+  'Living room': 'Tradition prefers the North and East for the most used, open rooms.',
+  'Staircase': 'Tradition places the heavy staircase in the South or West, and keeps the North-east light.',
+  'Borewell or sump': 'Tradition places water underground in the North-east.',
+  'Overhead tank': 'Tradition places heavy weight on top in the South-west.',
+  'Locker or cash': 'Tradition links the North with Kubera, the keeper of wealth.'
+};
+const CENTRE_WHY = 'Tradition keeps the centre of the home (Brahmasthan) open and light.';
+const WHYB = {
+  'Kitchen': 'বাস্তু মতে দক্ষিণ-পূর্ব (অগ্নি কোণ) আগুনের দিক, তাই রান্নাঘর ওখানে রাখা হয়।',
+  'Master bedroom': 'বাস্তু মতে দক্ষিণ-পশ্চিম কোণ বাড়ির সবচেয়ে ভারী আর মজবুত কোণ। এটা বাড়ির কর্তার ঘরের জন্য।',
+  'Toilet': 'বাস্তু মতে টয়লেট উত্তর-পূর্ব (ঈশান কোণ) আর বাড়ির মাঝখান থেকে দূরে রাখা হয়।',
+  'Pooja room': 'বাস্তু মতে উত্তর-পূর্ব (ঈশান কোণ) হালকা, পরিষ্কার আর শান্ত রাখা হয়। পুজোর জন্য এটাই ঠিক জায়গা।',
+  'Living room': 'বাস্তু মতে যে ঘরে সবাই বেশি বসে, সেই খোলামেলা ঘর উত্তর আর পূর্বে রাখা ভালো।',
+  'Staircase': 'বাস্তু মতে ভারী সিঁড়ি দক্ষিণ বা পশ্চিমে রাখা হয়, আর উত্তর-পূর্ব হালকা রাখা হয়।',
+  'Borewell or sump': 'বাস্তু মতে মাটির নিচের জল উত্তর-পূর্বে (ঈশান কোণে) রাখা হয়।',
+  'Overhead tank': 'বাস্তু মতে ছাদের ভারী জিনিস দক্ষিণ-পশ্চিমে রাখা হয়।',
+  'Locker or cash': 'বাস্তু মতে উত্তর দিক টাকাপয়সার দেবতা কুবেরের দিক।'
+};
+const CENTRE_WHYB = 'বাস্তু মতে বাড়ির মাঝখান (ব্রহ্মস্থান) খোলা আর হালকা রাখা হয়।';
+// main door: 32 parts of the outer edge, clockwise from the north-east corner.
+// TEXT = favourable in Brihat Samhita. PRACT = accepted by many consultants today.
+const TEXT = [2,3,11,19,20,26,27,28], PRACT = [10,18];
+const doorV = i => TEXT.includes(i) ? 'best' : PRACT.includes(i) ? 'ok' : i === 1 ? 'none' : 'avoid';
+const VT_EN = {best:'Preferred', ok:'Acceptable', avoid:'Usually avoided', none:'No firm rule', out:'Outside the home'};
+const VT_BN = {best:'ভালো জায়গা', ok:'চলতে পারে', avoid:'সাধারণত রাখা হয় না', none:'বাঁধা নিয়ম নেই', out:'বাড়ির বাইরে'};
+const vt = v => (LANG === 'bn' ? VT_BN : VT_EN)[v];
+const ZNB = {N:'উত্তর',NNE:'উত্তর-উত্তর-পূর্ব',NE:'উত্তর-পূর্ব',ENE:'পূর্ব-উত্তর-পূর্ব',E:'পূর্ব',ESE:'পূর্ব-দক্ষিণ-পূর্ব',SE:'দক্ষিণ-পূর্ব',SSE:'দক্ষিণ-দক্ষিণ-পূর্ব',S:'দক্ষিণ',SSW:'দক্ষিণ-দক্ষিণ-পশ্চিম',SW:'দক্ষিণ-পশ্চিম',WSW:'পশ্চিম-দক্ষিণ-পশ্চিম',W:'পশ্চিম',WNW:'পশ্চিম-উত্তর-পশ্চিম',NW:'উত্তর-পশ্চিম',NNW:'উত্তর-উত্তর-পশ্চিম',C:'মাঝখান'};
+const zn = z => LANG === 'bn' ? ZNB[z] : ZN[z];
+const znAt = z => LANG === 'bn' ? ZNB[z] + '\u09C7' : (z === 'C' ? 'the centre' : 'the ' + ZN[z]); // উত্তর → উত্তরে
+const RNB = {'Kitchen':'রান্নাঘর','Master bedroom':'মাস্টার বেডরুম','Bedroom':'বেডরুম','Toilet':'টয়লেট','Pooja room':'ঠাকুরঘর','Living room':'বসার ঘর','Dining':'ডাইনিং','Staircase':'সিঁড়ি',"Children's bedroom":'ছোটদের ঘর','Guest bedroom':'গেস্ট রুম','Study':'পড়ার ঘর','Store':'স্টোর রুম','Balcony':'বারান্দা','Locker or cash':'লকার বা আলমারি','Inverter or meter':'ইনভার্টার বা মিটার','Borewell or sump':'টিউবওয়েল বা জলের সাম্প','Overhead tank':'ছাদের জলের ট্যাঙ্ক','Septic tank':'সেপটিক ট্যাঙ্ক','Parking':'গাড়ি রাখার জায়গা'};
+const SHORTB = {'Kitchen':'রান্নাঘর','Master bedroom':'মাস্টার বেড','Bedroom':'বেডরুম','Toilet':'টয়লেট','Pooja room':'ঠাকুরঘর','Living room':'বসার ঘর','Dining':'ডাইনিং','Staircase':'সিঁড়ি',"Children's bedroom":'ছোটদের ঘর','Guest bedroom':'গেস্ট রুম','Study':'পড়ার ঘর','Store':'স্টোর','Balcony':'বারান্দা','Locker or cash':'লকার','Inverter or meter':'মিটার','Borewell or sump':'সাম্প','Overhead tank':'ছাদের ট্যাঙ্ক','Septic tank':'সেপটিক','Parking':'পার্কিং'};
+const rn = t => LANG === 'bn' ? (RNB[t] || t) : t;
+const rnShort = t => LANG === 'bn' ? (SHORTB[t] || RNB[t] || t) : (SHORT[t] || t);
+const BLAB = {N:'উ',NE:'উ-পূ',E:'পূ',SE:'দ-পূ',S:'দ',SW:'দ-প',W:'প',NW:'উ-প'}; // board letters
+const zoneOf = b => Z16[Math.round(norm(b) / 22.5) % 16];
+const rate = (type, z) => { const g = ROOMS[type]; if (!g) return 'none'; for (const k of ['best','ok','avoid']) if (g[k].includes(z)) return k; return 'none'; };
+const prefText = type => ROOMS[type].best.map(zn).join(tr(' or ', ' বা '));
+const D8 = [['N',0],['NE',45],['E',90],['SE',135],['S',180],['SW',225],['W',270],['NW',315]];
+const dirName = d => zn(zoneOf(d));
+
+/* ===== state, kept on this phone ===== */
+const KEY = 'revroom-compass-v1';
+let S = {step: 'home', cur: null, homes: [], credits: 0, pending: null, paid: []};
+const blankHome = () => ({id: uid(), name: '', kind: '', readings: [], manual: null, facing: null, method: '', shape: 'rect', prop: 'sq', flip: false, plan: null, frame: null, rooms: [], door: 0.5, created: Date.now()});
+let H = null; // current home
+const load = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.homes)) S = Object.assign({credits: 0, pending: null, paid: []}, s); } catch {} H = S.homes.find(h => h.id === S.cur) || null; };
+let saveT;
+const save = () => { clearTimeout(saveT); saveT = setTimeout(saveNow, 250); };
+const saveNow = () => {
+  clearTimeout(saveT);
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch {
+    // usually the plan photo is too big for the phone's storage
+    try { const copy = JSON.parse(JSON.stringify(S)); copy.homes.forEach(h => { if (h !== H) h.plan = null; }); localStorage.setItem(KEY, JSON.stringify(copy)); }
+    catch { toast(tr('This phone could not keep your work. Finish the check without closing the page.', 'এই ফোনে আপনার কাজ সেভ হল না। পেজ বন্ধ না করে চেকটা শেষ করুন।')); }
+  }
+};
+addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
+addEventListener('pagehide', saveNow);
+
+/* ===== screens ===== */
+const ORDER = ['home','kind','dir','rooms','result'];
+function show(step) {
+  S.step = step; save();
+  ORDER.forEach(s => $('s-' + s).hidden = s !== step);
+  $('steps').hidden = step === 'home';
+  $('restart').hidden = step === 'home';
+  const i = ORDER.indexOf(step);
+  document.querySelectorAll('#steps li').forEach(li => { const j = ORDER.indexOf(li.dataset.s); li.className = j === i ? 'on' : j < i ? 'done' : ''; });
+  scrollTo(0, 0);
+  if (step === 'home') renderHome();
+  if (step === 'kind') renderKind();
+  if (step === 'dir') renderDir();
+  if (step === 'rooms') { renderRooms(); requestAnimationFrame(() => drawBoard()); }
+  if (step === 'result') renderResult();
+  if (step !== 'dir') stopSensor();
+}
+
+/* ----- home ----- */
+function renderHome() {
+  const done = S.homes.filter(h => h.facing != null || h.kind);
+  $('saved').hidden = !done.length;
+  const open = done.filter(h => h.unlocked && h.rooms.length && h.facing != null);
+  const cmp = open.length >= 2 ? `<div class="cmp"><h3>${tr('Compare your homes', 'আপনার বাড়িগুলো পাশাপাশি দেখুন')}</h3><div class="cmpRow head"><span>${tr('Home', 'বাড়ি')}</span><span>${tr('Good', 'ভালো')}</span><span>${tr('Fine', 'চলবে')}</span><span>${tr('To look at', 'দেখে নিন')}</span></div>${open.map(h => { const c = summaryOf(h); return `<div class="cmpRow"><span>${esc(h.name || tr('Unnamed home', 'নাম দেওয়া হয়নি'))}<br><span class="small">${tr('Door faces ' + dirName(h.facing), 'দরজা ' + dirName(h.facing) + ' মুখী')}</span></span><b class="g">${c.g}</b><b class="o">${c.f}</b><b class="a">${c.l}</b></div>`; }).join('')}</div>` : '';
+  const cr = S.credits > 0 ? `<p class="small">${tr(`You have ${S.credits} paid check${S.credits === 1 ? '' : 's'} to use.`, `আপনার ${S.credits}টা কেনা চেক এখনও বাকি আছে।`)}</p>` : '';
+  $('savedList').innerHTML = cr + cmp + done.map(h => `<div class="it"><span>${esc(h.name || tr('Unnamed home', 'নাম দেওয়া হয়নি'))}<br><span class="small">${tr(`${h.rooms.length} room${h.rooms.length === 1 ? '' : 's'} placed${h.unlocked ? ' · result open' : ''}`, `${h.rooms.length}টা ঘর বসানো${h.unlocked ? ' · ফলাফল খোলা' : ''}`)}</span></span><button data-open="${h.id}">${tr('Open', 'খুলুন')}</button><button data-del="${h.id}" aria-label="${tr('Delete', 'মুছুন')}">${tr('Delete', 'মুছুন')}</button></div>`).join('');
+  if (open.length >= 2 || S.credits) $('saved').open = true;
+}
+function summaryOf(h) {
+  const keep = H; H = h;
+  try { const {items, di} = results(); return {g: items.filter(i => i.v === 'best').length + (di.v === 'best'), f: items.filter(i => i.v === 'ok' || i.v === 'none').length + (di.v === 'ok' || di.v === 'none'), l: items.filter(i => i.v === 'avoid').length + (di.v === 'avoid')}; }
+  finally { H = keep; }
+}
+$('savedList').addEventListener('click', e => {
+  const o = e.target.closest('[data-open]'), d = e.target.closest('[data-del]');
+  if (o) { H = S.homes.find(h => h.id === o.dataset.open); S.cur = H.id; show(H.facing == null ? (H.kind ? 'dir' : 'kind') : H.rooms.length ? 'result' : 'rooms'); }
+  if (d) {
+    if (d.dataset.armed) { S.homes = S.homes.filter(h => h.id !== d.dataset.del); if (S.cur === d.dataset.del) { S.cur = null; H = null; } saveNow(); renderHome(); toast(tr('Deleted', 'মুছে ফেলা হল')); }
+    else { d.dataset.armed = 1; d.textContent = tr('Tap again to delete', 'মুছতে আবার চাপুন'); }
+  }
+});
+$('go').onclick = () => { H = blankHome(); S.homes.push(H); S.cur = H.id; show('kind'); };
+$('restart').onclick = () => {
+  const b = $('restart');
+  if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = tr('Tap again to start over', 'নতুন করে শুরু করতে আবার চাপুন'); setTimeout(() => { delete b.dataset.armed; b.textContent = tr('Start over', 'নতুন করে শুরু'); }, 4000); return; }
+  delete b.dataset.armed; b.textContent = tr('Start over', 'নতুন করে শুরু');
+  if (H && !H.rooms.length && H.facing == null) S.homes = S.homes.filter(h => h !== H);
+  H = null; S.cur = null; show('home');
+};
+
+/* ----- kind ----- */
+function renderKind() {
+  document.querySelectorAll('#kinds button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === H.kind));
+  $('hname').value = H.name || '';
+  $('kindNext').disabled = !H.kind;
+}
+$('kinds').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; H.kind = b.dataset.k; renderKind(); save(); });
+$('hname').addEventListener('input', () => { H.name = $('hname').value.trim(); save(); });
+$('kindBack').onclick = () => show('home');
+$('kindNext').onclick = () => show('dir');
+
+/* ----- direction ----- */
+const AGREE = 10; // degrees two readings may differ
+let sens = {on: false, src: 'none', hist: [], flat: true, gotAny: false, timer: null, ev: null};
+const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
+function onOri(e) {
+  let h = null;
+  const beta = e.beta || 0, gamma = e.gamma || 0;
+  if (e.webkitCompassHeading != null) { if (e.webkitCompassHeading < 0) return; h = e.webkitCompassHeading; }
+  else if ((e.type === 'deviceorientationabsolute' || e.absolute) && e.alpha != null) {
+    const scr = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+    h = norm(-e.alpha + scr);
+  } else return;
+  const first = !sens.gotAny; sens.gotAny = true; sens.src = 'live';
+  sens.flat = Math.abs(beta) < 35 && Math.abs(gamma) < 35;
+  const now = Date.now(); sens.hist.push([now, h]);
+  while (sens.hist.length && now - sens.hist[0][0] > 1500) sens.hist.shift();
+  drawLive();
+  if (first) renderDir();
+}
+let lastDraw = 0;
+function drawLive() {
+  const now = Date.now(); if (now - lastDraw < 80) return; lastDraw = now;
+  const l = sens.hist.map(x => x[1]); if (!l.length) return;
+  const m = cmean(l), sp = spread(l);
+  $('needleG').setAttribute('transform', `rotate(${-m} 50 50)`);
+  $('now').textContent = dirName(m) + ' · ' + Math.round(m) + '°';
+  $('sensorMsg').textContent = !sens.flat ? tr('Hold the phone flat, like a plate.', 'ফোনটা থালার মতো সমান করে ধরুন।') : sp > 6 ? tr('Hold still for a moment…', 'ফোনটা একটু না নড়িয়ে ধরুন…') : tr('Steady. Tap Save when the top of the phone points away from the door.', 'ঠিক আছে। ফোনের মাথা দরজা থেকে উল্টো দিকে থাকলে সেভ চাপুন।');
+}
+async function startSensor() {
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      const r = await DeviceOrientationEvent.requestPermission();
+      if (r !== 'granted') { noSensor(pair('The compass was not allowed. On iPhone: close this page, open it again and tap Allow. Or choose the direction by hand below.', 'কম্পাস চালানোর অনুমতি দেওয়া হয়নি। iPhone হলে: পেজটা বন্ধ করে আবার খুলুন আর Allow চাপুন। নইলে নিচে নিজে দিক বেছে নিন।')); return; }
+    }
+  } catch { noSensor(pair('This page could not use the compass. Choose the direction by hand below.', 'এই পেজ কম্পাস চালাতে পারল না। নিচে নিজে দিক বেছে নিন।')); return; }
+  sensNote = null; sens = {on: true, src: 'none', hist: [], flat: true, gotAny: false, timer: null, ev: 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation'};
+  addEventListener(sens.ev, onOri);
+  $('sensorStart').hidden = true;
+  $('sensorMsg').textContent = tr('Starting the compass…', 'কম্পাস চালু হচ্ছে…');
+  sens.timer = setTimeout(() => {
+    if (!sens.gotAny) { stopSensor(); noSensor(mobile ? pair('No compass is reaching this page on this phone. Choose the direction by hand below.', 'এই ফোনে কম্পাস এই পেজে কাজ করছে না। নিচে নিজে দিক বেছে নিন।') : pair('The compass works on a phone. Open this page on your phone, or choose the direction by hand below.', 'কম্পাস ফোনে কাজ করে। পেজটা আপনার ফোনে খুলুন, নইলে নিচে নিজে দিক বেছে নিন।')); }
+    else renderDir();
+  }, 2500);
+}
+function stopSensor() { if (sens.ev) removeEventListener(sens.ev, onOri); clearTimeout(sens.timer); sens.on = false; sens.ev = null; }
+let sensNote = null;
+const pair = (en, bn) => [en, bn];
+function noSensor(p) { sensNote = p; const m = tr(...p); $('sensorStart').hidden = false; $('sensorStart').textContent = tr('Try the compass again', 'আবার কম্পাস চালান'); $('sensorStart').dataset.retry = 1; $('take').hidden = true; $('sensorMsg').textContent = m; $('manualBox').open = true; }
+$('sensorStart').onclick = startSensor;
+$('take').onclick = () => {
+  const l = sens.hist.map(x => x[1]);
+  if (!l.length) { toast(tr('Waiting for the compass…', 'কম্পাসের জন্য অপেক্ষা করছি…')); return; }
+  if (!sens.flat) { toast(tr('Hold the phone flat first.', 'আগে ফোনটা সমান করে ধরুন।')); return; }
+  if (spread(l) > 8) { toast(tr('Hold still for a moment, then tap again.', 'ফোনটা একটু না নড়িয়ে ধরুন, তারপর আবার চাপুন।')); return; }
+  H.readings.push(Math.round(cmean(l)));
+  H.manual = null; decide(); save(); renderDir();
+  if (navigator.vibrate) navigator.vibrate(30);
+};
+function decide() {
+  const r = H.readings; H.facing = null; H.method = ''; H.dirNote = '';
+  if (r.length < 2) return;
+  if (r.length === 2) { if (Math.abs(diff(r[0], r[1])) <= AGREE) { H.facing = Math.round(cmean(r)); H.method = 'compass'; } return; }
+  // three or more: use the closest pair
+  let best = null;
+  for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) { const d = Math.abs(diff(r[i], r[j])); if (!best || d < best.d) best = {d, i, j}; }
+  if (best.d <= AGREE) { H.facing = Math.round(cmean([r[best.i], r[best.j]])); H.method = 'compass'; H.dirNote = 'outlier'; }
+}
+function renderDir() {
+  $('flatNote').hidden = H.kind === 'build';
+  const r = H.readings, n = r.length;
+  $('reads').innerHTML = r.map((d, i) => `<li><span>${tr('Reading', 'মাপ')} ${i + 1}</span><b>${dirName(d)} · ${d}°</b></li>`).join('');
+  const live = sens.on && sens.gotAny;
+  const done = H.facing != null;
+  $('take').hidden = !live || done || n >= 4;
+  $('take').textContent = tr('Save reading ' + (n + 1), (n + 1) + ' নম্বর মাপ সেভ করুন');
+  $('sensorStart').hidden = live || done;
+  if (!live && !done) $('sensorStart').textContent = $('sensorStart').dataset.retry ? tr('Try the compass again', 'আবার কম্পাস চালান') : tr('Start the compass', 'কম্পাস চালু করুন');
+  $('mismatch').hidden = true;
+  if (!done && n >= 2) {
+    const d = n === 2 ? Math.abs(diff(r[0], r[1])) : null;
+    $('mismatch').hidden = false;
+    $('mismatch').innerHTML = n === 2
+      ? tr(`<b>The two readings differ by ${Math.round(d)}°.</b> Steel, cars, wires or a phone cover with a magnet can pull the compass. Move a few steps further from the building and save a third reading.`, `<b>দুটো মাপে ${Math.round(d)}° তফাত হচ্ছে।</b> লোহা, গাড়ি, তার বা চুম্বক লাগানো ফোন কভার কম্পাসকে টেনে নিতে পারে। বিল্ডিং থেকে কয়েক পা দূরে সরে গিয়ে তিন নম্বর মাপটা সেভ করুন।`)
+      : n < 4 ? tr(`<b>The readings still don't agree.</b> Take off any magnetic phone cover, move further from cars and steel, and save one more reading.`, `<b>মাপগুলো এখনও মিলছে না।</b> চুম্বক লাগানো ফোন কভার থাকলে খুলে ফেলুন, গাড়ি আর লোহা থেকে আরও দূরে সরে আরেকটা মাপ সেভ করুন।`)
+              : tr(`<b>The compass keeps giving different answers here.</b> Take the readings again further from the building, or choose the direction by hand below.`, `<b>এখানে কম্পাস বারবার আলাদা দিক দেখাচ্ছে।</b> বিল্ডিং থেকে আরও দূরে গিয়ে আবার মাপুন, নইলে নিচে নিজে দিক বেছে নিন।`);
+  }
+  if (n === 1 && !done) { $('mismatch').hidden = false; $('mismatch').className = 'note ok'; $('mismatch').innerHTML = tr('Reading 1 saved. Now walk two or three steps to the side, face the same way, and save reading 2.', 'প্রথম মাপ সেভ হয়েছে। এবার পাশে দু-তিন পা সরে যান, একই দিকে মুখ করে দাঁড়ান, আর দ্বিতীয় মাপটা সেভ করুন।'); }
+  else $('mismatch').className = 'note warn';
+  $('dirDone').hidden = !done;
+  if (done) $('dirDone').innerHTML = `<b>${tr(`Your front door faces ${dirName(H.facing)} (${H.facing}°).`, `আপনার সদর দরজা ${dirName(H.facing)} মুখী (${H.facing}°)।`)}</b><br>${H.method === 'hand' ? tr('Chosen by hand.', 'নিজে বেছে নেওয়া।') : n === 2 ? tr('Both readings agree.', 'দুটো মাপই মিলেছে।') : H.dirNote ? tr('One reading did not match the others and was left out.', 'একটা মাপ বাকিগুলোর সঙ্গে মেলেনি, তাই সেটা বাদ দেওয়া হয়েছে।') : ''}`;
+  $('redo').hidden = !(n || H.method === 'hand');
+  $('dirNext').disabled = !done;
+  if (done) stopSensor();
+}
+$('redo').onclick = () => { H.readings = []; H.facing = null; H.method = ''; H.manual = null; save(); delete $('sensorStart').dataset.retry; renderDir(); };
+// by hand
+let pick = 90;
+const paintGrid = () => { $('grid8').innerHTML = D8.map(([k, d]) => `<button data-d="${d}">${zn(k)}</button>`).join(''); };
+paintGrid();
+const paintPick = () => { $('fine').value = pick; $('fineOut').textContent = dirName(pick) + ', ' + pick + '°'; document.querySelectorAll('#grid8 button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.d === pick)); };
+$('grid8').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { pick = +b.dataset.d; paintPick(); } });
+$('fine').addEventListener('input', () => { pick = +$('fine').value; paintPick(); });
+$('useManual').onclick = () => { H.facing = pick; H.method = 'hand'; H.manual = pick; H.readings = []; stopSensor(); save(); renderDir(); toast(tr('Direction saved', 'দিক সেভ হয়েছে')); };
+paintPick();
+$('dirBack').onclick = () => show('kind');
+$('dirNext').onclick = () => show('rooms');
+
+/* ----- rooms board ----- */
+const board = $('board'), svg = $('svg');
+let BW = 300, BH = 360, sel = null, showAll = false;
+const PAD = 0.1; // space around the outline for direction letters
+function frameFor(h) {
+  // returns [x0,y0,x1,y1] in board fractions
+  if (h.shape === 'plan' && h.frame) return h.frame;
+  const aw = BW * (1 - 2 * PAD), ah = BH * (1 - 2 * PAD - 0.03);
+  const ratio = h.prop === 'wide' ? 0.66 : h.prop === 'deep' ? 1.5 : 1; // depth / width
+  let w = aw, hh = aw * ratio; if (hh > ah) { hh = ah; w = ah / ratio; }
+  const x0 = (BW - w) / 2 / BW, y0 = (BH * (1 - 0.03) - hh) / 2 / BH;
+  return [x0, y0, x0 + w / BW, y0 + hh / BH];
+}
+const CUT = 0.45;
+function cutRect(h, f) { // the missing corner of the L, board fractions
+  if (h.shape !== 'L') return null;
+  const w = f[2] - f[0], hh = f[3] - f[1];
+  return h.flip ? [f[0], f[1], f[0] + w * CUT, f[1] + hh * CUT] : [f[2] - w * CUT, f[1], f[2], f[1] + hh * CUT];
+}
+function centreOf(h, f) {
+  const cx = (f[0] + f[2]) / 2, cy = (f[1] + f[3]) / 2, c = cutRect(h, f);
+  if (!c) return [cx, cy];
+  const A = (f[2] - f[0]) * BW * (f[3] - f[1]) * BH, a = (c[2] - c[0]) * BW * (c[3] - c[1]) * BH;
+  const ccx = (c[0] + c[2]) / 2, ccy = (c[1] + c[3]) / 2;
+  return [(cx * A - ccx * a) / (A - a), (cy * A - ccy * a) / (A - a)];
+}
+function inside(h, f, x, y) {
+  if (x < f[0] || x > f[2] || y < f[1] || y > f[3]) return false;
+  const c = cutRect(h, f); if (c && x > c[0] && x < c[2] && y > c[1] && y < c[3]) return false;
+  return true;
+}
+// direction of a board point, seen from the centre of the home
+const up = () => norm(H.facing + 180); // the top of the screen
+function bearingAt(x, y, f) { const [cx, cy] = centreOf(H, f); const dx = (x - cx) * BW, dy = (y - cy) * BH; return norm(up() + Math.atan2(dx, -dy) / R); }
+function placeInfo(r) {
+  const f = frameFor(H);
+  if (!inside(H, f, r.x, r.y)) return {v: 'out', z: null};
+  const [cx, cy] = centreOf(H, f), w = f[2] - f[0], hh = f[3] - f[1];
+  if (Math.abs(r.x - cx) < w / 6 && Math.abs(r.y - cy) < hh / 6) return {v: rate(r.type, 'C'), z: 'C'};
+  const b = bearingAt(r.x, r.y, f), z = zoneOf(b);
+  const off = norm(b + 11.25) % 22.5; // 0..22.5 inside the zone
+  let near = null;
+  if (off < 3.5) near = Z16[(Z16.indexOf(z) + 15) % 16]; else if (off > 19) near = Z16[(Z16.indexOf(z) + 1) % 16];
+  const res = {v: rate(r.type, z), z, b};
+  if (near) { res.near = near; res.nearV = rate(r.type, near); }
+  return res;
+}
+function doorInfo() {
+  // the bottom wall faces H.facing; read the door's part of that wall (9 parts, corners shared)
+  const c = Math.round(H.facing / 90) % 4;          // 0 N, 1 E, 2 S, 3 W
+  const w = (c + 3) % 4;                            // order E, S, W, N
+  const s = 1 - H.door;                             // clockwise runs right to left along the bottom
+  const cell = Math.min(8, Math.floor(s * 9)), idx = (w * 8 + cell) % 32;
+  const v = doorV(idx);
+  let hint = '';
+  if (v !== 'best') {
+    let bestCell = null;
+    for (let k = 0; k <= 8; k++) if (doorV((w * 8 + k) % 32) === 'best' && (bestCell === null || Math.abs(k - cell) < Math.abs(bestCell - cell))) bestCell = k;
+    if (bestCell !== null) hint = bestCell > cell ? 'left' : 'right';
+  }
+  const skew = Math.abs(diff(H.facing, c * 90)) > 20;
+  return {v, hint, skew};
+}
+const roomLabel = r => { const same = H.rooms.filter(o => o.type === r.type); const n = same.length > 1 ? ' ' + (same.indexOf(r) + 1) : ''; return rnShort(r.type) + n; };
+const fullLabel = r => { const same = H.rooms.filter(o => o.type === r.type); return rn(r.type) + (same.length > 1 ? ' ' + (same.indexOf(r) + 1) : ''); };
+
+function renderRooms() {
+  document.querySelectorAll('#shapes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.sh === H.shape));
+  document.querySelectorAll('#props button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === 'flip' ? !!H.flip : b.dataset.p === H.prop));
+  $('props').hidden = H.shape === 'plan'; $('flipBtn').hidden = H.shape !== 'L';
+  $('planTools').hidden = H.shape !== 'plan'; $('planHelp').hidden = H.shape !== 'plan' || !H.plan;
+  const names = Object.keys(ROOMS), list = showAll ? names : names.slice(0, FIRST);
+  $('tray').innerHTML = list.map(t => { const n = H.rooms.filter(r => r.type === t).length; return `<button class="chip" data-t="${esc(t)}">+ ${esc(rn(t))}${n ? ` <small>×${n}</small>` : ''}</button>`; }).join('');
+  $('moreRooms').textContent = showAll ? tr('Fewer rooms', 'কম ঘর দেখান') : tr('More rooms (store, study, tanks, parking…)', 'আরও ঘর (স্টোর, পড়ার ঘর, ট্যাঙ্ক, পার্কিং…)');
+  $('roomsNext').disabled = !H.rooms.length;
+}
+function measure() { const b = board.getBoundingClientRect(); if (b.width > 0 && b.height > 0) { BW = b.width; BH = b.height; } } // keep the last size when the board is hidden (only the 5:6 shape matters)
+function drawBoard(skipTokens) {
+  if ($('s-rooms').hidden || !H || H.facing == null) return;
+  if (!board.getBoundingClientRect().width) return; measure();
+  const f = frameFor(H), X = v => v * BW, Y = v => v * BH;
+  const [cx, cy] = centreOf(H, f), c = cutRect(H, f);
+  const pts = c ? (H.flip
+      ? [[f[0], c[3]], [c[2], c[3]], [c[2], f[1]], [f[2], f[1]], [f[2], f[3]], [f[0], f[3]]]
+      : [[f[0], f[1]], [c[0], f[1]], [c[0], c[3]], [f[2], c[3]], [f[2], f[3]], [f[0], f[3]]])
+    : [[f[0], f[1]], [f[2], f[1]], [f[2], f[3]], [f[0], f[3]]];
+  const poly = pts.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ');
+  const far = Math.hypot(BW, BH);
+  const ray = (deg, len) => { const a = (deg - up()) * R; return [X(cx) + Math.sin(a) * len, Y(cy) - Math.cos(a) * len]; };
+  let lines = '';
+  for (let k = 0; k < 16; k++) { const p = ray(11.25 + k * 22.5, far); lines += `<line x1="${X(cx)}" y1="${Y(cy)}" x2="${p[0]}" y2="${p[1]}" class="b-zl"/>`; }
+  let wedge = '';
+  const sr = sel && H.rooms.find(r => r.id === sel);
+  if (sr) { const pi = placeInfo(sr); if (pi.z && pi.z !== 'C') { const zc = Z16.indexOf(pi.z) * 22.5, a = ray(zc - 11.25, far), b2 = ray(zc + 11.25, far); wedge = `<polygon points="${X(cx)},${Y(cy)} ${a[0]},${a[1]} ${b2[0]},${b2[1]}" class="b-wedge"/>`; } }
+  // direction letters around the edge
+  let labs = '';
+  const m = 15;
+  for (const [k, d] of D8) {
+    const a = (d - up()) * R, vx = Math.sin(a), vy = -Math.cos(a);
+    const tx = vx > 0 ? (BW - m - X(cx)) / vx : vx < 0 ? (m - X(cx)) / vx : Infinity;
+    const ty = vy > 0 ? (BH - m - Y(cy)) / vy : vy < 0 ? (m - Y(cy)) / vy : Infinity;
+    const t = Math.min(tx, ty), lx = X(cx) + vx * t, ly = Y(cy) + vy * t;
+    labs += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" class="b-lab${k === 'N' ? ' n' : ''}">${LANG === 'bn' ? BLAB[k] : k}</text>`;
+  }
+  const w = f[2] - f[0], hh = f[3] - f[1];
+  const centre = `<rect x="${X(cx - w / 6)}" y="${Y(cy - hh / 6)}" width="${X(w / 3)}" height="${Y(hh / 3)}" class="b-c"/><text x="${X(cx)}" y="${Y(cy)}" class="b-small">${tr('Centre', 'মাঝখান')}</text>`;
+  const isPlan = H.shape === 'plan';
+  svg.setAttribute('viewBox', `0 0 ${BW} ${BH}`);
+  svg.innerHTML = `<defs><clipPath id="clip"><polygon points="${poly}"/></clipPath></defs>
+    ${isPlan ? '' : `<polygon points="${poly}" class="b-out"/>`}
+    <g clip-path="url(#clip)">${wedge}${lines}${centre}</g>
+    ${isPlan ? `<polygon points="${poly}" class="b-out plan"/>` : `<polygon points="${poly}" class="b-out" style="fill:none"/>`}
+    ${labs}`;
+  // plan image
+  const img = $('planImg');
+  if (isPlan && H.plan) { img.hidden = false; if (img.dataset.src !== H.planId) { img.src = H.plan; img.dataset.src = H.planId; } placePlanImg(); } else img.hidden = true;
+  if (skipTokens) renderInfo(); else drawTokens(f);
+}
+function planBox() { // where the photo sits on the board, fractions
+  const iw = H.planW || 1, ih = H.planH || 1, aw = BW * 0.94, ah = BH * 0.94;
+  const s = Math.min(aw / iw, ah / ih), w = iw * s / BW, h = ih * s / BH;
+  return [(1 - w) / 2, (1 - h) / 2, (1 + w) / 2, (1 + h) / 2];
+}
+function placePlanImg() { const p = planBox(), img = $('planImg'); img.style.left = p[0] * 100 + '%'; img.style.top = p[1] * 100 + '%'; img.style.width = (p[2] - p[0]) * 100 + '%'; img.style.height = (p[3] - p[1]) * 100 + '%'; }
+function drawTokens(f) {
+  let html = H.rooms.map(r => { const pi = placeInfo(r); return `<button class="tok ${pi.v}${r.id === sel ? ' sel' : ''}" data-id="${r.id}" style="left:${r.x * 100}%;top:${r.y * 100}%" aria-label="${esc(fullLabel(r))}: ${vt(pi.v)}">${esc(roomLabel(r))}</button>`; }).join('');
+  const di = doorInfo();
+  const dx = f[0] + (f[2] - f[0]) * H.door, dy = f[3];
+  html += `<button class="tok door${sel === 'door' ? ' sel' : ''}" data-id="door" style="left:${dx * 100}%;top:${dy * 100}%" aria-label="${tr('Front door', 'সদর দরজা')}: ${vt(di.v)}">${tr('Front door', 'সদর দরজা')}</button>`;
+  if (H.shape === 'plan' && H.plan) html += `<div class="hand" data-h="0" style="left:${f[0] * 100}%;top:${f[1] * 100}%"></div><div class="hand" data-h="1" style="left:${f[2] * 100}%;top:${f[3] * 100}%"></div>`;
+  $('tokens').innerHTML = html;
+  renderInfo();
+}
+function renderInfo() {
+  const box = $('info');
+  if (sel === 'door') {
+    const di = doorInfo();
+    const slide = tr('Slide it along the bottom wall to where your door really is.', 'নিচের দেওয়াল বরাবর সরিয়ে আপনার দরজা যেখানে আছে সেখানে আনুন।');
+    const hintTxt = di.hint ? ' ' + tr(`A spot further ${di.hint} is preferred.`, di.hint === 'left' ? 'আরও বাঁদিকে হলে ভালো।' : 'আরও ডানদিকে হলে ভালো।') : '';
+    box.innerHTML = `<span class="t"><b><span class="dot ${di.v}"></span>${tr('Front door', 'সদর দরজা')}: ${vt(di.v)}</b><span class="small">${slide}${hintTxt}</span></span>`;
+    return;
+  }
+  const r = sel && H.rooms.find(x => x.id === sel);
+  if (!r) { box.innerHTML = `<span class="small">${H.rooms.length ? tr('Tap a room on the plan to see its result, or add more rooms below.', 'কোনও ঘরের ফলাফল দেখতে প্ল্যানে সেটার উপর চাপুন, বা নিচ থেকে আরও ঘর যোগ করুন।') : tr('Tap a room below to add it, or drag it straight onto the plan.', 'নিচের কোনও ঘরে চাপলে সেটা যোগ হবে, বা সোজা টেনে প্ল্যানে বসান।')}</span>`; return; }
+  const pi = placeInfo(r);
+  const where = pi.v === 'out' ? tr('Move it inside the outline', 'বাড়ির ছকের ভিতরে আনুন') : zn(pi.z);
+  const nearTxt = pi.near && pi.nearV !== pi.v ? tr(`Close to the ${ZN[pi.near]}, where it would be ${VT_EN[pi.nearV].toLowerCase()}.`, `${ZNB[pi.near]} দিকের খুব কাছে। ওখানে হলে: ${VT_BN[pi.nearV]}।`) : '';
+  box.innerHTML = `<span class="t"><b><span class="dot ${pi.v}"></span>${esc(fullLabel(r))}: ${where}</b><span class="small">${pi.v === 'out' ? '' : vt(pi.v) + tr('. ', '। ')}${nearTxt}</span></span><button id="delTok">${tr('Remove', 'সরান')}</button>`;
+  $('delTok').onclick = () => { H.rooms = H.rooms.filter(x => x.id !== r.id); sel = null; save(); renderRooms(); drawBoard(); };
+}
+// adding, dragging
+function freeSpot() {
+  const f = frameFor(H), [cx, cy] = centreOf(H, f), w = f[2] - f[0], hh = f[3] - f[1];
+  const cands = [];
+  for (let j = 0; j < 5; j++) for (let i = 0; i < 4; i++) cands.push([f[0] + w * (0.15 + i * 0.233), f[1] + hh * (0.12 + j * 0.19)]);
+  cands.sort((a, b) => Math.hypot(b[0] - cx, b[1] - cy) - Math.hypot(a[0] - cx, a[1] - cy));
+  for (const p of cands) if (inside(H, f, p[0], p[1]) && !H.rooms.some(r => Math.abs(r.x - p[0]) < 0.14 && Math.abs(r.y - p[1]) < 0.06)) return p;
+  return [cx + (Math.random() - 0.5) * w * 0.3, f[1] + hh * 0.15];
+}
+function sizeOf(r) { // token size as board fractions
+  const el = $('tokens').querySelector(`[data-id="${r.id}"]`);
+  const w = el ? el.offsetWidth : roomLabel(r).length * 7.6 + 26, h = el ? el.offsetHeight : 34;
+  return [w / (BW || 300), h / (BH || 360)];
+}
+function clashAt(r, x, y) {
+  const [w, h] = sizeOf(r);
+  const f = frameFor(H), door = {id: 'door', x: f[0] + (f[2] - f[0]) * H.door, y: f[3]};
+  const dw = 96 / (BW || 300), dh = 34 / (BH || 360);
+  if (Math.abs(door.x - x) < (w + dw) / 2 + 0.01 && Math.abs(door.y - y) < (h + dh) / 2 + 0.01) return true;
+  return H.rooms.some(q => { if (q === r) return false; const [w2, h2] = sizeOf(q); return Math.abs(q.x - x) < (w + w2) / 2 + 0.008 && Math.abs(q.y - y) < (h + h2) / 2 + 0.006; });
+}
+function unOverlap(r) { // nudge a room to the nearest free spot so labels never sit on each other
+  measure();
+  if (!clashAt(r, r.x, r.y)) return;
+  const f = frameFor(H), wasIn = inside(H, f, r.x, r.y);
+  for (let k = 1; k <= 20; k++) for (let a = 0; a < 16; a++) {
+    const ang = a * Math.PI / 8, x = r.x + Math.cos(ang) * k * 0.015, y = r.y + Math.sin(ang) * k * 0.015;
+    if (x < 0.04 || x > 0.96 || y < 0.04 || y > 0.96) continue;
+    if (wasIn && !inside(H, f, x, y)) continue;
+    if (!clashAt(r, x, y)) { r.x = x; r.y = y; return; }
+  }
+}
+const toBoard = e => { const b = board.getBoundingClientRect(); return [Math.min(0.98, Math.max(0.02, (e.clientX - b.left) / b.width)), Math.min(0.98, Math.max(0.02, (e.clientY - b.top) / b.height))]; };
+let drag = null;
+$('tray').addEventListener('pointerdown', e => {
+  const c = e.target.closest('.chip'); if (!c) return;
+  drag = {kind: 'chip', type: c.dataset.t, x0: e.clientX, y0: e.clientY, id: e.pointerId, r: null, el: c};
+  try { c.setPointerCapture(e.pointerId); } catch {}
+});
+$('tokens').addEventListener('pointerdown', e => {
+  const t = e.target.closest('.tok,.hand'); if (!t) return;
+  e.preventDefault();
+  if (t.classList.contains('hand')) drag = {kind: 'hand', h: +t.dataset.h, id: e.pointerId, el: t};
+  else { const id = t.dataset.id; sel = id; drag = {kind: id === 'door' ? 'door' : 'tok', rid: id, id: e.pointerId, el: t, moved: false, x0: e.clientX, y0: e.clientY}; t.classList.add('drag', 'sel'); document.querySelectorAll('.tok.sel').forEach(o => o !== t && o.classList.remove('sel')); renderInfo(); }
+  try { t.setPointerCapture(e.pointerId); } catch {}
+});
+addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (drag.kind === 'chip') {
+    if (!drag.r && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 10) {
+      const [x, y] = toBoard(e); drag.r = {id: uid(), type: drag.type, x, y}; H.rooms.push(drag.r); sel = drag.r.id; renderRooms(); drawBoard();
+    }
+    if (drag.r) { e.preventDefault(); [drag.r.x, drag.r.y] = toBoard(e); moveEl(drag.r); }
+    return;
+  }
+  e.preventDefault();
+  const [x, y] = toBoard(e);
+  if (drag.kind === 'tok') { const r = H.rooms.find(q => q.id === drag.rid); if (!r) return; if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 4) drag.moved = true; r.x = x; r.y = y; moveEl(r); }
+  else if (drag.kind === 'door') { const f = frameFor(H); H.door = Math.min(0.97, Math.max(0.03, (x - f[0]) / (f[2] - f[0]))); drag.el.style.left = (f[0] + (f[2] - f[0]) * H.door) * 100 + '%'; renderInfo(); }
+  else if (drag.kind === 'hand') {
+    const f = H.frame.slice(), p = planBox();
+    const cx = Math.min(p[2], Math.max(p[0], x)), cy = Math.min(p[3], Math.max(p[1], y));
+    if (drag.h === 0) { f[0] = Math.min(cx, f[2] - 0.15); f[1] = Math.min(cy, f[3] - 0.15); } else { f[2] = Math.max(cx, f[0] + 0.15); f[3] = Math.max(cy, f[1] + 0.15); }
+    H.frame = f; drawBoard();
+  }
+}, {passive: false});
+let rafM = 0;
+function moveEl(r) {
+  const el = $('tokens').querySelector(`[data-id="${r.id}"]`);
+  if (el) { el.style.left = r.x * 100 + '%'; el.style.top = r.y * 100 + '%'; const pi = placeInfo(r); el.className = `tok ${pi.v} sel drag`; }
+  cancelAnimationFrame(rafM); rafM = requestAnimationFrame(() => drawBoard(true));
+}
+function endDrag(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null;
+  if (d.kind === 'chip') {
+    if (!d.r) { const [x, y] = freeSpot(); const r = {id: uid(), type: d.type, x, y}; H.rooms.push(r); unOverlap(r); sel = r.id; toast(tr('Now drag ' + r.type.toLowerCase() + ' to its place', 'এবার ' + rn(r.type) + ' টেনে ঠিক জায়গায় বসান')); }
+    else unOverlap(d.r);
+  } else if (d.kind === 'tok') { const r = H.rooms.find(q => q.id === d.rid); if (r && d.moved) unOverlap(r); }
+  save(); renderRooms(); drawBoard();
+}
+addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDrag);
+// keyboard: arrows move the selected room
+board.addEventListener('keydown', e => {
+  const k = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key]; if (!k || !sel) return;
+  e.preventDefault();
+  if (sel === 'door') { H.door = Math.min(0.97, Math.max(0.03, H.door + k[0] * 0.02)); }
+  else { const r = H.rooms.find(q => q.id === sel); if (!r) return; r.x = Math.min(0.98, Math.max(0.02, r.x + k[0] * 0.02)); r.y = Math.min(0.98, Math.max(0.02, r.y + k[1] * 0.02)); }
+  save(); drawBoard(); board.querySelector(`[data-id="${sel}"]`)?.focus();
+});
+$('tokens').addEventListener('click', e => { const t = e.target.closest('.tok'); if (t) { sel = t.dataset.id; drawBoard(); } });
+board.addEventListener('pointerdown', e => { if (!e.target.closest('.tok,.hand') && sel) { sel = null; drawBoard(); } });
+// shape controls
+function refit(fn) { // keep rooms in the same place relative to the outline
+  measure(); const a = frameFor(H); fn(); const b = frameFor(H);
+  H.rooms.forEach(r => { const u = (r.x - a[0]) / (a[2] - a[0]), v = (r.y - a[1]) / (a[3] - a[1]); r.x = Math.min(0.98, Math.max(0.02, b[0] + u * (b[2] - b[0]))); r.y = Math.min(0.98, Math.max(0.02, b[1] + v * (b[3] - b[1]))); });
+  save(); renderRooms(); drawBoard();
+}
+$('shapes').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const sh = b.dataset.sh; if (sh === 'plan' && !H.plan) { H.shape = 'plan'; save(); renderRooms(); drawBoard(); $('planFile').click(); return; } refit(() => { H.shape = sh; }); });
+$('props').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.p === 'flip') refit(() => { H.flip = !H.flip; }); else refit(() => { H.prop = b.dataset.p; }); });
+$('moreRooms').onclick = () => { showAll = !showAll; renderRooms(); };
+// plan photo
+function setPlanFromCanvas(cv) {
+  let q = 0.82, url = cv.toDataURL('image/jpeg', q);
+  while (url.length > 900000 && q > 0.4) { q -= 0.12; url = cv.toDataURL('image/jpeg', q); }
+  H.plan = url; H.planId = uid(); H.planW = cv.width; H.planH = cv.height; H.shape = 'plan';
+  measure(); const p = planBox(); H.frame = [p[0] + 0.02, p[1] + 0.02, p[2] - 0.02, p[3] - 0.02];
+  save(); renderRooms(); drawBoard();
+}
+$('planFile').addEventListener('change', () => {
+  const file = $('planFile').files[0]; $('planFile').value = ''; if (!file) return;
+  if (!/^image\//.test(file.type)) { toast(tr('Please choose a photo or picture of the plan.', 'প্ল্যানের একটা ছবি বেছে নিন।')); return; }
+  const url = URL.createObjectURL(file), im = new Image();
+  im.onload = () => {
+    const s = Math.min(1, 1400 / Math.max(im.naturalWidth, im.naturalHeight));
+    const cv = document.createElement('canvas'); cv.width = Math.round(im.naturalWidth * s); cv.height = Math.round(im.naturalHeight * s);
+    cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url); setPlanFromCanvas(cv); toast(tr('Plan added. Turn it if the front door is not at the bottom.', 'প্ল্যান যোগ হয়েছে। সদর দরজা নিচে না থাকলে প্ল্যানটা ঘোরান।'));
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); toast(tr('This photo could not be opened. Try a JPG or PNG.', 'এই ছবিটা খোলা গেল না। JPG বা PNG ছবি দিন।')); };
+  im.src = url;
+});
+$('rot').onclick = () => {
+  if (!H.plan) { $('planFile').click(); return; }
+  const im = new Image();
+  im.onload = () => { const cv = document.createElement('canvas'); cv.width = im.naturalHeight; cv.height = im.naturalWidth; const g = cv.getContext('2d'); g.translate(cv.width, 0); g.rotate(Math.PI / 2); g.drawImage(im, 0, 0); setPlanFromCanvas(cv); };
+  im.src = H.plan;
+};
+new ResizeObserver(() => drawBoard()).observe(board);
+$('roomsBack').onclick = () => show('dir');
+$('roomsNext').onclick = () => show('result');
+
+/* ----- result ----- */
+const KINDTXT_EN = {build: 'Going to build', buy: 'Going to buy', live: 'Already living there'};
+const KINDTXT_BN = {build: 'বানাতে চলেছি', buy: 'কিনতে চলেছি', live: 'এখন সেখানেই থাকি'};
+const kindTxt = k => (LANG === 'bn' ? KINDTXT_BN : KINDTXT_EN)[k] || '';
+function results() {
+  measure();
+  const items = H.rooms.map(r => { const pi = placeInfo(r); return {r, ...pi, name: fullLabel(r)}; });
+  const di = doorInfo();
+  return {items, di};
+}
+function lineFor(it) { return LANG === 'bn' ? lineForBn(it) : lineForEn(it); }
+function lineForBn(it) {
+  if (it.v === 'out') return {t: `${it.name} বাড়ির ছকের বাইরে আছে`, w: 'চেক করতে হলে আগের ধাপে গিয়ে এটাকে বাড়ির ভিতরে আনুন।'};
+  const at = znAt(it.z);
+  const why = it.z === 'C' && it.v === 'avoid' ? CENTRE_WHYB : (WHYB[it.r.type] || `বাস্তু মতে এটার জন্য ${prefText(it.r.type)} দিক ভালো।`);
+  const near = it.near && it.nearV !== it.v ? ` এটা ${ZNB[it.near]} দিকের খুব কাছে, তাই প্ল্যানে একবার মিলিয়ে নিন।` : '';
+  const t = `${it.name} ${at}`;
+  if (it.v === 'best') return {t, w: why + near};
+  if (it.v === 'avoid') return {t, w: `এখানে সাধারণত রাখা হয় না। ভালো দিক: ${prefText(it.r.type)}।${near}`};
+  if (it.v === 'ok') return {t, w: `চলতে পারে। সবচেয়ে ভালো দিক: ${prefText(it.r.type)}।${near}`};
+  return {t, w: `এই জায়গার জন্য বাঁধা নিয়ম নেই।${near}`};
+}
+function lineForEn(it) {
+  if (it.v === 'out') return {t: `${it.name} is outside the outline`, w: 'Go back and move it inside the home to check it.'};
+  const where = it.z === 'C' ? 'the centre' : 'the ' + ZN[it.z];
+  const why = it.z === 'C' && it.v === 'avoid' ? CENTRE_WHY : (WHY[it.r.type] || `Tradition prefers the ${prefText(it.r.type)} for this.`);
+  const near = it.near && it.nearV !== it.v ? ` It sits close to the ${ZN[it.near]}, so check it on the plan.` : '';
+  if (it.v === 'best') return {t: `${it.name} in ${where}`, w: why + near};
+  if (it.v === 'avoid') return {t: `${it.name} in ${where}`, w: `Usually avoided here. Preferred: ${prefText(it.r.type)}.${near}`};
+  if (it.v === 'ok') return {t: `${it.name} in ${where}`, w: `Acceptable. The first choice is the ${prefText(it.r.type)}.${near}`};
+  return {t: `${it.name} in ${where}`, w: `No firm rule for this place.${near}`};
+}
+function reportText(res) {
+  const {items, di} = res, L = [];
+  if (LANG === 'bn') {
+    L.push('RevRoom Compass নিজে চেক' + (H.name ? ': ' + H.name : ''));
+    L.push(kindTxt(H.kind) + '। সদর দরজা ' + dirName(H.facing) + ' মুখী (' + H.facing + '°' + (H.method === 'hand' ? ', নিজে বেছে নেওয়া' : '') + ')।');
+    L.push('সদর দরজার জায়গা: ' + vt(di.v));
+    items.forEach(it => L.push(it.name + ': ' + (it.v === 'out' ? 'বসানো হয়নি' : zn(it.z) + ', ' + vt(it.v))));
+    return L.join('\n');
+  }
+  L.push('RevRoom Compass self check' + (H.name ? ': ' + H.name : ''));
+  L.push(KINDTXT_EN[H.kind] + '. Front door faces ' + dirName(H.facing) + ' (' + H.facing + '°' + (H.method === 'hand' ? ', chosen by hand' : '') + ').');
+  L.push('Front door position: ' + VT_EN[di.v]);
+  items.forEach(it => L.push(it.name + ': ' + (it.v === 'out' ? 'not placed' : (it.z === 'C' ? 'Centre' : ZN[it.z]) + ', ' + VT_EN[it.v])));
+  return L.join('\n');
+}
+/* ----- plan upload for the ₹799 plan check (private Supabase store, public key only) ----- */
+const SB = 'https://cffrdtyyuhcbipwdvxcf.supabase.co';
+const SB_KEY = 'sb_publishable_6P0hg0f9OxAdUhkIcpi14w_HR1dsDHk'; // public key: it can only add uploads, never read them
+const SB_H = {apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY};
+const MAXB = 3 * 1024 * 1024;
+const PTYPES = {'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf'};
+const uuid4 = () => crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = crypto.getRandomValues(new Uint8Array(1))[0] & 15; return (c === 'x' ? r : (r & 3) | 8).toString(16); });
+async function sbFetch(path, opt) {
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 30000);
+  try { const r = await fetch(SB + path, {...opt, signal: ctl.signal}); return r; } finally { clearTimeout(tm); }
+}
+async function uploadPlan(file, name, phone, home, report) {
+  const id = uuid4(), d = new Date(), day = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+  const path = `${day}/${id}.${PTYPES[file.type]}`;
+  const up = await sbFetch(`/storage/v1/object/plans/${path}`, {method: 'POST', headers: {...SB_H, 'Content-Type': file.type, 'x-upsert': 'false'}, body: file});
+  if (!up.ok) throw new Error('file ' + up.status);
+  const row = await sbFetch('/rest/v1/plan_uploads', {method: 'POST', headers: {...SB_H, 'Content-Type': 'application/json', Prefer: 'return=minimal'},
+    body: JSON.stringify({id, name, phone, file_path: path, file_type: file.type, home_name: (home.name || '').slice(0, 100), home_kind: home.kind || null,
+      facing: home.facing == null ? null : inEn(() => dirName(home.facing)) + ' ' + home.facing + '°', report: (report || '').slice(0, 5900)})});
+  if (!row.ok) throw new Error('row ' + row.status);
+  return id;
+}
+async function markPlanPaid(h) {
+  if (!h || !h.planUpload || !h.planPaid || h.planMarked) return;
+  try {
+    const r = await sbFetch('/rest/v1/rpc/mark_plan_paid', {method: 'POST', headers: {...SB_H, 'Content-Type': 'application/json'}, body: JSON.stringify({upload_id: h.planUpload, pid: String(h.planPaid)})});
+    if (r.ok) { h.planMarked = true; saveNow(); }
+  } catch {}
+}
+function planForm(paidAlready) {
+  return `<div class="upl" id="upl">
+    <p class="lockline">${paidAlready ? tr('Your plan check is paid. Upload your plan to start it.', 'আপনার প্ল্যান চেকের টাকা দেওয়া হয়ে গেছে। শুরু করতে প্ল্যানটা আপলোড করুন।') : tr('Plan check by RevRoom: upload your plan, then pay.', 'RevRoom-এর প্ল্যান চেক: আগে প্ল্যান আপলোড করুন, তারপর পেমেন্ট।')}</p>${paidAlready ? '' : `<p class="price">${offer('plan')}</p>`}
+    <p class="small">${tr('One flat, or one floor of a house, per check. A photo or PDF, up to 3 MB.', 'একটা চেকে একটা ফ্ল্যাট, বা বাড়ির একটা ফ্লোর। ছবি বা PDF, 3 MB পর্যন্ত।')}</p>
+    <label class="btn" for="upFile">${tr('Choose plan (photo or PDF)', 'প্ল্যান বেছে নিন (ছবি বা PDF)')}</label><input type="file" id="upFile" accept="image/jpeg,image/png,image/webp,application/pdf" hidden>
+    <p class="small" id="upName">${tr('No file chosen yet.', 'এখনও কোনও ফাইল বাছা হয়নি।')}</p>
+    <label>${tr('Your name', 'আপনার নাম')}<input id="upWho" maxlength="60" autocomplete="name"></label>
+    <label>${tr('Your phone number', 'আপনার ফোন নম্বর')}<input id="upPhone" type="tel" inputmode="tel" maxlength="15" autocomplete="tel" placeholder="${tr('10-digit mobile number', '10 সংখ্যার মোবাইল নম্বর')}"></label>
+    <button class="btn main" id="upGo">${paidAlready ? tr('Upload my plan', 'প্ল্যান আপলোড করুন') : tr('Upload plan and pay ₹799', 'প্ল্যান আপলোড করে ₹799 দিন')}</button>
+    <p class="small" id="upMsg" role="status"></p>
+    <p class="price">${paidAlready ? tr('RevRoom marks the rooms on your plan for an exact result. Payment is taken by Instamojo.', 'একদম ঠিক ফলাফলের জন্য RevRoom আপনার প্ল্যানে ঘরগুলো দাগ দিয়ে দেখাবে। পেমেন্ট হয় Instamojo-তে।') : tr('RevRoom marks the rooms on your plan for an exact result, and your self check opens too. Payment is taken by Instamojo.', 'একদম ঠিক ফলাফলের জন্য RevRoom আপনার প্ল্যানে ঘরগুলো দাগ দিয়ে দেখাবে, আর আপনার নিজের চেকের ফলাফলও খুলে যাবে। পেমেন্ট হয় Instamojo-তে।')}</p>
+  </div>`;
+}
+const planDone = () => `<div class="note ok"><b>${tr('Plan uploaded successfully.', 'প্ল্যান আপলোড হয়ে গেছে।')}</b><br>${tr('RevRoom will check your plan and contact you on the phone number you gave.', 'RevRoom আপনার প্ল্যান দেখে আপনার দেওয়া ফোন নম্বরে যোগাযোগ করবে।')}</div>`;
+function wirePlanForm(txt) {
+  const f = $('upFile'); if (!f) return;
+  let file = null;
+  const say = (t, bad) => { $('upMsg').textContent = t; $('upMsg').style.color = bad ? '#F0A59C' : ''; };
+  f.onchange = () => {
+    file = null; const x = f.files && f.files[0]; if (!x) return;
+    if (!PTYPES[x.type]) { $('upName').textContent = tr('No file chosen yet.', 'এখনও কোনও ফাইল বাছা হয়নি।'); say(tr('Please choose a JPG, PNG or WEBP photo, or a PDF.', 'JPG, PNG বা WEBP ছবি, বা একটা PDF বেছে নিন।'), true); f.value = ''; return; }
+    if (x.size > MAXB) { $('upName').textContent = tr('No file chosen yet.', 'এখনও কোনও ফাইল বাছা হয়নি।'); say(tr(`This file is ${(x.size / 1048576).toFixed(1)} MB. Please choose one up to 3 MB.`, `এই ফাইলটা ${(x.size / 1048576).toFixed(1)} MB। 3 MB পর্যন্ত একটা ফাইল বেছে নিন।`), true); f.value = ''; return; }
+    if (x.size < 200) { say(tr('This file looks empty. Please choose another.', 'ফাইলটা ফাঁকা মনে হচ্ছে। অন্য একটা বেছে নিন।'), true); f.value = ''; return; }
+    file = x; $('upName').textContent = x.name + ' · ' + (x.size / 1048576).toFixed(1) + ' MB'; say('');
+  };
+  $('upGo').onclick = async () => {
+    const name = $('upWho').value.trim(), phone = $('upPhone').value.replace(/[^0-9+]/g, '');
+    if (!file) return say(tr('Please choose your plan first.', 'আগে আপনার প্ল্যানটা বেছে নিন।'), true);
+    if (name.length < 2) return say(tr('Please write your name.', 'আপনার নাম লিখুন।'), true);
+    if (!/^\+?[0-9]{10,13}$/.test(phone)) return say(tr('Please write a 10-digit phone number.', '10 সংখ্যার ফোন নম্বর লিখুন।'), true);
+    if (navigator.onLine === false) return say(tr('You seem to be offline. Connect to the internet and try again.', 'মনে হচ্ছে ইন্টারনেট নেই। ইন্টারনেট চালু করে আবার চেষ্টা করুন।'), true);
+    const paidAlready = !!H.planPaid, btn = $('upGo'); btn.disabled = true; say(tr('Uploading your plan…', 'আপনার প্ল্যান আপলোড হচ্ছে…'));
+    let id;
+    try { id = await uploadPlan(file, name, phone, H, inEn(() => reportText(results()))); }
+    catch (e) {
+      btn.disabled = false;
+      const waL = `<a class="link" href="${wa(tr("Hi RevRoom, I'd like a plan check but the upload did not work.", 'নমস্কার RevRoom, আমি প্ল্যান চেক করাতে চাই, কিন্তু আপলোড হচ্ছে না।'))}" target="_blank" rel="noopener">${tr('message RevRoom on WhatsApp', 'WhatsApp-এ RevRoom-কে মেসেজ করুন')}</a>`;
+      $('upMsg').innerHTML = tr(`Your plan did not upload, and you have not been charged. Check your internet and try again. If it still does not work, ${waL}.`, `আপনার প্ল্যান আপলোড হয়নি, আর আপনার কোনও টাকা কাটা হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন। তাও না হলে ${waL}।`);
+      $('upMsg').style.color = '#F0A59C'; return;
+    }
+    H.planUpload = id; saveNow();
+    if (paidAlready) { await markPlanPaid(H); renderResult(); toast(tr('Plan uploaded successfully', 'প্ল্যান আপলোড হয়ে গেছে')); return; }
+    say(tr('Plan received. Opening the payment page…', 'প্ল্যান চলে গেছে। এবার পেমেন্টের পেজ খুলছে…'));
+    S.pending = {item: 'plan', home: H.id, upload: id, at: Date.now()}; saveNow();
+    if (framed) { applyPayment('plan', 'TEST-' + uid(), 'Credit'); return; }
+    location.href = PAY.plan;
+  };
+}
+/* ----- paying and unlocking ----- */
+const framed = window.self !== window.top;
+function payBtn(item, label, main) {
+  // in the claude.ai preview the payment page could not come back here, so it never opens: a test unlock stands in
+  if (framed) return `<button class="btn${main ? ' main' : ''}" disabled>${label}</button><button class="link" data-test="${item}">${tr('Try the unlock without paying (preview only)', 'টাকা না দিয়ে খুলে দেখুন (শুধু প্রিভিউতে)')}</button>`;
+  if (PAY[item]) return `<a class="btn${main ? ' main' : ''}" href="${esc(PAY[item])}" data-pay="${item}">${label}</a>`;
+  return `<button class="btn${main ? ' main' : ''}" disabled>${label} ${tr('(payment opens soon)', '(পেমেন্ট শিগগিরই চালু হবে)')}</button>`;
+}
+function unlock(h) { if (!h || h.unlocked || S.credits < 1) return false; S.credits--; h.unlocked = Date.now(); saveNow(); return true; }
+function applyPayment(item, pid, status) {
+  if (status && /fail/i.test(status)) { toast(tr('The payment did not go through. You can try again.', 'পেমেন্ট হয়নি। আপনি আবার চেষ্টা করতে পারেন।')); return false; }
+  if (pid && S.paid.some(p => p.pid === pid)) { toast(tr('This payment is already counted.', 'এই পেমেন্টটা আগেই যোগ হয়ে গেছে।')); return false; }
+  if (!pid && !S.pending) { toast(tr('We could not confirm a payment. If you paid, message RevRoom on WhatsApp.', 'পেমেন্ট হয়েছে কিনা বোঝা গেল না। টাকা দিয়ে থাকলে WhatsApp-এ RevRoom-কে মেসেজ করুন।')); return false; }
+  S.paid.push({item, pid: pid || '', at: Date.now()});
+  const target = S.homes.find(h => h.id === (S.pending && S.pending.home)) || H;
+  if (!(item === 'plan' && target && target.unlocked)) S.credits += GRANT[item]; // a plan check on an open home adds no spare check
+  const upl = S.pending && S.pending.upload;
+  S.pending = null;
+  if (item === 'plan') S.planPid = pid || 'paid';
+  if (target && target.rooms.length) {
+    if (item === 'plan') { target.planPaid = pid || 'paid'; if (upl) target.planUpload = upl; }
+    unlock(target);
+    H = target; S.cur = target.id; saveNow(); show('result');
+    if (item === 'plan') markPlanPaid(target);
+    toast(item === 'pack3' ? tr(`Payment received. This home is unlocked, and you have ${S.credits} more check${S.credits === 1 ? '' : 's'}.`, `পেমেন্ট হয়ে গেছে। এই বাড়ির ফলাফল খুলে গেছে, আর আপনার আরও ${S.credits}টা চেক বাকি আছে।`) : item === 'plan' && target.planUpload ? tr('Payment received. Plan uploaded successfully.', 'পেমেন্ট হয়ে গেছে। প্ল্যান আপলোড হয়ে গেছে।') : tr('Payment received. Thank you!', 'পেমেন্ট হয়ে গেছে। ধন্যবাদ!'));
+  } else {
+    saveNow(); show('home');
+    toast(tr(`Payment received. You have ${S.credits} check${S.credits === 1 ? '' : 's'} to use.`, `পেমেন্ট হয়ে গেছে। আপনার ${S.credits}টা চেক ব্যবহার করা বাকি আছে।`));
+  }
+  return true;
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-pay]');
+  if (a) { S.pending = {item: a.dataset.pay, home: H && H.id, at: Date.now()}; saveNow(); }
+  const t = e.target.closest('[data-test]');
+  if (t && framed) { S.pending = {item: t.dataset.test, home: H && H.id, at: Date.now()}; applyPayment(t.dataset.test, 'TEST-' + uid(), 'Credit'); }
+});
+const REMEDY = () => tr('Remedies advice from ₹1,999. Remedy items, if needed, are charged separately.', 'প্রতিকারের পরামর্শ ₹1,999 থেকে। প্রতিকারের জিনিস লাগলে তার দাম আলাদা।');
+function renderLocked(res) {
+  const n = res.items.length;
+  $('report').innerHTML = `
+    <div class="sum">
+      <span class="small">${esc(kindTxt(H.kind))}${H.name ? ' · ' + esc(H.name) : ''}</span>
+      <h2>${tr('Your check is ready.', 'আপনার চেক তৈরি।')}</h2>
+      <span class="small">${tr(`${n} room${n === 1 ? '' : 's'} and the front door, which faces ${dirName(H.facing)}.`, `${n}টা ঘর আর সদর দরজা, যেটা ${dirName(H.facing)} মুখী।`)}</span>
+      <p class="lockline">${tr('Unlock it to see which rooms sit well, which to look at, and why.', 'খুললে দেখতে পাবেন কোন ঘরগুলো ঠিক জায়গায় আছে, কোনগুলো দেখে নেওয়া দরকার, আর কেন।')}</p>
+    </div>`;
+  const use = S.credits > 0 ? `<button class="btn main" id="useCredit">${tr(`Use 1 of your ${S.credits} check${S.credits === 1 ? '' : 's'} on this home`, `আপনার ${S.credits}টা চেকের 1টা এই বাড়িতে ব্যবহার করুন`)}</button>` : '';
+  $('next').innerHTML = `<h3>${tr('See your result', 'আপনার ফলাফল দেখুন')}</h3>${use}
+    ${payBtn('self', tr('See my result', 'আমার ফলাফল দেখুন'), !use)}<p class="price">${offer('self')}<br>${tr('For this home.', 'এই বাড়ির জন্য।')}</p>
+    ${payBtn('pack3', tr('Compare 3 flats', '3টে ফ্ল্যাট মিলিয়ে দেখুন'), false)}<p class="price">${offer('pack3')}<br>${tr('3 checks, to see up to 3 homes side by side.', '3টে চেক, 3টে পর্যন্ত বাড়ি পাশাপাশি মিলিয়ে দেখার জন্য।')}</p>
+    ${planForm(false)}
+    <a class="btn" href="${wa(tr("Hi RevRoom, I'd like remedies advice for my home.", 'নমস্কার RevRoom, আমি আমার বাড়ির জন্য প্রতিকারের পরামর্শ চাই।'))}" target="_blank" rel="noopener">${tr('Ask about remedies on WhatsApp', 'প্রতিকারের ব্যাপারে WhatsApp-এ জিজ্ঞেস করুন')}</a><p class="price">${REMEDY()}</p>
+    <p class="price">${tr('Payments are taken by Instamojo. After paying, you come back here and your result opens on this phone.', 'পেমেন্ট হয় Instamojo-তে। টাকা দেওয়ার পরে এখানে ফিরে আসবেন, আর এই ফোনেই ফলাফল খুলে যাবে।')}</p>`;
+  if (use) $('useCredit').onclick = () => { unlock(H); renderResult(); toast(tr('Unlocked', 'খুলে গেছে')); };
+  wirePlanForm(reportText(res));
+  $('copy').hidden = true; $('print').hidden = true;
+}
+function renderResult() {
+  const res = results(), {items, di} = res;
+  if (!H.unlocked) return renderLocked(res);
+  $('copy').hidden = false; $('print').hidden = framed;
+  const good = items.filter(i => i.v === 'best'), fine = items.filter(i => i.v === 'ok' || i.v === 'none'), look = items.filter(i => i.v === 'avoid'), out = items.filter(i => i.v === 'out');
+  const doorIt = LANG === 'bn'
+    ? {t: 'সদর দরজা', w: di.v === 'best' ? 'বাস্তু মতে দেওয়ালের এই অংশে সদর দরজা ভালো।' : di.v === 'avoid' ? `দেওয়ালের এই অংশে সাধারণত সদর দরজা রাখা হয় না।${di.hint ? (di.hint === 'left' ? ' একই দেওয়ালে আরও বাঁদিকে হলে ভালো।' : ' একই দেওয়ালে আরও ডানদিকে হলে ভালো।') : ''}` : di.v === 'ok' ? 'এখন অনেক বাস্তু বিশেষজ্ঞ দেওয়ালের এই অংশে সদর দরজা মেনে নেন।' : 'দেওয়ালের এই অংশের জন্য বাঁধা নিয়ম নেই।'}
+    : {t: 'Front door', w: di.v === 'best' ? 'This part of the wall is traditionally favoured for the main door.' : di.v === 'avoid' ? `This part of the wall is usually avoided for the main door.${di.hint ? ' A spot further ' + di.hint + ' along the same wall is preferred.' : ''}` : di.v === 'ok' ? 'Many consultants today accept this part of the wall for the main door.' : 'No firm rule for this part of the wall.'};
+  if (di.skew) doorIt.w += tr(' Your home faces between two directions, so treat the door result as a guide.', ' আপনার বাড়ি দুটো দিকের মাঝামাঝি মুখ করে আছে, তাই দরজার ফলাফলটা মোটামুটি হিসেবে ধরুন।');
+  const nGood = good.length + (di.v === 'best'), nLook = look.length + (di.v === 'avoid'), nFine = fine.length + (di.v === 'ok' || di.v === 'none');
+  const block = (title, arr, cls) => arr.length ? `<div class="grp"><h3>${title}</h3>${arr.map(x => `<div class="it2 ${cls}"><b>${esc(x.t)}</b><span class="w">${esc(x.w)}</span></div>`).join('')}</div>` : '';
+  const toL = a => a.map(lineFor);
+  $('report').innerHTML = `
+    <div class="sum">
+      <span class="small">${esc(kindTxt(H.kind))}${H.name ? ' · ' + esc(H.name) : ''}</span>
+      <h2>${tr(`Your home has ${nGood} good point${nGood === 1 ? '' : 's'} and ${nLook} point${nLook === 1 ? '' : 's'} to look at.`, `আপনার বাড়িতে ${nGood}টা ভালো দিক আর ${nLook}টা দেখে নেওয়ার মতো দিক আছে।`)}</h2>
+      <span class="small">${tr(`Front door faces ${dirName(H.facing)}, ${H.facing}°${H.method === 'hand' ? ' (chosen by hand)' : ''}`, `সদর দরজা ${dirName(H.facing)} মুখী, ${H.facing}°${H.method === 'hand' ? ' (নিজে বেছে নেওয়া)' : ''}`)}</span>
+      <div class="counts"><div class="g"><b>${nGood}</b>${tr('Good', 'ভালো')}</div><div class="o"><b>${nFine}</b>${tr('Fine', 'চলবে')}</div><div class="a"><b>${nLook}</b>${tr('To look at', 'দেখে নিন')}</div></div>
+    </div>
+    ${block(tr('Points to look at', 'যেগুলো দেখে নেওয়া দরকার'), [...(di.v === 'avoid' ? [doorIt] : []), ...toL(look)], 'avoid')}
+    ${block(tr('Good points', 'ভালো দিকগুলো'), [...(di.v === 'best' ? [doorIt] : []), ...toL(good)], 'best')}
+    ${block(tr('Fine', 'চলবে'), [...(di.v === 'ok' || di.v === 'none' ? [doorIt] : []), ...toL(fine)], 'ok')}
+    ${block(tr('Not checked', 'চেক করা হয়নি'), toL(out), '')}
+    <p class="fine-print">${tr("This is a self check, based on where you placed the rooms by eye. Vastu is a traditional practice: this check describes its traditional preferences and doesn't predict anything about your life. For an exact check, RevRoom can mark it on your plan.", 'এটা নিজে করা চেক। আপনি আন্দাজে ঘরগুলো যেখানে বসিয়েছেন, সেটা দেখেই ফলাফল। বাস্তু একটা পুরনো রীতি। এই চেক শুধু বাস্তুর নিয়মগুলো জানায়, আপনার জীবনে কী হবে তা বলে না। একদম ঠিক ফলাফলের জন্য RevRoom আপনার প্ল্যানে দাগ দিয়ে দেখিয়ে দিতে পারে।')}</p>`;
+  const txt = reportText(res);
+  const msg = (en, bn) => tr(`Hi RevRoom, I'd like ${en}.\n\n${txt}`, `নমস্কার RevRoom, আমি ${bn}।\n\n${txt}`);
+  const remedies = `<a class="btn ${look.length || di.v === 'avoid' ? 'main' : ''}" href="${wa(msg('remedies advice', 'প্রতিকারের পরামর্শ চাই'))}" target="_blank" rel="noopener">${tr('Get remedies advice on WhatsApp', 'WhatsApp-এ প্রতিকারের পরামর্শ নিন')}</a><p class="price">${REMEDY()}</p>`;
+  const redesign = `<a class="btn main" href="${wa(msg('a quote to redesign my plan to Vastu', 'বাস্তু মেনে আমার প্ল্যান নতুন করে সাজানোর খরচ জানতে চাই'))}" target="_blank" rel="noopener">${tr('Redesign it to Vastu', 'বাস্তু মেনে নতুন করে সাজান')}</a><p class="price">${tr('From ₹2,999, before you start building.', '₹2,999 থেকে, বাড়ি বানানো শুরুর আগে।')}</p>`;
+  const planChk = H.planPaid && H.planUpload ? planDone() : planForm(!!H.planPaid);
+  const opts = H.planPaid ? planChk + remedies + (H.kind === 'build' ? redesign : '') : H.kind === 'build' ? redesign + remedies + planChk : remedies + planChk;
+  $('next').innerHTML = `<h3>${tr('What would you like to do?', 'এবার কী করতে চান?')}</h3>${opts}`;
+  wirePlanForm(txt);
+  $('copy').onclick = async () => { try { await navigator.clipboard.writeText(txt); toast(tr('Report copied', 'রিপোর্ট কপি হয়েছে')); } catch { toast(tr('Copy did not work on this phone. Take a screenshot instead.', 'এই ফোনে কপি হল না। তার বদলে একটা স্ক্রিনশট নিন।')); } };
+}
+$('print').onclick = () => { try { window.print(); } catch { toast(tr('Saving is not available here. Take a screenshot instead.', 'এখানে সেভ করা যাচ্ছে না। তার বদলে একটা স্ক্রিনশট নিন।')); } };
+$('another').onclick = () => { H = blankHome(); S.homes.push(H); S.cur = H.id; sel = null; show('kind'); };
+$('resBack').onclick = () => show('rooms');
+
+/* ===== start ===== */
+load();
+applyLang();
+$('lang').onclick = () => {
+  LANG = LANG === 'bn' ? 'en' : 'bn'; try { localStorage.setItem(LKEY, LANG); } catch {}
+  applyLang(); paintGrid(); paintPick();
+  if (sensNote && !sens.on) $('sensorMsg').textContent = tr(...sensNote);
+  $('restart').textContent = tr('Start over', 'নতুন করে শুরু'); delete $('restart').dataset.armed;
+  show(S.step && (S.step === 'home' || H) ? S.step : 'home');
+};
+if (framed) $('print').hidden = true; // preview frame can't print
+const Q = new URLSearchParams(location.search.slice(1).replace(/\?/g, '&'));
+const PAID = Q.get('paid');
+if (PAID) try { history.replaceState(null, '', location.pathname); } catch {}
+if (PAID && GRANT[PAID] && applyPayment(PAID, Q.get('payment_id') || '', Q.get('payment_status') || '')) {}
+else if (H && S.step !== 'home') show(H.kind ? (H.facing == null && ['rooms','result'].includes(S.step) ? 'dir' : S.step) : 'kind'); else show('home');
+// finish any 'mark as paid' that could not reach the store last time, and a tiny visit so the free store stays awake
+S.homes.forEach(h => { if (h.planUpload && h.planPaid && !h.planMarked) markPlanPaid(h); });
+try { if (!sessionStorage.getItem('rc-ping')) { sessionStorage.setItem('rc-ping', '1'); sbFetch('/rest/v1/rpc/ping', {method: 'POST', headers: {...SB_H, 'Content-Type': 'application/json'}, body: '{}'}).catch(() => {}); } } catch {}
+}
