@@ -1635,6 +1635,8 @@ async function reportPages(m) {
   // drawing that does not fit leaves no half-empty page. Pick the fewest pages, then the larger text, then the usual order.
   const orders = [m];
   m.secs.forEach((s, i) => { if (s.fig) { const t = m.secs.findIndex((x, j) => j > i && x.table); if (t > i) { const a = m.secs.slice(); a.splice(i, 1); a.splice(t, 0, s); orders.push({...m, secs: a}); } } });
+  // and the short property box ahead of the top tips (the tips stay whole, so they may need a fresh page)
+  orders.slice().forEach(o => { const i = o.secs.findIndex((x, j) => x.todo && o.secs[j + 1] && o.secs[j + 1].kv); if (i >= 0) { const a = o.secs.slice(); [a[i], a[i + 1]] = [a[i + 1], a[i]]; orders.push({...o, secs: a}); } });
   const ks = [1, 0.94, 0.88]; let best = null;
   // fewest pages first; then the least empty space left mid-report (a large drawing pushed over leaves a half-empty page),
   // counting larger text as a small plus so the report is not shrunk for a few lines
@@ -1702,11 +1704,11 @@ function drawPages(m, k) {
   const need = (hgt, ...ms) => { if (y + hgt > bottomFor(new Set([...marks, ...ms]))) page(); ms.forEach(x => marks.add(x)); };
   const para = (t, font, color, lh, indent = 0) => { cx.font = font; wrap(t, W - indent).forEach(l => { need(lh); cx.font = font; cx.fillStyle = color; cx.fillText(l, A4.m + indent, y); y += lh; }); };
   let hn = 0;
-  const heading = (s, more) => {
+  const heading = (s, more, ms = []) => {
     // a home's own part starts on a fresh page, unless more than a third of this page is still free (then it carries on here)
     if (s.page && y > 196 / k + 10 && bottomFor(marks) - y < 0.33 * (bottomFor(marks) - 196 / k)) page();
-    if (s.sub) { need(70 + more); cx.fillStyle = C.ink; cx.font = F(600, 27, true); cx.fillText(s.h, A4.m, y); y += 46; return; }
-    need(70 + more); const t = (++hn) + '. ' + s.h; cx.fillStyle = C.gold; cx.fillRect(A4.m, y + 6, 6, 30); cx.fillStyle = C.ink; cx.font = F(600, 32, true); cx.fillText(t, A4.m + 20, y); y += 54;
+    if (s.sub) { need(70 + more, ...ms); cx.fillStyle = C.ink; cx.font = F(600, 27, true); cx.fillText(s.h, A4.m, y); y += 46; return; }
+    need(70 + more, ...ms); const t = (++hn) + '. ' + s.h; cx.fillStyle = C.gold; cx.fillRect(A4.m, y + 6, 6, 30); cx.fillStyle = C.ink; cx.font = F(600, 32, true); cx.fillText(t, A4.m + 20, y); y += 54;
   };
   // The green-to-red score bar (Atish's ask): four labelled bands, the score marked, and how to read it.
   const gauge = n => {
@@ -1791,9 +1793,33 @@ function drawPages(m, k) {
     ky += 6; cx.font = F(400, 19, false); wrap(KEY_NOTE(), kw).forEach(t => { cx.fillStyle = C.dim; cx.fillText(t, kx, ky); ky += 26; });
     y = Math.max(y0 + fh, ky) + 14; para(g.src2 || g.note, F(400, 20, false), C.dim, 28); y += 28;
   };
+  // Blocks that must stay whole on one page (Atish's review): the top tips, each cost group with its items, the services.
+  // Measured first, so a block that would split starts on the next page instead. Only a block taller than most of a page may split.
+  const cap = () => 0.82 * (bottomFor(new Set()) - 196 / k);
+  const linesH = (t, font, w, lh) => { cx.font = font; return wrap(t, w).length * lh; };
+  const todoH = s => (s.lead ? linesH(s.lead, F(400, 21, false), W, 30) + 10 : 0) + s.todo.reduce((a, t) => {
+    cx.font = F(600, 16, false); const cw2 = Math.max(cx.measureText(TIER_BADGE(t.tier)).width + 26, 110) + 24;
+    return a + Math.max(linesH(t.room, F(600, 23, false), W - 72 - cw2, 32) + linesH(t.tip, F(400, 22, false), W - 72 - cw2, 30) + 30, 92); }, 0) + 24;
+  const svcH = s => s.svc.reduce((a, v) => a + linesH(v.d, F(400, 22, false), W - 60, 31) + 98, 0);
+  const fixH = g => 56 + (g.sub ? linesH(g.sub, F(400, 21, false), W - 20, 29) + 8 : 0) + g.lines.reduce((a, l) =>
+    a + linesH(l.t, F(600, 23, false), W - 40, 32) + linesH(tr('For ', 'যার জন্য: ') + l.rooms.join(', ') + '. ' + l.why, F(400, 21, false), W - 40, 29) + 10, 0) + 8;
+  const whole = h => h <= cap() ? h : 150;
+  const listH = s => (s.lead ? linesH(s.lead, F(400, 22, false), W, 32) + 14 : 0) + s.list.reduce((a, t) => a + linesH(t, F(400, 24, false), W - 40, 34) + 8, 0) + 18;
+  // a table keeps its header with at least its first three rows (or all, if fewer); a longer table may carry on, header repeated
+  const tableH = s => { const cw = s.table.cw || [0.21, 0.19, 0.18, 0.42];
+    return 80 + s.table.rows.slice(0, 3).reduce((a, r) => a + Math.max(...r.c.map((t, i) => linesH(t, i === 0 ? F(600, 23, false) : F(400, 22, false), cw[i] * W - 24, 31))) + 24, 0)
+      + (s.table.rows.length <= 3 && s.note ? linesH(s.note, F(400, 20, false), W, 28) + 34 : 0); };
+  const tierMarks = s => s.todo ? s.todo.map(t => 'cost:' + t.tier) : s.fixes && s.fixes[0] ? ['cost:' + s.fixes[0].k]
+    : s.score ? ['rate', 'scale'] : s.kv && s.kv.some(x => x[2]) ? ['rate'] : [];
   page();
   m.secs.forEach(s => {
-    heading(s, s.score ? 420 : s.fig ? figMin(s.fig) + 110 : s.table ? 180 : s.todo ? 150 : s.fixes ? 150 : s.kv ? 120 : s.svc ? 210 : 40);
+    // the score box, its colour bar and the score that can be reached stay together; the property box stays whole
+    const scoreH = sc => 146 + 56 + 52 + 34 + 90 + (sc.counts ? 230 : 0) + (sc.after ? linesH(sc.after, F(600, 24, false), W, 34) + linesH(sc.afterNote, F(400, 20, false), W, 28) : 0) + 22;
+    const kvH = kv => kv.reduce((a, [k2, v]) => a + Math.max(1, linesH(v, F(400, 24, false), W - 350, 34) / 34) * 34 + 18, 0) + 20;
+    const more = s.score ? whole(scoreH(s.score)) : s.fig ? figMin(s.fig) + 110 : s.table ? (s.lead ? linesH(s.lead, F(400, 22, false), W, 32) + 14 : 0) + tableH(s) : s.todo ? whole(todoH(s))
+      : s.fixes ? (s.lead ? linesH(s.lead, F(400, 22, false), W, 32) + 10 : 0) + whole(fixH(s.fixes[0])) : s.kv ? whole(kvH(s.kv)) : s.svc ? whole(svcH(s)) : s.list ? whole(listH(s)) : s.p || s.small ? whole((s.p ? s.p.reduce((a, x) => a + linesH(x, F(400, 25, false), W, 36) + 8, 0) + 22 : 0)
+        + (s.small ? s.small.reduce((a, x) => a + linesH(x, F(400, 21, false), W, 30) + 10, 0) + 16 : 0)) : 40;
+    heading(s, more, tierMarks(s));
     if (s.score) {
       const n = s.score.n, col = C.v[scoreV(n)], hh = 120; need(hh + 30, 'rate', 'scale');
       cx.fillStyle = col[1]; cx.fillRect(A4.m, y, W, hh); cx.fillStyle = col[0]; cx.fillRect(A4.m, y, 8, hh);
@@ -1864,10 +1890,12 @@ function drawPages(m, k) {
       const xs = []; let acc = A4.m; cw.forEach(f => { xs.push(acc); acc += f * W; });
       const headRow = () => { cx.font = F(600, 21, false); const hl = s.table.cols.map((c, i) => wrap(c.toUpperCase(), cw[i] * W - 24)), hh = Math.max(...hl.map(l => l.length)) * 27 + 25; need(hh + 4, 'rate', ...(s.table.pills ? [] : ['zone'])); cx.fillStyle = C.head; cx.fillRect(A4.m, y, W, hh); cx.fillStyle = C.dim; cx.font = F(600, 21, false); hl.forEach((ls, i) => ls.forEach((l, j) => cx.fillText(l, xs[i] + 12, y + 14 + j * 27))); y += hh; };
       headRow();
-      s.table.rows.forEach(r => {
+      // the table's own note stays under its last row, never alone at the top of a page
+      const noteH = s.note ? (cx.font = F(400, 20, false), wrap(s.note, W).length * 28 + 14) : 0;
+      s.table.rows.forEach((r, ri) => {
         const cells = r.c.map((t, i) => { cx.font = i === 0 ? F(600, 23, false) : F(400, 22, false); return wrap(t, cw[i] * W - 24); });
         const hh = Math.max(...cells.map(c => c.length)) * 31 + 24, ms = ['rate', ...(s.table.pills ? [] : ['zone'])];
-        if (y + hh > bottomFor(new Set([...marks, ...ms]))) { page(); headRow(); }
+        if (y + hh + (ri === s.table.rows.length - 1 ? noteH : 0) > bottomFor(new Set([...marks, ...ms]))) { page(); headRow(); }
         ms.forEach(x => marks.add(x));
         const pc = s.table.pills || [2], colOf = i => C.v[(i === pc[1] ? r.v2 : r.v)] || C.v.none;
         pc.forEach(i => { cx.fillStyle = colOf(i)[1]; cx.fillRect(xs[i] + 6, y + 8, cw[i] * W - 12, cells[i].length * 31 + 8); });
@@ -1879,7 +1907,7 @@ function drawPages(m, k) {
     if (s.fixes) {
       if (s.lead) { para(s.lead, F(400, 22, false), C.dim, 32); y += 10; }
       s.fixes.forEach(g => {
-        need(130, 'cost:' + g.k); cx.fillStyle = C.head; cx.fillRect(A4.m, y, W, 46); cx.fillStyle = C.gold; cx.fillRect(A4.m, y, 6, 46);
+        need(whole(fixH(g)), 'cost:' + g.k); cx.fillStyle = C.head; cx.fillRect(A4.m, y, W, 46); cx.fillStyle = C.gold; cx.fillRect(A4.m, y, 6, 46);
         cx.fillStyle = C.ink; cx.font = F(600, 23, false); cx.fillText(g.h, A4.m + 20, y + 12); costChip(g.k, A4.m + W - 10, y + 8); y += 56;
         if (g.sub) { para(g.sub, F(400, 21, false), C.dim, 29, 20); y += 8; }
         g.lines.forEach(l => {
