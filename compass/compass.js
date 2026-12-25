@@ -60,7 +60,9 @@ const BN = { // the fixed words on the page, by data-i18n key
   choosePlan: 'প্ল্যানের ছবি বেছে নিন', rot: 'প্ল্যান ঘোরান',
   planHelp: 'সদর দরজা নিচে না আসা পর্যন্ত প্ল্যানটা ঘোরান। তারপর সোনালি দুটো কোণ টেনে বাড়ির বাইরের দেওয়ালে মেলান।',
   seeRes: 'ফলাফল দেখুন', restart: 'নতুন করে শুরু', tapStart: 'কম্পাস চালু করতে বোতামটা চাপুন।',
-  print: 'PDF করে রাখুন', copy: 'রিপোর্ট কপি করুন', another: 'আরেকটা বাড়ি চেক করুন', resBack: 'ঘর বদলান'
+  print: 'PDF করে রাখুন', copy: 'রিপোর্ট কপি করুন', another: 'আরেকটা বাড়ি চেক করুন', resBack: 'ঘর বদলান',
+  dimSum: 'মাপ জানেন? ফুটে লিখুন (ইচ্ছে হলে)', dimHelp: 'বাইরের দেওয়াল মাপুন। ফুট লিখুন, বা ফুট-ইঞ্চি, যেমন 30\'6"।',
+  dimW: 'সামনের দেওয়াল (দরজার দিক)', dimD: 'পাশের দেওয়াল (সামনে থেকে পিছনে)', dimPh: 'যেমন 30\'6"', dimUse: 'এই মাপে আঁকুন', dimClear: 'মাপ মুছুন'
 };
 const EN = new Map();
 function applyLang() {
@@ -88,6 +90,22 @@ const REG = {self: '₹299', pack3: '₹699', plan: '₹1,199'}; // regular pric
 const SAVE = {self: '₹100', pack3: '₹200', plan: '₹400'};
 const offer = k => `<span class="offer"><s>${REG[k]}</s> <b>${PRICE[k]}</b> · ${tr('Save', 'বাঁচবে')} ${SAVE[k]}<br>${tr('Special introductory price', 'শুরুর বিশেষ দাম')}</span>`;
 const GRANT = {self: 1, pack3: 3, plan: 1};
+
+/* ===== sizes in feet and inches ===== */
+const BNDIG = '০১২৩৪৫৬৭৮৯';
+const asciiDigits = t => String(t || '').replace(/[০-৯]/g, d => BNDIG.indexOf(d));
+function parseFt(t) { // "30", "30.5", "30'6", "30' 6\"", "30-6", "30 6", "30ft 6in" -> feet, or null
+  t = asciiDigits(t).toLowerCase().replace(/feet|foot|ft|ফুট/g, "'").replace(/inches|inch|in|ইঞ্চি/g, '"').replace(/[’′`]/g, "'").replace(/[”″]/g, '"').trim();
+  if (!t) return null;
+  let m = t.match(/^(\d+(?:\.\d+)?)\s*'?\s*$/);
+  if (m) return +m[1];
+  m = t.match(/^(\d+)\s*(?:'|-|\s)\s*(\d+(?:\.\d+)?)\s*"?$/);
+  if (m && +m[2] < 12) return +m[1] + m[2] / 12;
+  m = t.match(/^(\d+(?:\.\d+)?)\s*"$/); // inches only
+  if (m) return +m[1] / 12;
+  return NaN;
+}
+const ftIn = f => { let ft = Math.floor(f + 1e-6), inch = Math.round((f - ft) * 12); if (inch === 12) { ft++; inch = 0; } return inch ? `${ft}′-${inch}″` : `${ft}′`; };
 
 /* ===== Vastu data (same room rules as the RevRoom survey compass) ===== */
 const Z16 = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
@@ -357,7 +375,7 @@ function frameFor(h) {
   // returns [x0,y0,x1,y1] in board fractions
   if (h.shape === 'plan' && h.frame) return h.frame;
   const aw = BW * (1 - 2 * PAD), ah = BH * (1 - 2 * PAD - 0.03);
-  const ratio = h.prop === 'wide' ? 0.66 : h.prop === 'deep' ? 1.5 : 1; // depth / width
+  const ratio = h.dim ? Math.min(4, Math.max(0.25, h.dim.d / h.dim.w)) : h.prop === 'wide' ? 0.66 : h.prop === 'deep' ? 1.5 : 1; // depth / width
   let w = aw, hh = aw * ratio; if (hh > ah) { hh = ah; w = ah / ratio; }
   const x0 = (BW - w) / 2 / BW, y0 = (BH * (1 - 0.03) - hh) / 2 / BH;
   return [x0, y0, x0 + w / BW, y0 + hh / BH];
@@ -417,7 +435,9 @@ const fullLabel = r => { const same = H.rooms.filter(o => o.type === r.type); re
 
 function renderRooms() {
   document.querySelectorAll('#shapes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.sh === H.shape));
-  document.querySelectorAll('#props button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === 'flip' ? !!H.flip : b.dataset.p === H.prop));
+  document.querySelectorAll('#props button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === 'flip' ? !!H.flip : !H.dim && b.dataset.p === H.prop));
+  if (document.activeElement !== $('dimW') && document.activeElement !== $('dimD')) { $('dimW').value = H.dim ? ftIn(H.dim.w) : ''; $('dimD').value = H.dim ? ftIn(H.dim.d) : ''; }
+  $('dimClear').hidden = !H.dim; if (H.dim) $('dims').open = true;
   $('props').hidden = H.shape === 'plan'; $('flipBtn').hidden = H.shape !== 'L';
   $('planTools').hidden = H.shape !== 'plan'; $('planHelp').hidden = H.shape !== 'plan' || !H.plan;
   const names = Object.keys(ROOMS), list = showAll ? names : names.slice(0, FIRST);
@@ -461,11 +481,18 @@ function drawBoard(skipTokens) {
     ${isPlan ? '' : `<polygon points="${poly}" class="b-out"/>`}
     <g clip-path="url(#clip)">${wedge}${lines}${centre}</g>
     ${isPlan ? `<polygon points="${poly}" class="b-out plan"/>` : `<polygon points="${poly}" class="b-out" style="fill:none"/>`}
-    ${labs}`;
+    ${labs}${dimLabels(f)}`;
   // plan image
   const img = $('planImg');
   if (isPlan && H.plan) { img.hidden = false; if (img.dataset.src !== H.planId) { img.src = H.plan; img.dataset.src = H.planId; } placePlanImg(); } else img.hidden = true;
   if (skipTokens) renderInfo(); else drawTokens(f);
+}
+function dimLabels(f) {
+  if (!H.dim) return '';
+  const X = v => v * BW, Y = v => v * BH, w = f[2] - f[0], hh = f[3] - f[1];
+  const bx = X(f[0] + w * 0.27), by = Math.max(6, Y(f[1]) - 9); // back wall, away from the front door
+  const rx = Math.min(BW - 6, X(f[2]) + 9), ry = Y(f[1] + hh * 0.3);
+  return `<text x="${bx.toFixed(1)}" y="${by.toFixed(1)}" class="b-dim">${ftIn(H.dim.w)}</text><text x="${rx.toFixed(1)}" y="${ry.toFixed(1)}" class="b-dim" transform="rotate(90 ${rx.toFixed(1)} ${ry.toFixed(1)})">${ftIn(H.dim.d)}</text>`;
 }
 function planBox() { // where the photo sits on the board, fractions
   const iw = H.planW || 1, ih = H.planH || 1, aw = BW * 0.94, ah = BH * 0.94;
@@ -598,7 +625,19 @@ function refit(fn) { // keep rooms in the same place relative to the outline
   save(); renderRooms(); drawBoard();
 }
 $('shapes').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const sh = b.dataset.sh; if (sh === 'plan' && !H.plan) { H.shape = 'plan'; save(); renderRooms(); drawBoard(); $('planFile').click(); return; } refit(() => { H.shape = sh; }); });
-$('props').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.p === 'flip') refit(() => { H.flip = !H.flip; }); else refit(() => { H.prop = b.dataset.p; }); });
+$('props').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.p === 'flip') refit(() => { H.flip = !H.flip; }); else refit(() => { H.prop = b.dataset.p; H.dim = null; $('dimMsg').textContent = ''; }); });
+$('dimUse').onclick = () => {
+  const w = parseFt($('dimW').value), d = parseFt($('dimD').value), msg = $('dimMsg');
+  const okv = v => v != null && !isNaN(v) && v >= 5 && v <= 500;
+  msg.classList.add('bad');
+  if (w == null || d == null) { msg.textContent = tr('Please write both walls, in feet.', 'দুটো দেওয়ালের মাপই ফুটে লিখুন।'); return; }
+  if (isNaN(w) || isNaN(d)) { msg.textContent = tr("Write the size like 30, 30.5 or 30'6\".", "মাপটা এভাবে লিখুন: 30, 30.5 বা 30'6\"।"); return; }
+  if (!okv(w) || !okv(d)) { msg.textContent = tr('Each wall should be between 5 and 500 feet.', 'প্রতিটা দেওয়াল 5 থেকে 500 ফুটের মধ্যে হওয়া উচিত।'); return; }
+  msg.classList.remove('bad');
+  refit(() => { H.dim = {w: Math.round(w * 12) / 12, d: Math.round(d * 12) / 12}; });
+  msg.textContent = H.shape === 'plan' ? tr(`Saved: ${ftIn(H.dim.w)} × ${ftIn(H.dim.d)}. Your plan photo sets the shape.`, `সেভ হয়েছে: ${ftIn(H.dim.w)} × ${ftIn(H.dim.d)}। আকারটা আপনার প্ল্যানের ছবি থেকেই হবে।`) : tr(`Drawn to ${ftIn(H.dim.w)} × ${ftIn(H.dim.d)}.`, `${ftIn(H.dim.w)} × ${ftIn(H.dim.d)} মাপে আঁকা হয়েছে।`);
+};
+$('dimClear').onclick = () => { refit(() => { H.dim = null; }); $('dimMsg').textContent = tr('Size cleared.', 'মাপ মুছে দেওয়া হয়েছে।'); $('dimMsg').classList.remove('bad'); };
 $('moreRooms').onclick = () => { showAll = !showAll; renderRooms(); };
 // plan photo
 function setPlanFromCanvas(cv) {
@@ -667,12 +706,14 @@ function reportText(res) {
   if (LANG === 'bn') {
     L.push('RevRoom Compass নিজে চেক' + (H.name ? ': ' + H.name : ''));
     L.push(kindTxt(H.kind) + '। সদর দরজা ' + dirName(H.facing) + ' মুখী (' + H.facing + '°' + (H.method === 'hand' ? ', নিজে বেছে নেওয়া' : '') + ')।');
+    if (H.dim) L.push('মাপ: সামনের দেওয়াল ' + ftIn(H.dim.w) + ', পাশের দেওয়াল ' + ftIn(H.dim.d));
     L.push('সদর দরজার জায়গা: ' + vt(di.v));
     items.forEach(it => L.push(it.name + ': ' + (it.v === 'out' ? 'বসানো হয়নি' : zn(it.z) + ', ' + vt(it.v))));
     return L.join('\n');
   }
   L.push('RevRoom Compass self check' + (H.name ? ': ' + H.name : ''));
   L.push(KINDTXT_EN[H.kind] + '. Front door faces ' + dirName(H.facing) + ' (' + H.facing + '°' + (H.method === 'hand' ? ', chosen by hand' : '') + ').');
+  if (H.dim) L.push('Size: front wall ' + ftIn(H.dim.w) + ', side wall ' + ftIn(H.dim.d));
   L.push('Front door position: ' + VT_EN[di.v]);
   items.forEach(it => L.push(it.name + ': ' + (it.v === 'out' ? 'not placed' : (it.z === 'C' ? 'Centre' : ZN[it.z]) + ', ' + VT_EN[it.v])));
   return L.join('\n');
@@ -706,14 +747,13 @@ async function markPlanPaid(h) {
     if (r.ok) { h.planMarked = true; saveNow(); }
   } catch {}
 }
-function planForm(paidAlready) {
+function planForm(paidAlready, noBuyer) {
   return `<div class="upl" id="upl">
     <p class="lockline">${paidAlready ? tr('Your plan check is paid. Upload your plan to start it.', 'আপনার প্ল্যান চেকের টাকা দেওয়া হয়ে গেছে। শুরু করতে প্ল্যানটা আপলোড করুন।') : tr('Plan check by RevRoom: upload your plan, then pay.', 'RevRoom-এর প্ল্যান চেক: আগে প্ল্যান আপলোড করুন, তারপর পেমেন্ট।')}</p>${paidAlready ? '' : `<p class="price">${offer('plan')}</p>`}
     <p class="small">${tr('One flat, or one floor of a house, per check. A photo or PDF, up to 3 MB.', 'একটা চেকে একটা ফ্ল্যাট, বা বাড়ির একটা ফ্লোর। ছবি বা PDF, 3 MB পর্যন্ত।')}</p>
     <label class="btn" for="upFile">${tr('Choose plan (photo or PDF)', 'প্ল্যান বেছে নিন (ছবি বা PDF)')}</label><input type="file" id="upFile" accept="image/jpeg,image/png,image/webp,application/pdf" hidden>
     <p class="small" id="upName">${tr('No file chosen yet.', 'এখনও কোনও ফাইল বাছা হয়নি।')}</p>
-    <label>${tr('Your name', 'আপনার নাম')}<input id="upWho" maxlength="60" autocomplete="name"></label>
-    <label>${tr('Your phone number', 'আপনার ফোন নম্বর')}<input id="upPhone" type="tel" inputmode="tel" maxlength="15" autocomplete="tel" placeholder="${tr('10-digit mobile number', '10 সংখ্যার মোবাইল নম্বর')}"></label>
+    ${noBuyer ? `<p class="small">${tr('We use your details above.', 'ওপরে দেওয়া আপনার তথ্যই ব্যবহার হবে।')}</p>` : buyerBox()}
     <button class="btn main" id="upGo">${paidAlready ? tr('Upload my plan', 'প্ল্যান আপলোড করুন') : tr('Upload plan and pay ₹799', 'প্ল্যান আপলোড করে ₹799 দিন')}</button>
     <p class="small" id="upMsg" role="status"></p>
     <p class="price">${paidAlready ? tr('RevRoom marks the rooms on your plan for an exact result. Payment is taken by Instamojo.', 'একদম ঠিক ফলাফলের জন্য RevRoom আপনার প্ল্যানে ঘরগুলো দাগ দিয়ে দেখাবে। পেমেন্ট হয় Instamojo-তে।') : tr('RevRoom marks the rooms on your plan for an exact result, and your self check opens too. Payment is taken by Instamojo.', 'একদম ঠিক ফলাফলের জন্য RevRoom আপনার প্ল্যানে ঘরগুলো দাগ দিয়ে দেখাবে, আর আপনার নিজের চেকের ফলাফলও খুলে যাবে। পেমেন্ট হয় Instamojo-তে।')}</p>
@@ -732,10 +772,9 @@ function wirePlanForm(txt) {
     file = x; $('upName').textContent = x.name + ' · ' + (x.size / 1048576).toFixed(1) + ' MB'; say('');
   };
   $('upGo').onclick = async () => {
-    const name = $('upWho').value.trim(), phone = $('upPhone').value.replace(/[^0-9+]/g, '');
     if (!file) return say(tr('Please choose your plan first.', 'আগে আপনার প্ল্যানটা বেছে নিন।'), true);
-    if (name.length < 2) return say(tr('Please write your name.', 'আপনার নাম লিখুন।'), true);
-    if (!/^\+?[0-9]{10,13}$/.test(phone)) return say(tr('Please write a 10-digit phone number.', '10 সংখ্যার ফোন নম্বর লিখুন।'), true);
+    const b = readBuyer(); if (!b) return say(tr('Please fill in your details above.', 'ওপরে আপনার তথ্যগুলো লিখুন।'), true);
+    const name = b.name, phone = '+91' + b.phone;
     if (navigator.onLine === false) return say(tr('You seem to be offline. Connect to the internet and try again.', 'মনে হচ্ছে ইন্টারনেট নেই। ইন্টারনেট চালু করে আবার চেষ্টা করুন।'), true);
     const paidAlready = !!H.planPaid, btn = $('upGo'); btn.disabled = true; say(tr('Uploading your plan…', 'আপনার প্ল্যান আপলোড হচ্ছে…'));
     let id;
@@ -751,8 +790,45 @@ function wirePlanForm(txt) {
     say(tr('Plan received. Opening the payment page…', 'প্ল্যান চলে গেছে। এবার পেমেন্টের পেজ খুলছে…'));
     S.pending = {item: 'plan', home: H.id, upload: id, at: Date.now()}; saveNow();
     if (framed) { applyPayment('plan', 'TEST-' + uid(), 'Credit'); return; }
-    location.href = PAY.plan;
+    location.href = payUrl('plan', b);
   };
+}
+/* ----- buyer details, asked once before paying (kept on this phone only) ----- */
+function buyerBox() {
+  const b = S.buyer || {};
+  return `<div class="buyer" id="buyer">
+    <p class="lockline">${tr('Your details', 'আপনার তথ্য')}</p>
+    <p class="small">${tr('Fill these in before you pay. RevRoom uses them only to send your result and reply to you.', 'পেমেন্টের আগে এগুলো লিখুন। RevRoom শুধু আপনার ফলাফল পাঠাতে আর উত্তর দিতে এগুলো ব্যবহার করবে।')}</p>
+    <label>${tr('Your name', 'আপনার নাম')}<input id="byName" maxlength="60" autocomplete="name" value="${esc(b.name || '')}"></label>
+    <label>${tr('Mobile number', 'মোবাইল নম্বর')}<span class="cc"><b>+91</b><input id="byPhone" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel-national" placeholder="${tr('10-digit mobile number', '10 সংখ্যার মোবাইল নম্বর')}" value="${esc(b.phone || '')}"></span></label>
+    <label>${tr('Email', 'ইমেল')}<input id="byEmail" type="email" inputmode="email" maxlength="80" autocomplete="email" placeholder="name@example.com" value="${esc(b.email || '')}"></label>
+    <p class="small" id="byMsg" role="status"></p>
+  </div>`;
+}
+const normPhone = t => { let d = asciiDigits(t).replace(/\D/g, ''); if (d.length === 12 && d.startsWith('91')) d = d.slice(2); if (d.length === 11 && d[0] === '0') d = d.slice(1); return d; };
+function wireBuyer() {
+  if (!$('buyer')) return;
+  const keep = () => { S.buyer = {name: $('byName').value.trim(), phone: normPhone($('byPhone').value), email: $('byEmail').value.trim()}; saveNow(); };
+  ['byName', 'byEmail'].forEach(id => $(id).addEventListener('change', keep));
+  $('byPhone').addEventListener('change', () => { const d = normPhone($('byPhone').value); if (d.length === 10) $('byPhone').value = d; keep(); });
+}
+function readBuyer() {
+  const box = $('buyer'); if (!box) return S.buyer && S.buyer.name && S.buyer.phone && S.buyer.email ? S.buyer : null;
+  const name = $('byName').value.trim(), phone = normPhone($('byPhone').value), email = $('byEmail').value.trim(), m = $('byMsg');
+  const bad = (t, el) => { m.textContent = t; m.classList.add('bad'); box.scrollIntoView({block: 'center', behavior: 'smooth'}); setTimeout(() => el.focus({preventScroll: true}), 350); return null; };
+  if (name.length < 2) return bad(tr('Please write your name.', 'আপনার নাম লিখুন।'), $('byName'));
+  if (!/^[6-9]\d{9}$/.test(phone)) return bad(tr('Please write your 10-digit mobile number. +91 is added for you.', 'আপনার 10 সংখ্যার মোবাইল নম্বর লিখুন। +91 নিজে থেকেই যোগ হয়ে যাবে।'), $('byPhone'));
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return bad(tr('Please write your email, like name@gmail.com.', 'আপনার ইমেল লিখুন, যেমন name@gmail.com।'), $('byEmail'));
+  m.textContent = ''; m.classList.remove('bad'); $('byPhone').value = phone;
+  S.buyer = {name, phone, email}; saveNow(); return S.buyer;
+}
+// Instamojo store pages don't take the buyer's details from the address, so nothing is added here.
+// If a payment page that does take them is used later, list its address keys in PREFILL.
+const PREFILL = null; // e.g. {name: 'data_name', email: 'data_email', phone: 'data_phone'}
+function payUrl(item, b) {
+  const u = PAY[item]; if (!PREFILL || !b) return u;
+  const q = new URLSearchParams(); q.set(PREFILL.name, b.name); q.set(PREFILL.email, b.email); q.set(PREFILL.phone, '+91' + b.phone);
+  return u + (u.includes('?') ? '&' : '?') + q.toString();
 }
 /* ----- paying and unlocking ----- */
 const framed = window.self !== window.top;
@@ -787,10 +863,26 @@ function applyPayment(item, pid, status) {
 }
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-pay]');
-  if (a) { S.pending = {item: a.dataset.pay, home: H && H.id, at: Date.now()}; saveNow(); }
+  if (a) {
+    e.preventDefault();
+    const b = readBuyer(); if (!b) { toast(tr('Please fill in your details first.', 'আগে আপনার তথ্যগুলো লিখুন।')); return; }
+    S.pending = {item: a.dataset.pay, home: H && H.id, at: Date.now()}; saveNow();
+    location.href = payUrl(a.dataset.pay, b);
+  }
   const t = e.target.closest('[data-test]');
   if (t && framed) { S.pending = {item: t.dataset.test, home: H && H.id, at: Date.now()}; applyPayment(t.dataset.test, 'TEST-' + uid(), 'Credit'); }
 });
+function shortSum(res, open) {
+  const {items, di} = res, n = items.length;
+  const who = S.buyer && S.buyer.name ? (LANG === 'bn' ? 'নাম: ' : 'Name: ') + S.buyer.name + '\n' : '';
+  const size = H.dim ? (LANG === 'bn' ? ` মাপ ${ftIn(H.dim.w)} × ${ftIn(H.dim.d)}।` : ` Size ${ftIn(H.dim.w)} × ${ftIn(H.dim.d)}.`) : '';
+  const head = tr(`${KINDTXT_EN[H.kind] || 'Home'}. Front door faces ${dirName(H.facing)} (${H.facing}°).${size}`, `${kindTxt(H.kind)}। সদর দরজা ${dirName(H.facing)} মুখী (${H.facing}°)।${size}`);
+  if (!open) return who + head + tr(` ${n} room${n === 1 ? '' : 's'} placed.`, ` ${n}টা ঘর বসানো হয়েছে।`);
+  const look = items.filter(i => i.v === 'avoid'), nGood = items.filter(i => i.v === 'best').length + (di.v === 'best'), nLook = look.length + (di.v === 'avoid');
+  const where = it => it.z === 'C' ? tr('Centre', 'মাঝখান') : zn(it.z);
+  const list = [...(di.v === 'avoid' ? [tr('Front door position', 'সদর দরজার জায়গা')] : []), ...look.map(i => i.name + ' (' + where(i) + ')')];
+  return who + head + '\n' + tr(`${nGood} good point${nGood === 1 ? '' : 's'}, ${nLook} to look at${list.length ? ': ' + list.join(', ') : ''}.`, `${nGood}টা ভালো দিক, ${nLook}টা দেখে নেওয়ার মতো${list.length ? ': ' + list.join(', ') : ''}।`);
+}
 const REMEDY = () => tr('Remedies advice from ₹1,999. Remedy items, if needed, are charged separately.', 'প্রতিকারের পরামর্শ ₹1,999 থেকে। প্রতিকারের জিনিস লাগলে তার দাম আলাদা।');
 function renderLocked(res) {
   const n = res.items.length;
@@ -803,13 +895,14 @@ function renderLocked(res) {
     </div>`;
   const use = S.credits > 0 ? `<button class="btn main" id="useCredit">${tr(`Use 1 of your ${S.credits} check${S.credits === 1 ? '' : 's'} on this home`, `আপনার ${S.credits}টা চেকের 1টা এই বাড়িতে ব্যবহার করুন`)}</button>` : '';
   $('next').innerHTML = `<h3>${tr('See your result', 'আপনার ফলাফল দেখুন')}</h3>${use}
+    ${buyerBox()}
     ${payBtn('self', tr('See my result', 'আমার ফলাফল দেখুন'), !use)}<p class="price">${offer('self')}<br>${tr('For this home.', 'এই বাড়ির জন্য।')}</p>
     ${payBtn('pack3', tr('Compare 3 flats', '3টে ফ্ল্যাট মিলিয়ে দেখুন'), false)}<p class="price">${offer('pack3')}<br>${tr('3 checks, to see up to 3 homes side by side.', '3টে চেক, 3টে পর্যন্ত বাড়ি পাশাপাশি মিলিয়ে দেখার জন্য।')}</p>
-    ${planForm(false)}
-    <a class="btn" href="${wa(tr("Hi RevRoom, I'd like remedies advice for my home.", 'নমস্কার RevRoom, আমি আমার বাড়ির জন্য প্রতিকারের পরামর্শ চাই।'))}" target="_blank" rel="noopener">${tr('Ask about remedies on WhatsApp', 'প্রতিকারের ব্যাপারে WhatsApp-এ জিজ্ঞেস করুন')}</a><p class="price">${REMEDY()}</p>
+    ${planForm(false, true)}
+    <a class="btn" href="${wa(tr("Hi RevRoom, I'd like remedies advice for my home.\n\n", 'নমস্কার RevRoom, আমি আমার বাড়ির জন্য প্রতিকারের পরামর্শ চাই।\n\n') + shortSum(res, false))}" target="_blank" rel="noopener">${tr('Ask about remedies on WhatsApp', 'প্রতিকারের ব্যাপারে WhatsApp-এ জিজ্ঞেস করুন')}</a><p class="price">${REMEDY()}</p>
     <p class="price">${tr('Payments are taken by Instamojo. After paying, you come back here and your result opens on this phone.', 'পেমেন্ট হয় Instamojo-তে। টাকা দেওয়ার পরে এখানে ফিরে আসবেন, আর এই ফোনেই ফলাফল খুলে যাবে।')}</p>`;
   if (use) $('useCredit').onclick = () => { unlock(H); renderResult(); toast(tr('Unlocked', 'খুলে গেছে')); };
-  wirePlanForm(reportText(res));
+  wireBuyer(); wirePlanForm(reportText(res));
   $('copy').hidden = true; $('print').hidden = true;
 }
 function renderResult() {
@@ -828,7 +921,7 @@ function renderResult() {
     <div class="sum">
       <span class="small">${esc(kindTxt(H.kind))}${H.name ? ' · ' + esc(H.name) : ''}</span>
       <h2>${tr(`Your home has ${nGood} good point${nGood === 1 ? '' : 's'} and ${nLook} point${nLook === 1 ? '' : 's'} to look at.`, `আপনার বাড়িতে ${nGood}টা ভালো দিক আর ${nLook}টা দেখে নেওয়ার মতো দিক আছে।`)}</h2>
-      <span class="small">${tr(`Front door faces ${dirName(H.facing)}, ${H.facing}°${H.method === 'hand' ? ' (chosen by hand)' : ''}`, `সদর দরজা ${dirName(H.facing)} মুখী, ${H.facing}°${H.method === 'hand' ? ' (নিজে বেছে নেওয়া)' : ''}`)}</span>
+      <span class="small">${tr(`Front door faces ${dirName(H.facing)}, ${H.facing}°${H.method === 'hand' ? ' (chosen by hand)' : ''}`, `সদর দরজা ${dirName(H.facing)} মুখী, ${H.facing}°${H.method === 'hand' ? ' (নিজে বেছে নেওয়া)' : ''}`)}${H.dim ? tr(` · Size ${ftIn(H.dim.w)} × ${ftIn(H.dim.d)}`, ` · মাপ ${ftIn(H.dim.w)} × ${ftIn(H.dim.d)}`) : ''}</span>
       <div class="counts"><div class="g"><b>${nGood}</b>${tr('Good', 'ভালো')}</div><div class="o"><b>${nFine}</b>${tr('Fine', 'চলবে')}</div><div class="a"><b>${nLook}</b>${tr('To look at', 'দেখে নিন')}</div></div>
     </div>
     ${block(tr('Points to look at', 'যেগুলো দেখে নেওয়া দরকার'), [...(di.v === 'avoid' ? [doorIt] : []), ...toL(look)], 'avoid')}
@@ -837,13 +930,14 @@ function renderResult() {
     ${block(tr('Not checked', 'চেক করা হয়নি'), toL(out), '')}
     <p class="fine-print">${tr("This is a self check, based on where you placed the rooms by eye. Vastu is a traditional practice: this check describes its traditional preferences and doesn't predict anything about your life. For an exact check, RevRoom can mark it on your plan.", 'এটা নিজে করা চেক। আপনি আন্দাজে ঘরগুলো যেখানে বসিয়েছেন, সেটা দেখেই ফলাফল। বাস্তু একটা পুরনো রীতি। এই চেক শুধু বাস্তুর নিয়মগুলো জানায়, আপনার জীবনে কী হবে তা বলে না। একদম ঠিক ফলাফলের জন্য RevRoom আপনার প্ল্যানে দাগ দিয়ে দেখিয়ে দিতে পারে।')}</p>`;
   const txt = reportText(res);
-  const msg = (en, bn) => tr(`Hi RevRoom, I'd like ${en}.\n\n${txt}`, `নমস্কার RevRoom, আমি ${bn}।\n\n${txt}`);
+  const sum = shortSum(res, true);
+  const msg = (en, bn) => tr(`Hi RevRoom, I'd like ${en}.\n\n${sum}`, `নমস্কার RevRoom, আমি ${bn}।\n\n${sum}`);
   const remedies = `<a class="btn ${look.length || di.v === 'avoid' ? 'main' : ''}" href="${wa(msg('remedies advice', 'প্রতিকারের পরামর্শ চাই'))}" target="_blank" rel="noopener">${tr('Get remedies advice on WhatsApp', 'WhatsApp-এ প্রতিকারের পরামর্শ নিন')}</a><p class="price">${REMEDY()}</p>`;
   const redesign = `<a class="btn main" href="${wa(msg('a quote to redesign my plan to Vastu', 'বাস্তু মেনে আমার প্ল্যান নতুন করে সাজানোর খরচ জানতে চাই'))}" target="_blank" rel="noopener">${tr('Redesign it to Vastu', 'বাস্তু মেনে নতুন করে সাজান')}</a><p class="price">${tr('From ₹2,999, before you start building.', '₹2,999 থেকে, বাড়ি বানানো শুরুর আগে।')}</p>`;
   const planChk = H.planPaid && H.planUpload ? planDone() : planForm(!!H.planPaid);
   const opts = H.planPaid ? planChk + remedies + (H.kind === 'build' ? redesign : '') : H.kind === 'build' ? redesign + remedies + planChk : remedies + planChk;
   $('next').innerHTML = `<h3>${tr('What would you like to do?', 'এবার কী করতে চান?')}</h3>${opts}`;
-  wirePlanForm(txt);
+  wireBuyer(); wirePlanForm(txt);
   $('copy').onclick = async () => { try { await navigator.clipboard.writeText(txt); toast(tr('Report copied', 'রিপোর্ট কপি হয়েছে')); } catch { toast(tr('Copy did not work on this phone. Take a screenshot instead.', 'এই ফোনে কপি হল না। তার বদলে একটা স্ক্রিনশট নিন।')); } };
 }
 $('print').onclick = () => { try { window.print(); } catch { toast(tr('Saving is not available here. Take a screenshot instead.', 'এখানে সেভ করা যাচ্ছে না। তার বদলে একটা স্ক্রিনশট নিন।')); } };

@@ -8,7 +8,7 @@
 <meta name="description" content="Building or buying a home? Check its Vastu first. Place your rooms on a simple outline and see the good points and the points to look at.">
 <meta name="theme-color" content="#0E2A1F">
 <link rel="icon" href="logo-icon.png">
-<link rel="stylesheet" href="compass.css?v=202612250720">
+<link rel="stylesheet" href="compass.css?v=202612251504">
 </head>
 <body>
 <header class="top">
@@ -109,6 +109,16 @@
   <div class="seg sub" id="props">
     <button data-p="sq" data-i18n="pSq">Square</button><button data-p="wide" data-i18n="pWide">Wider</button><button data-p="deep" data-i18n="pDeep">Deeper</button><button data-p="flip" id="flipBtn" hidden data-i18n="pFlip">Flip L</button>
   </div>
+  <details class="dims" id="dims">
+    <summary data-i18n="dimSum">Know the size? Type it in feet (optional)</summary>
+    <p class="small" data-i18n="dimHelp">Measure the outer walls. Write feet, or feet and inches like 30'6".</p>
+    <div class="row2">
+      <label><span data-i18n="dimW">Front wall (door side)</span><input id="dimW" inputmode="text" autocomplete="off" maxlength="12" data-i18n-ph="dimPh" placeholder="e.g. 30'6&quot;"></label>
+      <label><span data-i18n="dimD">Side wall (front to back)</span><input id="dimD" inputmode="text" autocomplete="off" maxlength="12" data-i18n-ph="dimPh" placeholder="e.g. 30'6&quot;"></label>
+    </div>
+    <div class="seg sub"><button class="main" id="dimUse" data-i18n="dimUse">Draw to this size</button><button id="dimClear" data-i18n="dimClear">Clear size</button></div>
+    <p class="small" id="dimMsg" role="status"></p>
+  </details>
   <div class="seg sub" id="planTools" hidden>
     <label class="btn" for="planFile" data-i18n="choosePlan">Choose plan photo</label><input type="file" id="planFile" accept="image/*" hidden>
     <button id="rot" data-i18n="rot">Turn plan</button>
@@ -140,6 +150,6 @@
 </section>
 </main>
 <div class="toast" id="toast" role="status"></div>
-<script src="compass.js?v=202612250720"></script>
+<script src="compass.js?v=202612251504"></script>
 </body>
 </html>
