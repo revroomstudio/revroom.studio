@@ -1006,7 +1006,7 @@ function reportModel(h) {
     if (out.length) secs.push({h: tr('Not checked', 'চেক করা হয়নি'), p: [out.map(i => i.name).join(', ') + tr(': placed outside the outline.', ': বাড়ির ছকের বাইরে বসানো।')]});
     if (plan) secs.push({h: tr('Vastu Plan Check', 'বাস্তু প্ল্যান চেক'), p: [h.planUpload ? tr('Your plan was received. RevRoom will mark the rooms on your plan and contact you on the phone number you gave with the exact result.', 'আপনার প্ল্যান পাওয়া গেছে। RevRoom আপনার প্ল্যানে ঘরগুলো দাগ দিয়ে একদম ঠিক ফলাফল নিয়ে আপনার দেওয়া ফোন নম্বরে যোগাযোগ করবে।') : tr('Paid. Upload your plan from the result page so RevRoom can mark the rooms on it.', 'টাকা দেওয়া হয়ে গেছে। ফলাফলের পাতা থেকে আপনার প্ল্যানটা আপলোড করুন, যাতে RevRoom তাতে ঘরগুলো দাগ দিতে পারে।')]});
     secs.push({h: tr('Next steps', 'এরপর কী করবেন'), p: [REMEDY(), ...(h.kind === 'build' ? [tr('Redesign to Vastu, before you start building: from ₹2,999.', 'বাড়ি বানানো শুরুর আগে বাস্তু মেনে নতুন করে সাজানো: ₹2,999 থেকে।')] : []), ...(plan ? [] : [tr(`Vastu Plan Check, an exact check of your plan by RevRoom: ${PRICE.plan}.`, `বাস্তু প্ল্যান চেক, RevRoom আপনার প্ল্যান একদম ঠিকভাবে দেখবে: ${PRICE.plan}।`)])]});
-    return {title: plan ? tr('Vastu Plan Check Report', 'বাস্তু প্ল্যান চেক রিপোর্ট') : tr('Vastu Check Report', 'বাস্তু চেক রিপোর্ট'), no: repNo(h), date: repDate(h.unlocked), secs, about: ABOUT(), foot: FOOT()};
+    return {title: plan ? tr('Vastu Plan Check Report', 'বাস্তু প্ল্যান চেক রিপোর্ট') : tr('Quick Vastu Check Report', 'দ্রুত বাস্তু চেক রিপোর্ট'), no: repNo(h), date: repDate(h.unlocked), secs, about: ABOUT(), foot: FOOT()};
   } finally { H = keep; }
 }
 function compareModel(homes) {
