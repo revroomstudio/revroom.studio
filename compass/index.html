@@ -9,7 +9,7 @@
 <meta name="description" content="Building or buying a home? Check its Vastu first. Place your rooms on a simple outline and see the good points and the points to look at.">
 <meta name="theme-color" content="#0E2A1F">
 <link rel="icon" href="logo-icon.png">
-<link rel="stylesheet" href="compass.css?v=202612251945">
+<link rel="stylesheet" href="compass.css?v=202612252215">
 </head>
 <body>
 <header class="top">
@@ -138,6 +138,14 @@
   <div class="nav"><button id="roomsBack" data-i18n="back">Back</button><button class="main" id="roomsNext" disabled data-i18n="seeRes">See my result</button></div>
 </section>
 
+<!-- CONFIRM -->
+<section id="s-confirm" class="scr" hidden>
+  <h2 data-i18n="cfH">Is this right?</h2>
+  <p class="small" data-i18n="cfP">Check the direction and the rooms once more. Your reading is made from exactly this.</p>
+  <div class="cf" id="cf"></div>
+  <div class="nav cfnav"><button id="cfBack" data-i18n="cfBack">Go back and adjust</button><button class="main" id="cfYes" data-i18n="cfYes">Yes, check my home</button></div>
+</section>
+
 <!-- RESULT -->
 <section id="s-result" class="scr" hidden>
   <div id="report"></div>
@@ -160,6 +168,6 @@
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
-<script src="compass.js?v=202612251945"></script>
+<script src="compass.js?v=202612252215"></script>
 </body>
 </html>

@@ -184,3 +184,17 @@ main{max-width:640px;margin:auto;padding:8px 16px 40px}
 .cc b{display:flex;align-items:center;padding:0 12px;border:1px solid var(--line);border-right:0;border-radius:10px 0 0 10px;background:var(--lift);color:var(--ivory);font-weight:700}
 .cc input{margin-top:0;border-radius:0 10px 10px 0}
 .bad{color:#F0A59C}
+
+/* "Is this right?" screen and the teaser before payment */
+.cf{display:grid;gap:12px;background:var(--ivory);color:var(--ink);border-radius:14px;padding:14px}
+.cf .cfdir{display:flex;gap:12px;align-items:center;font-weight:600}
+.cf .cfdir svg{flex:0 0 56px;height:56px}
+.cf .cfmap{width:100%;max-width:340px;margin:0 auto;display:block}
+.cf ol{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.cf li{display:flex;gap:10px;align-items:center;font-size:15px}
+.cf li b{flex:0 0 26px;height:26px;border-radius:50%;background:var(--ink);color:var(--ivory);display:grid;place-items:center;font-size:13px}
+.cf li span{color:#55645C}
+.cfnav{flex-direction:column-reverse}.cfnav button{width:100%;min-height:52px}
+.tease{display:flex;gap:14px;align-items:center;background:#fff;border:1px dashed var(--gold);border-radius:12px;padding:10px 14px}
+.tease .num{font:600 30px/1 Georgia,serif;color:var(--ink);background:#F1ECDF;border-radius:10px;padding:10px 12px;letter-spacing:2px}
+.tease .lab{font-size:14px;color:#55645C}
