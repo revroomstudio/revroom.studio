@@ -157,6 +157,14 @@ const ROOMS = {
   'Septic tank': G('A A A A A G A D A G A D D B G D A'),
   'Parking': G('G D A D G G G G D A A A D G B G A')
 };
+// Serious faults (Atish, 26 Dec 2026: "Toilet on the north east you said ok"). From the charts and guidance gathered
+// for this app: the placements tradition calls the worst. They are rated Avoid, count double in the score, are never
+// lifted by small changes, and their first suggestion is moving the room.
+const SERIOUS = {
+  'Toilet': 'NNE NE ENE SW C', 'Kitchen': 'NNE NE ENE SW C', 'Staircase': 'NNE NE ENE C', 'Pooja room': 'S SSW SW',
+  'Master bedroom': 'NE C', 'Borewell or sump': 'SE SW C', 'Overhead tank': 'NNE NE ENE C', 'Septic tank': 'NNE NE ENE SW C'
+};
+const isSerious = it => !!(it && it.r && it.z && it.v === 'avoid' && SERIOUS[it.r.type] && SERIOUS[it.r.type].split(' ').includes(it.z));
 const FIRST = 8; // rooms shown before "More rooms"
 const SHORT = {'Master bedroom':'Master bed',"Children's bedroom":"Kids' bed",'Guest bedroom':'Guest bed','Locker or cash':'Locker','Inverter or meter':'Meter','Borewell or sump':'Sump','Overhead tank':'OH tank','Septic tank':'Septic','Living room':'Living','Pooja room':'Pooja'};
 const WHY = {
@@ -306,7 +314,11 @@ const FX = {
   ]
 };
 const FX_KEY = t => ['Master bedroom', 'Bedroom', "Children's bedroom", 'Guest bedroom'].includes(t) ? 'bed' : t;
-const FX_CAP = {free: 2, low: 1, mid: 1}; // at most this many fixes of each cost for one room, so the report stays short
+const FX_CAP = {free: 2, low: 1, mid: 1, custom: 1}; // at most this many fixes of each cost for one room, so the report stays short
+// the first suggestion for a serious fault: moving the room (building work, priced after seeing the site)
+const seriousFix = it => { const zE = it.z === 'C' ? 'centre of the home' : ZN[it.z], zB = it.z === 'C' ? 'বাড়ির মাঝখান' : ZNB[it.z] + ' দিক', rE = it.r.type.toLowerCase(), rB = RNB[it.r.type] || it.r.type;
+  return ['custom', `Plan to move this ${rE} out of the ${zE}: tradition counts this among the most serious Vastu faults.`, `এই ${rB} ${zB} থেকে সরানোর পরিকল্পনা করুন: বাস্তু মতে এটি সবচেয়ে গুরুতর দোষগুলির একটি।`,
+    `Small changes only ease a ${rE} in the ${zE}; the fault goes only when it is moved. Until then, the other suggestions here help.`, `${zB}-এ ${rB} থাকলে ছোট পরিবর্তনে শুধু কিছুটা সুবিধা হয়; দোষ দূর হয় সরালে। ততদিন এখানকার অন্য পরামর্শগুলি মেনে চলুন।`]; };
 const capFx = list => { const n = {}; return list.filter(f => (n[f[0]] = (n[f[0]] || 0) + 1) <= FX_CAP[f[0]]); };
 // Front door tips by the side the door faces (traditional guidance gathered for this app).
 function doorFixes(di) {
@@ -413,6 +425,7 @@ function swapFix(it, items) {
 function fixesFor(it, items) {
   if (!it.z || it.v === 'out') return [];
   const key = FX_KEY(it.r.type), out = [];
+  if (isSerious(it)) out.push(seriousFix(it));
   const sw = swapFix(it, items || results().items); if (sw) out.push(sw);
   ZT.forEach(row => {
     if (!row[0].includes(it.r.type) && !(row[0] === BEDS && key === 'bed')) return;
@@ -435,7 +448,7 @@ const TIERS = [
   ['mid', 'Likely Cost: ₹1,000–₹5,000', 'সম্ভাব্য খরচ: ₹1,000–₹5,000', 'This change can most likely be made within this budget.', 'সাধারণত এই বাজেটের মধ্যেই এই পরিবর্তন করা সম্ভব।']
 ];
 // Vastu score out of 100 (Atish asked for it on 25 Dec 2026). Each placed room earns points by its verdict:
-// Best 100, Good 80, Doubtful 50, Avoid 20. The front door counts twice. Score = weighted average, rounded.
+// Best 100, Good 80, Doubtful 50, Avoid 20. The front door and each serious fault count twice. Score = weighted average, rounded.
 // Points off: what each room takes away from 100 (rounded so they add up to 100 minus the score).
 // Score after the fixes: each Doubtful or Avoid room with at least one fix listed counts one step better
 // (Avoid -> Doubtful, Doubtful -> Good). The fixes ease a point but do not move the room.
@@ -445,9 +458,9 @@ function scoreInfo(h) {
   const keep = H; H = h;
   try {
     const {items, di} = results(), placed = items.filter(i => i.v !== 'out');
-    const parts = [{name: tr('Front door', 'সদর দরজা'), v: di.v, w: 2, fx: doorFixes(di)}, ...placed.map(i => ({name: i.name, v: i.v, w: 1, fx: fixesFor(i, items)}))];
+    const parts = [{name: tr('Front door', 'সদর দরজা'), v: di.v, w: 2, fx: doorFixes(di)}, ...placed.map(i => ({name: i.name, v: i.v, w: isSerious(i) ? 2 : 1, ser: isSerious(i), fx: fixesFor(i, items)}))];
     const W = parts.reduce((a, p) => a + p.w, 0), avg = vf => Math.round(parts.reduce((a, p) => a + SC_PTS[vf(p)] * p.w, 0) / W);
-    const n = avg(p => p.v), after = avg(p => (p.v === 'avoid' || p.v === 'none') && p.fx.length ? STEP_UP[p.v] : p.v);
+    const n = avg(p => p.v), after = avg(p => (p.v === 'avoid' || p.v === 'none') && p.fx.length && !p.ser ? STEP_UP[p.v] : p.v);
     const raw = parts.map(p => (100 - SC_PTS[p.v]) * p.w / W), fl = raw.map(Math.floor);
     let left = (100 - n) - fl.reduce((a, b) => a + b, 0);
     raw.map((r, i) => [r - fl[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0 && raw[i] > 0) { fl[i]++; left--; } });
@@ -965,24 +978,39 @@ function results() {
 function lineFor(it) { return LANG === 'bn' ? lineForBn(it) : lineForEn(it); }
 function lineForBn(it) {
   if (it.v === 'out') return {t: `${it.name} বাড়ির নকশার বাইরে আছে`, w: 'দেখাতে হলে আগের ধাপে গিয়ে এটিকে বাড়ির ভিতরে আনুন।'};
-  const at = znAt(it.z);
+  const at = znAt(it.z), t = `${it.name} ${at}`;
+  // Atish, 26 Dec 2026: the reason always opens with the best place (from the room table), then what is wrong here.
+  const best = `সেরা জায়গা: ${prefText(it.r.type)}।`;
   const why = it.z === 'C' && it.v === 'avoid' ? CENTRE_WHYB : (WHYB[it.r.type] || `বাস্তু মতে এর জন্য ${prefText(it.r.type)} দিক ভালো।`);
   const near = it.near && it.nearV !== it.v ? ` এটি ${ZNB[it.near]} দিকের খুব কাছে, তাই প্ল্যানে একবার মিলিয়ে নেওয়া ভালো।` : '';
-  const t = `${it.name} ${at}`;
-  if (it.v === 'best') return {t, w: why + near};
-  if (it.v === 'avoid') return {t, w: `এই দিকে না রাখাই ভালো। ${prefText(it.r.type)} দিক বিবেচনা করতে পারেন।${near}`};
-  if (it.v === 'ok') return {t, w: `এই অবস্থান ভালো। তবে ${prefText(it.r.type)} দিককে সবচেয়ে ভালো ধরা হয়।${near}`};
-  return {t, w: `এই অবস্থান নিয়ে বাস্তু মতে বিভিন্ন মত রয়েছে। ${prefText(it.r.type)} দিককে বেশি ভালো ধরা হয়।${near}`};
+  if (it.v === 'best') return {t, w: `${best} ${why}${near}`};
+  if (isSerious(it)) return {t, w: `${best} এখানে থাকা বাস্তু মতে সবচেয়ে গুরুতর দোষগুলির একটি।${near}`};
+  if (it.v === 'avoid') return {t, w: `${best} এখানে না রাখাই ভালো।${it.z === 'C' ? ' ' + CENTRE_WHYB : ''}${near}`};
+  if (it.v === 'ok') return {t, w: `${best} এই জায়গাও ভালো, তবে প্রথম পছন্দ নয়।${near}`};
+  return {t, w: `${best} এই জায়গা নিয়ে বাস্তু মতে বিভিন্ন মত রয়েছে।${near}`};
 }
 function lineForEn(it) {
   if (it.v === 'out') return {t: `${it.name} is outside the outline`, w: 'Go back and move it inside the home to check it.'};
-  const where = it.z === 'C' ? 'the centre' : 'the ' + ZN[it.z];
+  const where = it.z === 'C' ? 'the centre' : 'the ' + ZN[it.z], t = `${it.name} in ${where}`;
+  // Atish, 26 Dec 2026: the reason always opens with the best place (from the room table), then what is wrong here.
+  const best = `Best place: ${prefText(it.r.type)}.`;
   const why = it.z === 'C' && it.v === 'avoid' ? CENTRE_WHY : (WHY[it.r.type] || `Tradition prefers the ${prefText(it.r.type)} for this.`);
   const near = it.near && it.nearV !== it.v ? ` It sits close to the ${ZN[it.near]}, so check it on the plan.` : '';
-  if (it.v === 'best') return {t: `${it.name} in ${where}`, w: why + near};
-  if (it.v === 'avoid') return {t: `${it.name} in ${where}`, w: `Usually avoided here. The first choice is the ${prefText(it.r.type)}.${near}`};
-  if (it.v === 'ok') return {t: `${it.name} in ${where}`, w: `Good here. The first choice is the ${prefText(it.r.type)}.${near}`};
-  return {t: `${it.name} in ${where}`, w: `Traditional guidance is mixed for this place. The first choice is the ${prefText(it.r.type)}.${near}`};
+  if (it.v === 'best') return {t, w: `${best} ${why}${near}`};
+  if (isSerious(it)) return {t, w: `${best} Here it is one of the most serious Vastu faults.${near}`};
+  if (it.v === 'avoid') return {t, w: `${best} Usually avoided here.${it.z === 'C' ? ' ' + CENTRE_WHY : ''}${near}`};
+  if (it.v === 'ok') return {t, w: `${best} Also good here, though not the first choice.${near}`};
+  return {t, w: `${best} Guidance is mixed for this place.${near}`};
+}
+// the front door's reason: the best place on this wall first, then what is wrong here (Atish, 26 Dec 2026)
+function doorWhyOf(di) {
+  const bE = di.v === 'best' ? 'this part of the wall' : di.hint ? `further ${di.hint} on the same wall` : 'another part of the same wall';
+  const bB = di.v === 'best' ? 'দেওয়ালের এই অংশ' : di.hint === 'left' ? 'একই দেওয়ালে আরও বাঁদিকে' : di.hint === 'right' ? 'একই দেওয়ালে আরও ডানদিকে' : 'একই দেওয়ালের অন্য অংশ';
+  const rest = di.v === 'best' ? ['Tradition favours it for the main door.', 'বাস্তু মতে সদর দরজার জন্য এটি ভালো।']
+    : di.v === 'avoid' ? ['Usually avoided for the main door.', 'দেওয়ালের এই অংশে সদর দরজা না রাখাই ভালো।']
+    : di.v === 'ok' ? ['This part is also fine for the main door, though not the first choice.', 'সদর দরজার জন্য এই অংশও চলনসই, তবে প্রথম পছন্দ নয়।']
+    : ['Traditional guidance is mixed for this part of the wall.', 'দেওয়ালের এই অংশ নিয়ে বাস্তু মতে বিভিন্ন মত রয়েছে।'];
+  return tr(`Best place: ${bE}. ${rest[0]}`, `সেরা জায়গা: ${bB}। ${rest[1]}`);
 }
 function reportText(res) {
   const {items, di} = res, L = [];
@@ -1339,7 +1367,7 @@ const byYou = h => h.method === 'hand' ? tr('selected by you', 'নিজে ন
 const dirRef = h => h.method === 'hand'
   ? tr('Direction reference: every direction in this report comes from the front-door direction you selected. If it is off, the results change too.', 'দিকের ভিত্তি: এই রিপোর্টের সব দিক আপনার নিজে নির্বাচন করা সদর দরজার দিক থেকে ধরা হয়েছে। এই দিক ভুল হলে ফলাফলও বদলে যাবে।')
   : tr("Direction reference: every direction in this report comes from the front-door direction your phone's compass read twice. If that reading is off, the results change too.", 'দিকের ভিত্তি: এই রিপোর্টের সব দিক আপনার ফোনের কম্পাসে দু\'বার মাপা সদর দরজার দিক থেকে ধরা হয়েছে। এই মাপ ভুল হলে ফলাফলও বদলে যাবে।');
-const SCORE_HOW = () => tr('Each room earns points by its rating: Best 100, Good 80, Doubtful 50, Avoid 20. The front door carries double weight in the overall Vastu score because of its importance in this assessment.', 'প্রতিটি ঘর তার মূল্যায়ন অনুযায়ী নম্বর পায়: সেরা 100, ভালো 80, সংশোধন প্রয়োজন 50, এড়িয়ে চলুন 20। এই মূল্যায়নে সদর দরজাকে বিশেষ গুরুত্ব দেওয়া হয়েছে। তাই মোট বাস্তু স্কোর গণনার সময় সদর দরজার নম্বর দ্বিগুণ ধরা হয়েছে।');
+const SCORE_HOW = () => tr('Each room earns points by its rating: Best 100, Good 80, Doubtful 50, Avoid 20. The front door, and any room placed in one of the most serious positions, carries double weight in the overall Vastu score.', 'প্রতিটি ঘর তার মূল্যায়ন অনুযায়ী নম্বর পায়: সেরা 100, ভালো 80, সংশোধন প্রয়োজন 50, এড়িয়ে চলুন 20। এই মূল্যায়নে সদর দরজাকে বিশেষ গুরুত্ব দেওয়া হয়েছে। তাই মোট বাস্তু স্কোর গণনার সময় সদর দরজার নম্বর, এবং সবচেয়ে গুরুতর দোষযুক্ত জায়গায় থাকা ঘরের নম্বর, দ্বিগুণ ধরা হয়েছে।');
 const POT_NOTE = () => tr('An estimate if you follow the suggestions in this report. It is not a guarantee, and it does not change where the rooms are.', 'রিপোর্টের পরামর্শ মেনে চললে আনুমানিক কত স্কোর হতে পারে। এটি নিশ্চিত ফল নয়, আর এতে ঘরগুলির অবস্থান বদলায় না।');
 // "About this report" (Atish's wording, 25 Dec 2026)
 const ABOUT_P = () => [
@@ -1380,9 +1408,9 @@ function gainRows(h) {
   const keep = H; H = h;
   try {
     const {items, di} = results(), placed = items.filter(i => i.v !== 'out');
-    const parts = [{name: tr('Front door', 'সদর দরজা'), v: di.v, w: 2, fx: doorFixes(di)}, ...placed.map(i => ({name: i.name, v: i.v, w: 1, fx: fixesFor(i, items)}))];
+    const parts = [{name: tr('Front door', 'সদর দরজা'), v: di.v, w: 2, fx: doorFixes(di)}, ...placed.map(i => ({name: i.name, v: i.v, w: isSerious(i) ? 2 : 1, ser: isSerious(i), fx: fixesFor(i, items)}))];
     const W = parts.reduce((a, p) => a + p.w, 0), si = scoreInfo(h);
-    const up = parts.map(p => (p.v === 'avoid' || p.v === 'none') && p.fx.length ? STEP_UP[p.v] : p.v);
+    const up = parts.map(p => (p.v === 'avoid' || p.v === 'none') && p.fx.length && !p.ser ? STEP_UP[p.v] : p.v);
     const raw = parts.map((p, i) => (SC_PTS[up[i]] - SC_PTS[p.v]) * p.w / W), fl = raw.map(Math.floor);
     let left = (si.after - si.n) - fl.reduce((a, b) => a + b, 0);
     raw.map((r, i) => [r - fl[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0 && raw[i] > 0) { fl[i]++; left--; } });
@@ -1430,7 +1458,7 @@ function costGroups(h, lean) {
     const names = {Toilet: tr('Toilet', 'টয়লেট'), 'Pooja room': tr('Pooja room', 'ঠাকুরঘর'), bed: tr('Bedrooms', 'বেডরুম'), 'Living room': tr('Living room', 'বসার ঘর')};
     const types = new Set(items.filter(i => i.v !== 'out').map(i => FX_KEY(i.r.type)));
     if (!lean) Object.keys(names).forEach(k => { if (!types.has(k)) return; const f = (FX[k] || []).find(isColourTip); if (f) add(f, names[k]); });
-    const moves = [...(di.v === 'avoid' ? [tr('Front door', 'সদর দরজা')] : []), ...items.filter(i => i.v === 'avoid').map(i => `${i.name} (${at(i)})`)];
+    const moves = [...(di.v === 'avoid' ? [tr('Front door', 'সদর দরজা')] : []), ...items.filter(i => i.v === 'avoid' && !isSerious(i)).map(i => `${i.name} (${at(i)})`)];
     moves.forEach(n => add(['custom', 'Moving it to a better zone needs building work, priced after seeing the site.', 'ভালো দিকে সরাতে নির্মাণকাজ লাগবে, জায়গা দেখে খরচ জানানো হবে।', 'Rated Avoid: the small changes above ease it, but only moving the room changes its zone.', '"এড়িয়ে চলুন" মূল্যায়ন: উপরের ছোট পরিবর্তনে কিছুটা সুবিধা হয়, কিন্তু দিক বদলায় শুধু ঘর সরালে।'], n));
     return COSTS().filter(c => by[c.k] && by[c.k].size).map(c => ({k: c.k, badge: c.badge, t: c.t, lines: [...by[c.k].values()]}));
   } finally { H = keep; }
@@ -1449,7 +1477,7 @@ function propRows(h, di, placed) {
 function roomRows(h, si, di, placed) {
   const where = it => it.z === 'C' ? tr('Centre', 'মাঝখান') : zn(it.z);
   const pts = nm => si.offBy[nm] || 0, door = tr('Front door', 'সদর দরজা');
-  const doorWhy = di.v === 'best' ? tr('Traditionally favoured part of the wall for the main door.', 'বাস্তু মতে দেওয়ালের এই অংশে সদর দরজা রাখা ভালো।') : di.v === 'avoid' ? tr('Usually avoided for the main door' + (di.hint ? `; a spot further ${di.hint} on the same wall is preferred.` : '.'), 'দেওয়ালের এই অংশে সদর দরজা না রাখাই ভালো' + (di.hint ? (di.hint === 'left' ? '; একই দেওয়ালে আরও বাঁদিকে হলে ভালো।' : '; একই দেওয়ালে আরও ডানদিকে হলে ভালো।') : '।')) : di.v === 'ok' ? tr('Many consultants today accept this part of the wall.', 'বর্তমানে অনেক বাস্তু বিশেষজ্ঞ দেওয়ালের এই অংশ মেনে নেন।') : tr('Traditional guidance is mixed for this part of the wall.', 'দেওয়ালের এই অংশ নিয়ে বাস্তু মতে বিভিন্ন মত রয়েছে।');
+  const doorWhy = doorWhyOf(di);
   return [{ic: 'door', c: [door, dirName(H.facing) + tr(' wall', ' দিকের দেওয়াল'), '', doorWhy], v: di.v, pts: pts(door)},
     ...placed.map(it => ({ic: ROOM_ICON(it.r.type), c: [it.name, where(it), '', shortWhy(it)], v: it.v, pts: pts(it.name)}))];
 }
@@ -1471,9 +1499,9 @@ function topDo(h) {
     const {items, di} = results(), si = scoreInfo(h), at = it => it.z === 'C' ? tr('centre', 'মাঝখান') : zn(it.z);
     const parts = [];
     if (di.v === 'avoid' || di.v === 'none') parts.push({name: tr('Front door', 'সদর দরজা'), room: tr('Front door', 'সদর দরজা'), fx: doorFixes(di)});
-    items.filter(i => i.v === 'avoid' || i.v === 'none').forEach(i => parts.push({name: i.name, room: `${i.name} (${at(i)})`, fx: fixesFor(i, items).filter(f => !isColourTip(f))}));
+    items.filter(i => i.v === 'avoid' || i.v === 'none').forEach(i => parts.push({name: i.name, ser: isSerious(i), room: `${i.name} (${at(i)})`, fx: fixesFor(i, items).filter(f => !isColourTip(f))}));
     const short = t => { const m = t.match(/^.+?[.।](\s|$)/); return (m ? m[0] : t).trim(); };
-    return parts.filter(p => p.fx.length).sort((a, b) => (si.offBy[b.name] || 0) - (si.offBy[a.name] || 0)).slice(0, 3)
+    return parts.filter(p => p.fx.length).sort((a, b) => (b.ser ? 1 : 0) - (a.ser ? 1 : 0) || (si.offBy[b.name] || 0) - (si.offBy[a.name] || 0)).slice(0, 3)
       .map(p => ({room: p.room, tip: short(tr(p.fx[0][1], p.fx[0][2])), tier: p.fx[0][0]}));
   } finally { H = keep; }
 }
@@ -1507,16 +1535,69 @@ function homeParts(h) {
     ...(h.dim ? [[tr('Size', 'মাপ'), `${ftIn(h.dim.w)} × ${ftIn(h.dim.d)}` + tr(' (front wall × side wall)', ' (সামনের দেওয়াল × পাশের দেওয়াল)')]] : []),
     [tr('Rooms checked', 'যে ঘরগুলি দেখা হয়েছে'), tr(String(placed.length), placed.length + 'টি')]
   ];
-  const doorWhy = di.v === 'best' ? tr('Traditionally favoured part of the wall for the main door.', 'বাস্তু মতে দেওয়ালের এই অংশে সদর দরজা রাখা ভালো।')
-    : di.v === 'avoid' ? tr('Usually avoided for the main door' + (di.hint ? `; a spot further ${di.hint} on the same wall is preferred.` : '.'), 'দেওয়ালের এই অংশে সদর দরজা না রাখাই ভালো' + (di.hint ? (di.hint === 'left' ? '; একই দেওয়ালে আরও বাঁদিকে রাখা ভালো।' : '; একই দেওয়ালে আরও ডানদিকে রাখা ভালো।') : '।'))
-    : tr('Acceptable for the main door; a nearby spot on the same wall is better.', 'সদর দরজার জন্য চলনসই; একই দেওয়ালে কাছাকাছি অন্য জায়গা আরও ভালো।');
+  const doorWhy = doorWhyOf(di);
   const pOff = () => '';
   const rows = [{c: [door, dirName(h.facing) + tr(' wall', ' দিকের দেওয়াল'), vt(di.v) + pOff(door), doorWhy], v: di.v},
     ...placed.map(it => ({c: [it.name, where(it), vt(it.v) + pOff(it.name), shortWhy(it)], v: it.v}))];
   const fixes = costGroups(h, true).map(g => ({k: g.k, h: g.t, sub: (COSTS().find(c => c.k === g.k) || {}).d, lines: g.lines}));
   const steps = [...(di.v === 'avoid' || di.v === 'none' ? [{c: [door, vt(di.v), vt(doorFixes(di).length ? STEP_UP[di.v] : di.v)], v: di.v, v2: doorFixes(di).length ? STEP_UP[di.v] : di.v}] : []),
-    ...placed.filter(i => i.v === 'avoid' || i.v === 'none').map(i => { const a = fixesFor(i, items).length ? STEP_UP[i.v] : i.v; return {c: [`${i.name} (${where(i)})`, vt(i.v), vt(a)], v: i.v, v2: a}; })];
-  return {di, placed, out, si, kv, rows, goodNames, lookNames, fixes, todo: topDo(h), counts: summaryOf(h), colours: colourRows(h), steps};
+    ...placed.filter(i => i.v === 'avoid' || i.v === 'none').map(i => { const a = fixesFor(i, items).length && !isSerious(i) ? STEP_UP[i.v] : i.v; return {c: [`${i.name} (${where(i)})`, vt(i.v), vt(a)], v: i.v, v2: a}; })];
+  const out2 = {di, placed, out, si, kv, rows, goodNames, lookNames, fixes, todo: topDo(h), counts: summaryOf(h), colours: colourRows(h), steps};
+  out2.audit = auditParts(h, items, di, out2);
+  return out2;
+}
+// Report check (Atish, 26 Dec 2026: "Please dont print the reports with wrong information"). Before any PDF is made,
+// every printed rating, reason, tip, cost group and score step is checked against the room table for its zone.
+// Any mismatch stops the report and is logged; nothing is printed or emailed.
+function auditParts(h, items, di, p) {
+  const bad = [], where = it => it.z === 'C' ? tr('Centre', 'মাঝখান') : zn(it.z), at = it => it.z === 'C' ? tr('centre', 'মাঝখান') : zn(it.z);
+  const placed = items.filter(i => i.v !== 'out'), door = tr('Front door', 'সদর দরজা');
+  // the table itself: every serious placement must be rated Avoid
+  Object.entries(SERIOUS).forEach(([t, zs]) => zs.split(' ').forEach(z => { if (!ROOMS[t] || ROOMS[t].at[z] !== 'avoid') bad.push(`table: ${t} ${z} is a serious fault but not rated Avoid`); }));
+  // the front door: its rating must follow the 32-part rule for its place on the wall
+  const c = Math.round(h.facing / 90) % 4, w = (c + 3) % 4, cell = Math.min(8, Math.floor((1 - h.door) * 9)), dv = doorV((w * 8 + cell) % 32);
+  if (di.v !== dv) bad.push(`front door: rated ${di.v}, rule says ${dv}`);
+  if (!p.rows[0] || p.rows[0].v !== dv || p.rows[0].c[2] !== vt(dv)) bad.push('front door: printed rating does not match');
+  if (p.rows[0] && !p.rows[0].c[3].startsWith(tr('Best place: ', 'সেরা জায়গা: '))) bad.push('front door: reason does not open with the best place');
+  // each room: printed rating and reason
+  placed.forEach((it, i) => {
+    const want = (ROOMS[it.r.type] && ROOMS[it.r.type].at[it.z]) || 'none', row = p.rows[i + 1];
+    if (it.v !== want) bad.push(`${it.r.type} ${it.z}: rated ${it.v}, table says ${want}`);
+    if (!row || row.v !== want || row.c[2] !== vt(want) || row.c[1] !== where(it)) bad.push(`${it.r.type} ${it.z}: printed row does not match the table`);
+    const ser = !!SERIOUS[it.r.type] && SERIOUS[it.r.type].split(' ').includes(it.z);
+    if (ser !== isSerious(it)) bad.push(`${it.r.type} ${it.z}: serious fault not flagged`);
+    if (ser && row && !row.c[3].includes(tr('one of the most serious', 'সবচেয়ে গুরুতর দোষগুলির একটি'))) bad.push(`${it.r.type} ${it.z}: serious fault reason missing`);
+    if (row && !row.c[3].startsWith(tr('Best place: ', 'সেরা জায়গা: ') + prefText(it.r.type))) bad.push(`${it.r.type} ${it.z}: reason does not open with the best place`);
+    const nm = `${it.name} (${where(it)})`;
+    if ((want === 'best' || want === 'ok') && p.lookNames.includes(nm)) bad.push(`${nm}: listed as needing a fix`);
+    if ((want === 'avoid' || want === 'none') && p.goodNames.includes(nm)) bad.push(`${nm}: listed as fine`);
+  });
+  // tips and cost groups: only for places that need fixing, and only that room's own tips
+  const tipsOf = new Map(), lab = it => `${it.name} (${at(it)})`, move = tr('Moving it to a better zone needs building work, priced after seeing the site.', 'ভালো দিকে সরাতে নির্মাণকাজ লাগবে, জায়গা দেখে খরচ জানানো হবে।');
+  if (di.v === 'avoid' || di.v === 'none') tipsOf.set(door, {v: di.v, t: [...doorFixes(di).map(f => tr(f[1], f[2])), move]});
+  placed.filter(i => i.v === 'avoid' || i.v === 'none').forEach(i => tipsOf.set(lab(i), {v: i.v, it: i, t: [...fixesFor(i, items).map(f => tr(f[1], f[2])), ...(i.v === 'avoid' && !isSerious(i) ? [move] : [])]}));
+  (p.fixes || []).forEach(g => g.lines.forEach(l => l.rooms.forEach(r => { const e = tipsOf.get(r); if (!e) bad.push(`cost group: "${r}" has a tip but needs no fix`); else if (!e.t.includes(l.t)) bad.push(`cost group: tip for "${r}" is not one of its own`); })));
+  const short = t => { const m = t.match(/^.+?[.।](\s|$)/); return (m ? m[0] : t).trim(); };
+  (p.todo || []).forEach(d => { const e = tipsOf.get(d.room); if (!e) { bad.push(`top things: "${d.room}" needs no fix`); return; }
+    if (!e.t.map(short).includes(d.tip)) bad.push(`top things: tip for "${d.room}" is not one of its own`);
+    if (e.it && isSerious(e.it) && d.tier !== 'custom') bad.push(`top things: "${d.room}" is a serious fault but shows a small fix`); });
+  const serN = placed.filter(isSerious).length;
+  if (serN && (p.todo || []).length && !(p.todo || []).slice(0, Math.min(serN, 3)).every(d => { const e = tipsOf.get(d.room); return e && e.it && isSerious(e.it); })) bad.push('top things: a serious fault is not listed first');
+  // score steps: one step at most, and a serious fault stays Avoid until the room is moved
+  (p.steps || []).forEach(st => { const it = placed.find(i => `${i.name} (${where(i)})` === st.c[0]);
+    if (it && isSerious(it) && st.v2 !== 'avoid') bad.push(`score steps: "${st.c[0]}" is a serious fault but is shown as improving`);
+    if (st.v2 !== st.v && st.v2 !== STEP_UP[st.v]) bad.push(`score steps: "${st.c[0]}" jumps more than one step`); });
+  // counts
+  const n = v => placed.filter(i => i.v === v).length + (di.v === v);
+  ['best', 'ok', 'none', 'avoid'].forEach(v => { if (p.counts[v] !== n(v)) bad.push(`counts: ${v} is ${p.counts[v]}, should be ${n(v)}`); });
+  return bad;
+}
+const AUDIT_LOG = 'revroom-report-check';
+function auditFail(m) {
+  const list = m.audit || [];
+  if (!list.length) return false;
+  try { console.error('Report check failed', m.no, list); const L = JSON.parse(localStorage.getItem(AUDIT_LOG) || '[]'); L.push({at: Date.now(), no: m.no, problems: list.slice(0, 20)}); localStorage.setItem(AUDIT_LOG, JSON.stringify(L.slice(-20))); } catch {}
+  return true;
 }
 const TABLE_NOTE = () => tr('How to read this table: "Zone" is the direction of the room, seen from the centre of your home. "Rating" says how well that zone suits the room, from Best to Avoid.', 'টেবিলটি কীভাবে পড়বেন: "দিক" মানে বাড়ির মাঝখান থেকে দেখলে ঘরটি কোন দিকে। "মূল্যায়ন" বলে দেয় সেই দিক ঘরটির জন্য কতটা ঠিক, "সেরা" থেকে "এড়িয়ে চলুন" পর্যন্ত।');
 const AFTER_NOTE = () => tr('This is an estimate: it counts each place rated Doubtful or Avoid that has a suggestion as one step better. It is not a guarantee.', 'এটি আনুমানিক: "সংশোধন প্রয়োজন" বা "এড়িয়ে চলুন" মূল্যায়নের যে জায়গার জন্য পরামর্শ আছে, তাকে এক ধাপ ভালো ধরে হিসাব করা হয়েছে। এটি নিশ্চিত ফল নয়।');
@@ -1559,7 +1640,7 @@ function reportModel(h) {
         tr('RevRoom keeps a copy of your plan and contacts you on WhatsApp if anything needs checking.', 'RevRoom আপনার প্ল্যানের একটি কপি রাখে এবং কিছু দেখার থাকলে WhatsApp-এ যোগাযোগ করে।')], svc: [UPGRADE()]}); }
     secs.push({h: tr('What to do next', 'এরপর কী করবেন?'), svc: NEXT_SVC(), p: [CONTACT_LINE()]});
     secs.push({h: tr('About this report', 'এই রিপোর্ট সম্পর্কে'), small: plan ? ABOUT_P() : [0, 1, 2].map(i => ABOUT_P()[i])});
-    return {title: plan ? tr('Vastu Plan Check Report', 'বাড়ির বাস্তু পরিকল্পনা বিশ্লেষণ রিপোর্ট') : tr('Quick Vastu Check Report', 'দ্রুত বাস্তু যাচাই রিপোর্ট'), no: repNo(h), date: repDate(h.unlocked), secs, foot: FOOT()};
+    return {title: plan ? tr('Vastu Plan Check Report', 'বাড়ির বাস্তু পরিকল্পনা বিশ্লেষণ রিপোর্ট') : tr('Quick Vastu Check Report', 'দ্রুত বাস্তু যাচাই রিপোর্ট'), no: repNo(h), date: repDate(h.unlocked), secs, foot: FOOT(), audit: p.audit};
   } finally { H = keep; }
 }
 function compareModel(homes) {
@@ -1598,7 +1679,7 @@ function compareModel(homes) {
   if (cols.length) secs.push({...colourSec({colours: cols}, true), h: tr('Colours that suit each room, in any of these homes', 'কোন ঘরে কোন রং ভালো, যে বাড়িই নিন')});
   secs.push({h: tr('What to do next', 'এরপর কী করবেন?'), svc: [{...UPGRADE(), t: tr('Vastu Plan Check for your chosen home', 'বেছে নেওয়া বাড়ির বিস্তারিত বাস্তু পরিকল্পনা পরীক্ষা')}, ...NEXT_SVC()], p: [CONTACT_LINE()]});
   secs.push({h: tr('About this report', 'এই রিপোর্ট সম্পর্কে'), small: [COST_NOTE(), ...ABOUT_P()]});
-  return {title: tr('Smart Vastu Compare Report', 'স্মার্ট বাস্তু তুলনা রিপোর্ট'), no: cmpNo(homes), date: repDate(), secs, foot: FOOT()};
+  return {title: tr('Smart Vastu Compare Report', 'স্মার্ট বাস্তু তুলনা রিপোর্ট'), no: cmpNo(homes), date: repDate(), secs, foot: FOOT(), audit: rows.flatMap(r => r.p.audit.map(x => `${nm(r.h)}: ${x}`))};
 }
 function reportTextFrom(m) {
   const L = [BRAND + ' · ' + m.title, tr('Report no. ', 'রিপোর্ট নং ') + m.no + ' · ' + m.date];
@@ -1628,6 +1709,7 @@ function reportTextFrom(m) {
 const A4 = {w: 1240, h: 1754, m: 90}; // 150 dots per inch
 const bnD = t => LANG !== 'bn' ? String(t) : bnDigits(t);
 async function reportPages(m) {
+  if (auditFail(m)) throw Object.assign(new Error('report check failed'), {audit: m.audit});
   try { await Promise.all(['600 40px Playfair', '400 26px Archivo', '600 26px Archivo', '400 26px Bangla', '600 26px Bangla'].map(f => document.fonts.load(f, 'Aবা'))); } catch {}
   for (const s of m.secs) if (s.fig && s.fig.src && !s.fig.img) { try { const im = new Image(); im.src = s.fig.src; await im.decode(); s.fig.img = im; } catch {} }
   // Use the largest size that gives the fewest pages, so a report never spills a few lines onto an extra page.
@@ -1996,7 +2078,7 @@ async function makePdf(b, model, fileStem) {
     pdfFile = new File([pdfFrom(urls.map(b64bytes))], nm, {type: 'application/pdf'});
     $('pdfImgs').innerHTML = urls.map((u, i) => `<img src="${u}" alt="${tr('Page ' + (i + 1) + ' of your report', 'রিপোর্টের পাতা ' + (i + 1))}">`).join('');
     $('pdfBox').hidden = false; $('pdfSave').focus();
-  } catch { toast(tr('Could not make the PDF on this phone. Take a screenshot instead.', 'এই ফোনে PDF তৈরি হল না। তার বদলে একটি স্ক্রিনশট নিন।')); }
+  } catch (e) { toast(e && e.audit ? tr('Our final check found a problem in this report, so it was not made. Please send a screenshot to RevRoom on WhatsApp and we will fix it.', 'শেষ যাচাইয়ে এই রিপোর্টে একটি সমস্যা পাওয়া গেছে, তাই রিপোর্ট তৈরি হয়নি। WhatsApp-এ RevRoom-কে একটি স্ক্রিনশট পাঠান, আমরা ঠিক করে দেব।') : tr('Could not make the PDF on this phone. Take a screenshot instead.', 'এই ফোনে PDF তৈরি হল না। তার বদলে একটি স্ক্রিনশট নিন।')); }
   finally { b.disabled = false; b.textContent = was; }
 }
 const stem = (h, what) => (h && h.name ? h.name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') + '-' : '') + what;
