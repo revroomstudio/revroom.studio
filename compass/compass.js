@@ -1421,6 +1421,12 @@ const SVC = {
 };
 const NEXT_SVC = () => [SVC.fix(), SVC.newplan()];
 const UPGRADE = SVC.plan;
+// report check for the ₹999 comparison: no ₹499 price, no Vastu Plan Check offer and no "upgrade" anywhere in it
+const noUpsell = m => { const t = asciiDigits(JSON.stringify(m.secs)), bad = [];
+  if (/499/.test(t)) bad.push('compare report mentions ₹499');
+  if (t.includes(UPGRADE().t) || /Plan Check|পরিকল্পনা পরীক্ষা/.test(t)) bad.push('compare report offers the Vastu Plan Check');
+  if (/upgrade|আপগ্রেড/i.test(t)) bad.push('compare report asks to upgrade');
+  return bad; };
 const CONTACT_LINE = () => tr('To book a service, visit revroomstudio.online or contact us on WhatsApp.', 'বিস্তারিত জানতে ও পরিষেবা নিতে revroomstudio.online ওয়েবসাইটের মাধ্যমে WhatsApp-এ যোগাযোগ করুন।');
 const FOOT = () => `${BRAND}  |  ${SITE}`;
 const TAGLINE = () => tr('Your Home, Your Decision.', 'আপনার বাড়ি, আপনার সিদ্ধান্ত।');
@@ -1762,9 +1768,12 @@ function compareModel(homes) {
   });
   const cols = []; rows.forEach(r => r.p.colours.forEach(c => { if (!cols.some(x => x.name === c.name)) cols.push(c); }));
   if (cols.length) secs.push({...colourSec({colours: cols}, true), h: tr('Colours that suit each room, in any of these homes', 'কোন ঘরে কোন রং ভালো, যে বাড়িই নিন')});
-  secs.push({h: tr('What to do next', 'এরপর কী করবেন?'), svc: [{...UPGRADE(), t: tr('Vastu Plan Check for your chosen home', 'বেছে নেওয়া বাড়ির বিস্তারিত বাস্তু পরিকল্পনা পরীক্ষা')}, ...NEXT_SVC()], p: [CONTACT_LINE()]});
+  // Atish, 26 Dec 2026: the comparison already gives every detail, so it never suggests the ₹499 Vastu Plan Check; only the follow-up services
+  secs.push({h: tr('What to do next', 'এরপর কী করবেন?'), svc: NEXT_SVC(), p: [CONTACT_LINE()]});
   secs.push({h: tr('About this report', 'এই রিপোর্ট সম্পর্কে'), small: [COST_NOTE(), ...ABOUT_P()]});
-  return {cmp: true, title: tr('Smart Vastu Compare Report', 'স্মার্ট বাস্তু তুলনা রিপোর্ট'), no: cmpNo(homes), date: repDate(), secs, foot: FOOT(), audit: rows.flatMap(r => r.p.audit.map(x => `${nm(r.h)}: ${x}`))};
+  const m = {cmp: true, title: tr('Smart Vastu Compare Report', 'স্মার্ট বাস্তু তুলনা রিপোর্ট'), no: cmpNo(homes), date: repDate(), secs, foot: FOOT(), audit: rows.flatMap(r => r.p.audit.map(x => `${nm(r.h)}: ${x}`))};
+  m.audit.push(...noUpsell(m));
+  return m;
 }
 function reportTextFrom(m) {
   const L = [BRAND + ' · ' + m.title, tr('Report no. ', 'রিপোর্ট নং ') + m.no + ' · ' + m.date];
