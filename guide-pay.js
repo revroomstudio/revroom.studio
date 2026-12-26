@@ -29,6 +29,7 @@
     '.rrpay .ok{display:flex;gap:8px;align-items:flex-start;font-weight:400;margin-top:12px}.rrpay .row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}' +
     '.rrpay button{cursor:pointer;border-radius:10px;padding:12px 16px;font-size:1rem;border:0}.rrpay .go{background:#0E2A1F;color:#F6F3EC;flex:1}.rrpay .no{background:#ece8dd;color:#14201a}' +
     '.rrpay .msg{color:#a33a1d;font-weight:600;min-height:1.2em}.rrpay .sm{font-size:.82rem;color:#55615a}' +
+    '.rrdl a.wa{display:inline-block;margin-top:10px;background:#25D366;color:#0E2A1F;border-radius:10px;padding:12px 18px;font-weight:700;text-decoration:none}' +
     '.rrdl{background:#0E2A1F;color:#F6F3EC;border-radius:14px;padding:18px 20px;margin:0 0 22px}.rrdl p{margin:6px 0}.rrdl button{margin-top:10px;background:#F6F3EC;color:#0E2A1F;border:0;border-radius:10px;padding:12px 18px;font-size:1rem;font-weight:700;cursor:pointer}';
   document.head.appendChild(css);
 
@@ -44,7 +45,7 @@
   function buyForm(item) {
     var box = el('div', {'class': 'rrpay', role: 'dialog', 'aria-modal': 'true', 'aria-label': T('Buy the ebook', 'ই-বুক কিনুন')});
     box.innerHTML = '<div><h3>' + NAME[item] + ' · ₹299</h3>' +
-      '<p>' + T('Fill in your details, then pay securely with Cashfree Payments (UPI, card or net banking). Your download opens on this phone right after payment.', 'আপনার তথ্য দিন, তারপর Cashfree Payments-এ নিরাপদে পেমেন্ট করুন (UPI, কার্ড বা নেট ব্যাংকিং)। পেমেন্টের পরেই এই ফোনে ডাউনলোড খুলবে।') + '</p>' +
+      '<p>' + T('Fill in your details, then pay securely with Cashfree Payments (UPI, card or net banking). Your download opens on this device right after payment.', 'আপনার তথ্য দিন, তারপর Cashfree Payments-এ নিরাপদে পেমেন্ট করুন (UPI, কার্ড বা নেট ব্যাংকিং)। পেমেন্টের পরেই এই ডিভাইসে ডাউনলোড খুলবে।') + '</p>' +
       '<label for="rrn">' + T('Your name', 'আপনার নাম') + '</label><input id="rrn" type="text" autocomplete="name" maxlength="60">' +
       '<label for="rrp">' + T('WhatsApp number', 'WhatsApp নম্বর') + '</label><div class="ph"><span>+91</span><input id="rrp" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="14"></div>' +
       '<label for="rre">' + T('Email', 'ইমেল') + '</label><input id="rre" type="email" autocomplete="email" maxlength="80">' +
@@ -83,19 +84,34 @@
     setTimeout(function () { p.scrollIntoView({behavior: 'smooth', block: 'center'}); }, 60);
     return p;
   }
+  // The real number of downloads left, from the server, without using one up.
+  var LEFT = FN.replace(/\/vc$/, '/vcleft');
+  var bnd = function (n) { return BN ? String(n).replace(/\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; }) : String(n); };
+  var WA = function (id) { return 'https://wa.me/918293011614?text=' + encodeURIComponent(T('Hi RevRoom.Studio, I need help with my ebook download. Order number: ', 'নমস্কার RevRoom.Studio, ই-বুক ডাউনলোডে সাহায্য দরকার। অর্ডার নম্বর: ') + id); };
   function ready(id, k, item, again) {
     var p = panel();
-    p.innerHTML = '<p><b>' + (again ? T('You bought this ebook on this phone.', 'এই ফোন থেকে আপনি ই-বুকটি কিনেছেন।') : k ? T('Your ebook download', 'আপনার ই-বুক ডাউনলোড') : T('Payment received. Thank you!', 'পেমেন্ট পাওয়া গেছে। ধন্যবাদ!')) + '</b></p>' +
-      '<p>' + (item ? T('Your ebook: ' + NAME[item] + '. ', 'আপনার ই-বুক: ' + NAME[item] + '। ') : '') + T('You can download it up to 5 times. Save the file on your phone after it opens.', 'মোট ৫ বার ডাউনলোড করতে পারবেন। ফাইলটি খুললে ফোনে সেভ করে রাখুন।') + '</p>' +
+    p.innerHTML = '<p><b>' + (again ? T('You bought this ebook on this device.', 'এই ডিভাইস থেকে আপনি ই-বুকটি কিনেছেন।') : k ? T('Your ebook download', 'আপনার ই-বুক ডাউনলোড') : T('Payment received. Thank you!', 'পেমেন্ট পাওয়া গেছে। ধন্যবাদ!')) + '</b></p>' +
+      '<p>' + (item ? T('Your ebook: ' + NAME[item] + '. ', 'আপনার ই-বুক: ' + NAME[item] + '। ') : '') + T('Save the file on your device after it opens.', 'ফাইলটি খুললে ডিভাইসে সেভ করে রাখুন।') + '</p>' +
+      '<p class="rrleft"><b>' + T('Checking your downloads…', 'ডাউনলোড দেখা হচ্ছে…') + '</b></p>' +
       '<p class="rrs"></p><button type="button">' + T('Download the ebook (PDF)', 'ই-বুক ডাউনলোড করুন (PDF)') + '</button>';
-    var b = p.querySelector('button'), s = p.querySelector('.rrs');
+    var b = p.querySelector('button'), s = p.querySelector('.rrs'), L = p.querySelector('.rrleft');
+    var show = function (n) {
+      if (typeof n !== 'number' || !(n >= 0)) { L.textContent = T('You can download it 5 times in all.', 'মোট ৫ বার ডাউনলোড করতে পারবেন।'); return; }
+      if (n > 0) { L.innerHTML = '<b>' + T(n + ' of 5 downloads left', '৫টির মধ্যে ' + bnd(n) + 'টি ডাউনলোড বাকি') + '</b>'; b.style.display = ''; return; }
+      b.style.display = 'none'; s.textContent = '';
+      L.innerHTML = '<b>' + T('All 5 downloads have been used.', '৫টি ডাউনলোডই হয়ে গেছে।') + '</b> ' +
+        T('Message RevRoom on WhatsApp with your order number ' + id + ' and we will help.', 'অর্ডার নম্বর ' + id + ' দিয়ে WhatsApp-এ RevRoom-কে লিখুন, আমরা সাহায্য করব।') +
+        '<br><a class="wa" href="' + WA(id) + '" target="_blank" rel="noopener">' + T('Message us on WhatsApp', 'WhatsApp-এ লিখুন') + '</a>';
+    };
+    fetch(LEFT, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json'}, body: JSON.stringify(k ? {order_id: id, k: k} : {order_id: id, claim: dev()})})
+      .then(function (r) { return r.json(); }).then(function (o) { show(o && o.ok ? o.left : undefined); }).catch(function () { show(); });
     b.onclick = function () {
       b.disabled = true; s.textContent = T('Getting your file…', 'আপনার ফাইল আনা হচ্ছে…');
       call(k ? {action: 'ebook', order_id: id, k: k} : {action: 'ebook', order_id: id, claim: dev()}).then(function (r) {
         b.disabled = false;
-        if (r.url) { s.textContent = T('Downloads left after this one: ', 'এরপর আর ডাউনলোড বাকি: ') + (BN ? String(r.left).replace(/\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; }) : r.left); location.href = r.url; return; }
-        s.textContent = r.error === 'limit' ? T('All 5 downloads have been used. Message RevRoom on WhatsApp with your order number ' + id + ' and we will help.', '৫টি ডাউনলোডই হয়ে গেছে। অর্ডার নম্বর ' + id + ' দিয়ে WhatsApp-এ RevRoom-কে লিখুন, আমরা সাহায্য করব।')
-          : r.error === 'other_device' ? T('This order was opened on another phone or browser. Download it there, or message RevRoom on WhatsApp with order number ' + id + '.', 'এই অর্ডারটি অন্য ফোন বা ব্রাউজারে খোলা হয়েছে। সেখান থেকে ডাউনলোড করুন, অথবা অর্ডার নম্বর ' + id + ' দিয়ে WhatsApp-এ RevRoom-কে লিখুন।')
+        if (r.url) { s.textContent = T('Your file is opening.', 'আপনার ফাইল খুলছে।'); show(r.left); location.href = r.url; return; }
+        if (r.error === 'limit') return show(0);
+        s.textContent = r.error === 'other_device' ? T('This order was opened on another device or browser. Download it there, or message RevRoom on WhatsApp with order number ' + id + '.', 'এই অর্ডারটি অন্য ডিভাইস বা ব্রাউজারে খোলা হয়েছে। সেখান থেকে ডাউনলোড করুন, অথবা অর্ডার নম্বর ' + id + ' দিয়ে WhatsApp-এ RevRoom-কে লিখুন।')
           : T('The file did not open. Check your internet and press the button again.', 'ফাইলটি খোলেনি। ইন্টারনেট দেখে আবার বোতামে চাপ দিন।');
       }).catch(function () { b.disabled = false; s.textContent = T('The file did not open. Check your internet and press the button again.', 'ফাইলটি খোলেনি। ইন্টারনেট দেখে আবার বোতামে চাপ দিন।'); });
     };
@@ -104,7 +120,7 @@
     var p = panel(); if (!tries) p.innerHTML = '<p><b>' + T('Checking your payment…', 'আপনার পেমেন্ট দেখা হচ্ছে…') + '</b></p>';
     call({action: 'verify', order_id: id, claim: dev()}).then(function (v) {
       if (v.status === 'PAID') { store('rr-book-paid', id); px('Purchase', EB(v.item), id); return ready(id, '', v.item); }
-      if (v.error === 'other_device') { p.innerHTML = '<p>' + T('This payment was already opened on another phone or browser. Download the ebook there, or message RevRoom on WhatsApp with order number ' + id + '.', 'এই পেমেন্টটি আগেই অন্য ফোন বা ব্রাউজারে খোলা হয়েছে। সেখান থেকে ডাউনলোড করুন, অথবা অর্ডার নম্বর ' + id + ' দিয়ে WhatsApp-এ RevRoom-কে লিখুন।') + '</p>'; return; }
+      if (v.error === 'other_device') { p.innerHTML = '<p>' + T('This payment was already opened on another device or browser. Download the ebook there, or message RevRoom on WhatsApp with order number ' + id + '.', 'এই পেমেন্টটি আগেই অন্য ডিভাইস বা ব্রাউজারে খোলা হয়েছে। সেখান থেকে ডাউনলোড করুন, অথবা অর্ডার নম্বর ' + id + ' দিয়ে WhatsApp-এ RevRoom-কে লিখুন।') + '</p>'; return; }
       if ((tries || 0) < 5 && v.status !== 'EXPIRED' && v.status !== 'TERMINATED') { setTimeout(function () { verify(id, (tries || 0) + 1); }, 3000); return; }
       p.innerHTML = '<p>' + T('The payment was not completed, so nothing was charged for the ebook. You can try again below. If money was taken, send RevRoom a screenshot on WhatsApp with order number ' + id + '.', 'পেমেন্ট সম্পূর্ণ হয়নি। নিচ থেকে আবার চেষ্টা করতে পারেন। টাকা কেটে থাকলে অর্ডার নম্বর ' + id + ' সহ একটি স্ক্রিনশট WhatsApp-এ RevRoom-কে পাঠান।') + '</p>';
     }).catch(function () { if ((tries || 0) < 5) setTimeout(function () { verify(id, (tries || 0) + 1); }, 3000); });
