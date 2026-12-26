@@ -204,9 +204,11 @@ const WHYB = {
 };
 const CENTRE_WHYB = 'বাস্তু মতে বাড়ির মাঝখান (ব্রহ্মস্থান) খোলা ও হালকা রাখা হয়।';
 // main door: 32 parts of the outer edge, clockwise from the north-east corner.
-// TEXT = favourable in Brihat Samhita. PRACT = accepted by many consultants today.
-const TEXT = [2,3,11,19,20,26,27,28], PRACT = [10,18];
-const doorV = i => TEXT.includes(i) ? 'best' : PRACT.includes(i) ? 'ok' : i === 1 ? 'none' : 'avoid';
+// Each wall has 8 parts (padas): E1 Shikhi..E8 Antariksha, S1 Anila..S8 Mriga, W1 Pitra..W8 Papyakshma, N1 Roga..N8 Diti.
+// Ratings from the main Vastu website's four facing pages (checked 26 Dec): E3 Jayant, E4 Indra; S3 Vitatha, S4 Grihakshat;
+// W3 Sugriva, W4 Pushpadanta; N3 Mukhya, N4 Bhallat, N5 Soma are the good parts; N8 Diti is a fallback; all others avoided.
+const DOOR_PADA = 'A A B B A A A A  A A B B A A A A  A A B B A A A A  A A B B B A A G'.split(/\s+/);
+const doorV = i => ({B: 'best', G: 'ok', D: 'none', A: 'avoid'})[DOOR_PADA[((i % 32) + 32) % 32]];
 const VT_EN = {best:'Best', ok:'Good', avoid:'Avoid', none:'Doubtful', out:'Outside the home'};
 const VT_BN = {best:'সেরা', ok:'ভালো', avoid:'এড়িয়ে চলুন', none:'সংশোধন প্রয়োজন', out:'বাড়ির বাইরে'}; // Atish's four words, 25 Dec 2026
 const vt = v => (LANG === 'bn' ? VT_BN : VT_EN)[v];
@@ -1569,6 +1571,9 @@ function auditParts(h, items, di, p) {
   // Atish's rule: every danger zone on his charts must be a serious (must-move) fault
   Object.entries(DANGER).forEach(([t, zs]) => zs.split(' ').forEach(z => { if (!(SERIOUS[t] || '').split(' ').includes(z)) bad.push(`table: ${t} ${z} is a danger zone but not a must-move fault`); }));
   Object.entries(WORST).forEach(([t, zs]) => zs.split(' ').forEach(z => { if (!ROOMS[t] || ROOMS[t].at[z] !== 'avoid') bad.push(`table: ${t} ${z} is Worst on Chart 3 but not rated Avoid`); }));
+  // the front door table itself must still match the checked source list (all 32 parts)
+  const DOOR_SRC = {E: ['A','A','B','B','A','A','A','A'], S: ['A','A','B','B','A','A','A','A'], W: ['A','A','B','B','A','A','A','A'], N: ['A','A','B','B','B','A','A','G']};
+  ['E','S','W','N'].forEach((side, k) => DOOR_SRC[side].forEach((r, j) => { if (doorV(k * 8 + j) !== ({B: 'best', G: 'ok', A: 'avoid'})[r]) bad.push(`table: front door ${side}${j + 1} does not match the checked door list`); }));
   // the front door: its rating must follow the 32-part rule for its place on the wall
   const c = Math.round(h.facing / 90) % 4, w = (c + 3) % 4, cell = Math.min(8, Math.floor((1 - h.door) * 9)), dv = doorV((w * 8 + cell) % 32);
   if (di.v !== dv) bad.push(`front door: rated ${di.v}, rule says ${dv}`);
