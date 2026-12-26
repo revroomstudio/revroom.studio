@@ -481,6 +481,8 @@ const TIERS = [
 // Score after the fixes: see stepAfter (Doubtful rooms and the front door one step; Avoid rooms only by moving).
 const SC_PTS = {best: 100, ok: 80, none: 50, avoid: 20};
 const STEP_UP = {avoid: 'none', none: 'ok', ok: 'ok', best: 'best'};
+// points a change adds to the score out of 100, for the "How your score can improve" table
+const ptsText = (g, up) => up || g > 0 ? tr(`+${g} ${g === 1 ? 'point' : 'points'}`, `+${g} নম্বর`) : tr('+0 points until moved', 'না সরানো পর্যন্ত +0 নম্বর');
 // Atish, 26 Dec 2026: small changes lift a Doubtful room to Good, and the front door one step (most doors are fixed).
 // A room rated Avoid stays Avoid until it is moved, so it counts the same in the score after the changes.
 const stepAfter = p => !p.fx.length || p.ser ? p.v : p.door ? STEP_UP[p.v] : p.v === 'none' ? 'ok' : p.v;
@@ -496,7 +498,11 @@ function scoreInfo(h) {
     raw.map((r, i) => [r - fl[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0 && raw[i] > 0) { fl[i]++; left--; } });
     const off = parts.map((p, i) => ({name: p.name, pts: fl[i]})).filter(o => o.pts > 0).sort((a, b) => b.pts - a.pts);
     const offBy = {}; parts.forEach((p, i) => { offBy[p.name] = fl[i]; });
-    return {n, after, off, offBy};
+    // points each place adds after the changes (Atish, 26 Dec 2026: show numbers); split so they add up to after minus now
+    const gRaw = parts.map(p => (SC_PTS[stepAfter(p)] - SC_PTS[p.v]) * p.w / W), gain = gRaw.map(Math.floor);
+    let gl = (after - n) - gain.reduce((a, b) => a + b, 0);
+    gRaw.map((r, i) => [r - gain[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (gl > 0 && gRaw[i] > 0) { gain[i]++; gl--; } });
+    return {n, after, off, offBy, gain, gRaw};
   } finally { H = keep; }
 }
 const scoreOf = h => scoreInfo(h).n;
@@ -1573,11 +1579,14 @@ function homeParts(h) {
   const fixes = costGroups(h, true).map(g => ({k: g.k, h: g.t, sub: (COSTS().find(c => c.k === g.k) || {}).d, lines: g.lines}));
   // How the score can improve (Atish, 26 Dec 2026): Avoid rooms stay Avoid until moved; the door gets small changes plus the move line
   const dAfter = stepAfter({v: di.v, door: true, fx: doorFixes(di)});
-  const howRoom = (i, a) => a !== i.v ? tr(`${vt(a)} with the small changes`, `ছোট পরিবর্তনে ${vt(a)}`) : isSerious(i) ? tr(`${vt(a)}: must be moved to the ${prefText(i.r.type)}`, `${vt(a)}: ${prefText(i.r.type)} দিকে সরাতেই হবে`)
-    : tr(`${vt(a)} until moved to the ${prefText(i.r.type)}`, `${prefText(i.r.type)} দিকে না সরানো পর্যন্ত ${vt(a)}`);
-  const doorHow = (dAfter !== di.v ? tr(`${vt(dAfter)} with the small changes. `, `ছোট পরিবর্তনে ${vt(dAfter)}। `) : '') + doorMoveLine(di, false);
-  const steps = [...(di.v === 'avoid' || di.v === 'none' ? [{door: true, c: [doorLabel(di), vt(di.v), doorHow], v: di.v, v2: dAfter}] : []),
-    ...placed.filter(i => i.v === 'avoid' || i.v === 'none').map(i => { const a = stepAfter({v: i.v, ser: isSerious(i), fx: fixesFor(i, items)}); return {c: [`${i.name} (${where(i)})`, vt(i.v), howRoom(i, a)], v: i.v, v2: a}; })];
+  // Atish, 26 Dec 2026: the last column shows the points each change adds to the score, not a rating; the place to
+  // move to stays as a short line under it. The numbers add up exactly to the score after minus the score now.
+  const moveRoom = i => isSerious(i) ? tr(`Must be moved to the ${prefText(i.r.type)}.`, `${prefText(i.r.type)} দিকে সরাতেই হবে।`)
+    : tr(`Better after moving to the ${prefText(i.r.type)}.`, `${prefText(i.r.type)} দিকে সরালে ভালো হবে।`);
+  const steps = [...(di.v === 'avoid' || di.v === 'none' ? [{door: true, c: [doorLabel(di), vt(di.v), ptsText(si.gain[0], dAfter !== di.v)],
+      sub: (dAfter !== di.v ? tr('With the small changes in this report. ', 'এই রিপোর্টের ছোট পরিবর্তনে। ') : '') + doorMoveLine(di, false), v: di.v, v2: dAfter, pts: si.gain[0], k2: si.gain[0] > 0 ? 'ok' : 'avoid'}] : []),
+    ...placed.map((i, k) => [i, si.gain[k + 1]]).filter(([i]) => i.v === 'avoid' || i.v === 'none').map(([i, g]) => { const a = stepAfter({v: i.v, ser: isSerious(i), fx: fixesFor(i, items)});
+      return {c: [`${i.name} (${where(i)})`, vt(i.v), ptsText(g, a !== i.v)], sub: a !== i.v ? tr('With the small changes in this report.', 'এই রিপোর্টের ছোট পরিবর্তনে।') : moveRoom(i), v: i.v, v2: a, pts: g, k2: g > 0 ? 'ok' : 'avoid'}; })];
   const out2 = {di, placed, out, si, kv, rows, goodNames, lookNames, fixes, todo: topDo(h), counts: summaryOf(h), colours: colourRows(h), steps};
   out2.audit = auditParts(h, items, di, out2);
   return out2;
@@ -1634,7 +1643,7 @@ function auditParts(h, items, di, p) {
     if (st.door) {
       if (st.c[0] !== doorLabel(di) || !st.c[0].includes(tr(' wall', ' দেওয়াল')) && di.cell !== 8) bad.push('score steps: front door does not show its wall and part');
       if (st.v !== di.v || st.v2 !== dAfter) bad.push(`score steps: front door shown ${st.v} -> ${st.v2}, rule says ${di.v} -> ${dAfter}`);
-      if (!st.c[2].includes(doorMoveLine(di, false))) bad.push('score steps: front door does not name its best position');
+      if (!(st.sub || '').includes(doorMoveLine(di, false))) bad.push('score steps: front door does not name its best position');
       return;
     }
     const it = placed.find(i => `${i.name} (${where(i)})` === st.c[0]);
@@ -1642,13 +1651,23 @@ function auditParts(h, items, di, p) {
     const up = it.v === 'none' && fixesFor(it, items).length && !isSerious(it) ? 'ok' : it.v;
     if (st.v !== it.v || st.v2 !== up) bad.push(`score steps: "${st.c[0]}" shown ${st.v} -> ${st.v2}, rule says ${it.v} -> ${up}`);
     if (it.v === 'avoid' && st.v2 !== 'avoid') bad.push(`score steps: "${st.c[0]}" is rated Avoid but is shown improving without moving`);
-    if (!st.c[2].startsWith(vt(st.v2)) && !st.c[2].includes(vt(st.v2))) bad.push(`score steps: "${st.c[0]}" shows the wrong rating after the changes`);
-    if (st.v2 === it.v && !st.c[2].includes(prefText(it.r.type))) bad.push(`score steps: "${st.c[0]}" does not name the place to move it to`);
+    if (st.v2 === it.v && !(st.sub || '').includes(prefText(it.r.type))) bad.push(`score steps: "${st.c[0]}" does not name the place to move it to`);
   });
   // the score after the changes, worked out again from the rule
   const P = [{v: di.v, w: 2, up: dAfter}, ...placed.map(i => ({v: i.v, w: isSerious(i) ? 2 : 1, up: i.v === 'none' && fixesFor(i, items).length && !isSerious(i) ? 'ok' : i.v}))];
   const PW = P.reduce((a, x) => a + x.w, 0), sc = k => Math.round(P.reduce((a, x) => a + SC_PTS[x[k]] * x.w, 0) / PW);
   if (p.si && (p.si.n !== sc('v') || p.si.after !== sc('up'))) bad.push(`score: printed ${p.si.n} -> ${p.si.after}, rule says ${sc('v')} -> ${sc('up')}`);
+  // the points column (Atish, 26 Dec 2026): each number is that place's share of the rise, within 1 point of the exact
+  // share, a place that does not improve adds 0, the printed number matches, and all of them add up to after minus now
+  const exact = P.map(x => (SC_PTS[x.up] - SC_PTS[x.v]) * x.w / PW), stepIdx = st => st.door ? 0 : 1 + placed.findIndex(i => `${i.name} (${where(i)})` === st.c[0]);
+  let ptsSum = 0;
+  (p.steps || []).forEach(st => { const k = stepIdx(st), g = st.pts; ptsSum += g || 0;
+    if (!Number.isInteger(g) || g < 0 || k < 0 || Math.abs(g - exact[k]) >= 1) bad.push(`score steps: "${st.c[0]}" adds ${g} points, the rule gives about ${k < 0 ? '?' : exact[k].toFixed(1)}`);
+    if (st.v2 === st.v && g !== 0) bad.push(`score steps: "${st.c[0]}" does not improve but adds ${g} points`);
+    if (st.c[2] !== ptsText(g, st.v2 !== st.v)) bad.push(`score steps: "${st.c[0]}" prints the wrong number of points`); });
+  const unlisted = P.reduce((a, x, k) => a + (k === 0 ? (p.steps || []).some(st => st.door) ? 0 : exact[0] : (p.steps || []).some(st => stepIdx(st) === k) ? 0 : exact[k]), 0);
+  if (unlisted > 0) bad.push('score steps: a place that adds points is not listed');
+  if (p.si && (p.steps || []).length && ptsSum !== p.si.after - p.si.n) bad.push(`score steps: the points add up to ${ptsSum}, but the score rises by ${p.si.after - p.si.n}`);
   // the 199's top things: the front door, when listed, names its best position
   (p.todo || []).forEach(d => { if (d.room === door && d.more !== doorMoveLine(di, true)) bad.push('top things: front door does not name its best position'); });
   // counts
@@ -1665,11 +1684,12 @@ function auditFail(m) {
 }
 const TABLE_NOTE = () => tr('How to read this table: "Zone" is the direction of the room, seen from the centre of your home. "Rating" says how well that zone suits the room, from Best to Avoid. Door ', 'টেবিলটি কীভাবে পড়বেন: "দিক" মানে বাড়ির মাঝখান থেকে দেখলে ঘরটি কোন দিকে। "মূল্যায়ন" বলে দেয় সেই দিক ঘরটির জন্য কতটা ঠিক, "সেরা" থেকে "এড়িয়ে চলুন" পর্যন্ত। সদর দরজার ') + (LANG === 'bn' ? DOOR_PARTS_NOTE() : DOOR_PARTS_NOTE().charAt(0).toLowerCase() + DOOR_PARTS_NOTE().slice(1));
 const AFTER_NOTE = () => tr('This is an estimate: each room rated Doubtful that has a suggestion, and the front door with its small changes, count one step better. Rooms rated Avoid count the same until they are moved. It is not a guarantee.', 'এটি আনুমানিক: "সংশোধন প্রয়োজন" মূল্যায়নের যে ঘরের জন্য পরামর্শ আছে, আর ছোট পরিবর্তনসহ সদর দরজা, এক ধাপ ভালো ধরে হিসাব করা হয়েছে। "এড়িয়ে চলুন" মূল্যায়নের ঘর না সরানো পর্যন্ত একই থাকে। এটি নিশ্চিত ফল নয়।');
-const STEPS_LEAD = () => tr('Small changes lift a Doubtful room, or the front door, by one step. A room rated Avoid stays Avoid until it is moved. Door ' + DOOR_PARTS_NOTE().charAt(0).toLowerCase() + DOOR_PARTS_NOTE().slice(1), 'ছোট পরিবর্তনে "সংশোধন প্রয়োজন" ঘর বা সদর দরজা এক ধাপ ভালো হয়। "এড়িয়ে চলুন" ঘর সরানো না পর্যন্ত "এড়িয়ে চলুন"-ই থাকে। সদর দরজার ' + DOOR_PARTS_NOTE());
+const STEPS_LEAD = () => tr('The last column shows how many points each change adds to your score out of 100. Small changes help a Doubtful room or the front door; a room rated Avoid adds nothing until it is moved, and the line under it says where. Door ' + DOOR_PARTS_NOTE().charAt(0).toLowerCase() + DOOR_PARTS_NOTE().slice(1), 'শেষ কলামে দেখানো আছে প্রতিটি পরিবর্তনে ১০০-এর মধ্যে স্কোর কত নম্বর বাড়বে। ছোট পরিবর্তনে "সংশোধন প্রয়োজন" ঘর বা সদর দরজার উন্নতি হয়; "এড়িয়ে চলুন" ঘর না সরানো পর্যন্ত নম্বর বাড়ে না, নিচের লাইনে লেখা আছে কোথায় সরাতে হবে। সদর দরজার ' + DOOR_PARTS_NOTE());
 const COLOUR_LEAD = () => tr('Wall colours that Vastu tradition suggests for the rooms in your home. This is traditional guidance, not a proven remedy: use it only if you are repainting anyway.', 'আপনার বাড়ির ঘরগুলির জন্য বাস্তু মতে যে দেওয়ালের রং ভালো। এটি প্রচলিত নির্দেশনা, প্রমাণিত প্রতিকার নয়: রং করার সময় হলে তবেই মেনে চলুন।');
-const scoreSteps = (p, plan) => ({h: tr('How your score can improve', 'কীভাবে আপনার স্কোর বাড়তে পারে'), sub: !plan, lead: STEPS_LEAD(), table: {cols: [tr('Place', 'জায়গা'), tr('Rating now', 'এখনকার মূল্যায়ন'), tr('After the changes', 'পরিবর্তনের পরে')], cw: [0.34, 0.18, 0.48], pills: [1, 2], rows: p.steps},
-  note: p.si.after > p.si.n ? tr(`Score now: ${p.si.n} out of 100. After the small changes: about ${p.si.after} out of 100 (an estimate, not a guarantee).`, `এখনকার স্কোর: ১০০-এর মধ্যে ${p.si.n}। ছোট পরিবর্তনের পরে: আনুমানিক ১০০-এর মধ্যে ${p.si.after} (আনুমানিক, নিশ্চিত ফল নয়)।`)
-    : tr(`Score now: ${p.si.n} out of 100. The small changes in this report do not raise it: the places here rated Avoid improve only when they are moved, which needs building work.`, `এখনকার স্কোর: ১০০-এর মধ্যে ${p.si.n}। এই রিপোর্টের ছোট পরিবর্তনে স্কোর বাড়ে না: এখানে "এড়িয়ে চলুন" জায়গাগুলি শুধু সরালে তবেই উন্নতি হয়, তাতে নির্মাণকাজ লাগে।`)});
+const scoreSteps = (p, plan) => ({h: tr('How your score can improve', 'কীভাবে আপনার স্কোর বাড়তে পারে'), sub: !plan, lead: STEPS_LEAD(), table: {cols: [tr('Place', 'জায়গা'), tr('Rating now', 'এখনকার মূল্যায়ন'), tr('Points added after the changes', 'পরিবর্তনের পরে কত নম্বর বাড়বে')], cw: [0.34, 0.18, 0.48], pills: [1, 2], subCol: 2,
+    rows: [...p.steps, {total: true, c: [tr('Score out of 100', '১০০-এর মধ্যে স্কোর'), tr(`${p.si.n} now`, `এখন ${p.si.n}`), tr(`about ${p.si.after} after the changes`, `পরিবর্তনের পরে আনুমানিক ${p.si.after}`)]}]},
+  note: p.si.after > p.si.n ? tr(`Each number is how many points that change adds to your score out of 100; together they add up to the rise from ${p.si.n} to about ${p.si.after}. It is an estimate, not a guarantee.`, `প্রতিটি সংখ্যা বলে সেই পরিবর্তনে ১০০-এর মধ্যে স্কোর কত নম্বর বাড়বে; সব মিলিয়ে ${p.si.n} থেকে আনুমানিক ${p.si.after}। এটি আনুমানিক, নিশ্চিত ফল নয়।`)
+    : tr('The small changes in this report do not raise the score: the places here rated Avoid add points only when they are moved, which needs building work.', 'এই রিপোর্টের ছোট পরিবর্তনে স্কোর বাড়ে না: এখানে "এড়িয়ে চলুন" জায়গাগুলি শুধু সরালে তবেই নম্বর বাড়ে, তাতে নির্মাণকাজ লাগে।')});
 const colourSec = (p, plan) => ({h: tr('Colours that suit each room', 'কোন ঘরে কোন রং ভালো'), sub: !plan, lead: COLOUR_LEAD(), list: p.colours.map(r => `${r.name}: ${r.t}`)});
 const FIX_LEAD = () => tr('Every change for the places rated Doubtful or Avoid, grouped by how much it is likely to cost. "For" shows which room each change is for, and why tradition suggests it. These are traditional Vastu suggestions, not proven remedies.', '"সংশোধন প্রয়োজন" বা "এড়িয়ে চলুন" মূল্যায়নের জায়গাগুলির সব পরিবর্তন, সম্ভাব্য খরচ অনুযায়ী ভাগ করা। "যার জন্য" দেখায় পরিবর্তনটি কোন ঘরের জন্য এবং বাস্তু মতে কেন। এগুলি প্রচলিত বাস্তু পরামর্শ, প্রমাণিত প্রতিকার নয়।');
 const TODO_LEAD = () => tr('The changes that help your score the most, starting with the place that lowers it the most. The label on the right shows the likely cost: roughly how much the change will cost you.', 'যে পরিবর্তনে স্কোর সবচেয়ে বেশি বাড়ে, যে জায়গা স্কোর সবচেয়ে বেশি কমায় সেখান থেকে শুরু। ডানদিকের লেবেলে সম্ভাব্য খরচ: এই পরিবর্তনে মোটামুটি কত খরচ হতে পারে।');
@@ -1758,7 +1778,7 @@ function reportTextFrom(m) {
     if (s.fig) s.fig.items.forEach(it => L.push(`${it.n}. ${it.name} · ${it.z} · ${vt(it.v)}`));
     if (s.p) s.p.forEach(x => L.push(x));
     if (s.list) s.list.forEach(x => L.push('• ' + x));
-    if (s.table) s.table.rows.forEach((r, i) => { L.push(`${i + 1}. ${r.c[0]} · ${r.c[1]} · ${String(r.c[2]).replace(/\n/g, ', ')}`); if (r.c[3]) L.push('   ' + r.c[3]); });
+    if (s.table) s.table.rows.forEach((r, i) => { L.push(`${r.total ? '' : i + 1 + '. '}${r.c[0]} · ${r.c[1]} · ${String(r.c[2]).replace(/\n/g, ', ')}`); if (r.c[3]) L.push('   ' + r.c[3]); if (r.sub) L.push('   ' + r.sub); });
     if (s.fixes) s.fixes.forEach(g => { L.push('', g.h + ':', g.sub); g.lines.forEach(l => L.push('• ' + l.t, '   ' + tr('For ', 'যার জন্য: ') + l.rooms.join(', ') + '. ' + l.why)); });
     if (s.svc) s.svc.forEach(v => L.push(`• ${v.t} (${svcPrice(v)}): ${v.d}`));
     if (s.small) s.small.forEach(x => L.push(x));
@@ -1788,7 +1808,8 @@ async function reportPages(m) {
   const ks = m.cmp ? [1, 0.94, 0.88] : [1, 0.94, 0.88, 0.84]; let best = null;
   // fewest pages first; then the least empty space left mid-report (a large drawing pushed over leaves a half-empty page),
   // counting larger text as a small plus so the report is not shrunk for a few lines
-  const cost = (p, k) => p.length * 1e5 + p.gap - k * 400;
+  // a table broken across two pages counts like a large empty gap, so a layout that keeps tables whole wins when pages are equal
+  const cost = (p, k) => p.length * 1e5 + p.gap + (p.tsplit || 0) * 1500 - k * 400;
   for (const k of ks) for (const o of orders) { const p = drawPages(o, k); p.cost = cost(p, k); if (!best || p.cost < best.cost) best = p; }
   return best;
 }
@@ -1798,7 +1819,7 @@ function drawPages(m, k) {
     v: {best: ['#1F7A4D', '#DDF0E4'], ok: ['#2E6B45', '#E8F3EC'], none: ['#8A6A0A', '#F6E8BF'], avoid: ['#B3261E', '#F8DCD8'], out: ['#5E6B64', '#ECECE7']}};
   const BAR = {best: '#1F7A4D', ok: '#6BAF5B', none: '#D4A017', avoid: '#B3261E'};
   const W = A4.w / k - 2 * A4.m;
-  const pages = []; let cx, y, marks;
+  const pages = []; let cx, y, marks, tsplit = 0;
   const wrap = (t, maxW) => { const out = []; String(t).split('\n').forEach(par => { let line = ''; par.split(/\s+/).filter(Boolean).forEach(w => { const t2 = line ? line + ' ' + w : w; if (cx.measureText(t2).width > maxW && line) { out.push(line); line = w; } else line = t2; }); out.push(line); }); return out; };
   const rr = (x, y0, w, h, r, fill) => { cx.beginPath(); cx.moveTo(x + r, y0); cx.arcTo(x + w, y0, x + w, y0 + h, r); cx.arcTo(x + w, y0 + h, x, y0 + h, r); cx.arcTo(x, y0 + h, x, y0, r); cx.arcTo(x, y0, x + w, y0, r); cx.closePath(); cx.fillStyle = fill; cx.fill(); };
   // The legend at the foot of each page, like the one on a drawing: it explains only what that page shows.
@@ -1956,7 +1977,7 @@ function drawPages(m, k) {
   const listH = s => (s.lead ? linesH(s.lead, F(400, 22, false), W, 32) + 14 : 0) + s.list.reduce((a, t) => a + linesH(t, F(400, 24, false), W - 40, 34) + 8, 0) + 18;
   // a table keeps its header with at least its first three rows (or all, if fewer); a longer table may carry on, header repeated
   const tableH = s => { const cw = s.table.cw || [0.21, 0.19, 0.18, 0.42];
-    return 80 + s.table.rows.slice(0, 3).reduce((a, r) => a + Math.max(...r.c.map((t, i) => linesH(t, i === 0 ? F(600, 23, false) : F(400, 22, false), cw[i] * W - 24, 31))) + 24, 0)
+    return 80 + s.table.rows.slice(0, 3).reduce((a, r) => a + Math.max(...r.c.map((t, i) => linesH(t, i === 0 ? F(600, 23, false) : F(400, 22, false), cw[i] * W - 24, 31) + (r.sub && i === s.table.subCol ? linesH(r.sub, F(400, 20, false), cw[i] * W - 24, 28) + 12 : 0))) + 24, 0)
       + (s.table.rows.length <= 3 && s.note ? linesH(s.note, F(400, 20, false), W, 28) + 34 : 0); };
   const tierMarks = s => s.todo ? s.todo.map(t => 'cost:' + t.tier) : s.fixes && s.fixes[0] ? ['cost:' + s.fixes[0].k]
     : s.score ? ['rate', 'scale'] : s.kv && s.kv.some(x => x[2]) ? ['rate'] : [];
@@ -2044,12 +2065,17 @@ function drawPages(m, k) {
       const noteH = s.note ? (cx.font = F(400, 20, false), wrap(s.note, W).length * 28 + 14) : 0;
       s.table.rows.forEach((r, ri) => {
         const cells = r.c.map((t, i) => { cx.font = i === 0 ? F(600, 23, false) : F(400, 22, false); return wrap(t, cw[i] * W - 24); });
-        const hh = Math.max(...cells.map(c => c.length)) * 31 + 24, ms = ['rate', ...(s.table.pills ? [] : ['zone'])];
-        if (y + hh + (ri === s.table.rows.length - 1 ? noteH : 0) > bottomFor(new Set([...marks, ...ms]))) { page(); headRow(); }
+        const sc = s.table.subCol, subL = r.sub && sc != null ? (cx.font = F(400, 20, false), wrap(r.sub, cw[sc] * W - 24)) : [];
+        const hh = Math.max(...cells.map((c, i) => c.length * 31 + (i === sc && subL.length ? subL.length * 28 + 12 : 0))) + 24, ms = ['rate', ...(s.table.pills ? [] : ['zone'])];
+        // a total row stays with the row above it, never alone at the top of a page
+        const nx = s.table.rows[ri + 1], nxH = nx && nx.total ? (cx.font = F(600, 23, false), Math.max(...nx.c.map((t, i) => wrap(t, cw[i] * W - 24).length)) * 31 + 24 + noteH) : 0;
+        if (y + hh + (ri === s.table.rows.length - 1 ? noteH : nxH) > bottomFor(new Set([...marks, ...ms]))) { if (ri > 0) tsplit++; page(); headRow(); }
         ms.forEach(x => marks.add(x));
-        const pc = s.table.pills || [2], colOf = i => C.v[(i === pc[1] ? r.v2 : r.v)] || C.v.none;
+        const pc = r.total ? [] : s.table.pills || [2], colOf = i => C.v[(i === pc[1] ? r.k2 || r.v2 : r.v)] || C.v.none;
+        if (r.total) { cx.fillStyle = C.head; cx.fillRect(A4.m, y, W, hh); }
         pc.forEach(i => { cx.fillStyle = colOf(i)[1]; cx.fillRect(xs[i] + 6, y + 8, cw[i] * W - 12, cells[i].length * 31 + 8); });
-        cells.forEach((lines, i) => { const pill = pc.includes(i); cx.font = i === 0 ? F(600, 23, false) : pill ? F(600, 22, false) : F(400, 22, false); cx.fillStyle = pill ? colOf(i)[0] : i === 3 ? C.dim : C.ink; lines.forEach((l, j) => cx.fillText(l, xs[i] + 12, y + 12 + j * 31)); });
+        cells.forEach((lines, i) => { const pill = pc.includes(i); cx.font = i === 0 || r.total ? F(600, 23, false) : pill ? F(600, 22, false) : F(400, 22, false); cx.fillStyle = pill ? colOf(i)[0] : i === 3 ? C.dim : C.ink; lines.forEach((l, j) => cx.fillText(l, xs[i] + 12, y + 12 + j * 31)); });
+        if (subL.length) { cx.font = F(400, 20, false); cx.fillStyle = C.dim; subL.forEach((l, j) => cx.fillText(l, xs[sc] + 12, y + 12 + cells[sc].length * 31 + 12 + j * 28)); }
         y += hh; cx.fillStyle = C.line; cx.fillRect(A4.m, y - 1, W, 1);
       });
       y += 14; if (s.note) para(s.note, F(400, 20, false), C.dim, 28); y += 20;
@@ -2085,6 +2111,7 @@ function drawPages(m, k) {
     return cv;
   });
   out.gap = pages.slice(0, -1).reduce((a, p) => a + (p.gap || 0), 0); // empty space on all but the last page
+  out.tsplit = tsplit; // tables broken across two pages
   return out;
 }
 
