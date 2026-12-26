@@ -209,6 +209,20 @@ const CENTRE_WHYB = 'বাস্তু মতে বাড়ির মাঝ�
 // W3 Sugriva, W4 Pushpadanta; N3 Mukhya, N4 Bhallat, N5 Soma are the good parts; N8 Diti is a fallback; all others avoided.
 const DOOR_PADA = 'A A B B A A A A  A A B B A A A A  A A B B A A A A  A A B B B A A G'.split(/\s+/);
 const doorV = i => ({B: 'best', G: 'ok', D: 'none', A: 'avoid'})[DOOR_PADA[((i % 32) + 32) % 32]];
+// Where the front door sits, as printed (Atish, 26 Dec 2026): the front wall is counted in 8 equal parts from the
+// right-hand corner as you stand outside facing the door; the 9th cell is the corner itself.
+const DOOR_WALL = ['E', 'S', 'W', 'N'], DOOR_CORNER = ['SE', 'SW', 'NW', 'NE'];
+const doorPlace = di => di.cell === 8 ? tr(`${ZN[DOOR_CORNER[di.w]]} corner`, `${ZNB[DOOR_CORNER[di.w]]} কোণ`)
+  : tr(`${ZN[DOOR_WALL[di.w]]} wall, part ${di.cell + 1}`, `${ZNB[DOOR_WALL[di.w]]} দিকের দেওয়াল, ${di.cell + 1} নম্বর অংশ`);
+const doorLabel = di => tr('Front door', 'সদর দরজা') + ` (${doorPlace(di)})`;
+const doorBestParts = di => { const ks = []; for (let k = 0; k < 8; k++) if (doorV(di.w * 8 + k) === 'best') ks.push(k + 1); return ks; };
+const doorBestPlace = di => { const ks = doorBestParts(di), wE = ZN[DOOR_WALL[di.w]], wB = ZNB[DOOR_WALL[di.w]];
+  const lE = ks.length > 2 ? `parts ${ks[0]} to ${ks[ks.length - 1]}` : `parts ${ks.join(' and ')}`, lB = ks.length > 2 ? `${ks[0]} থেকে ${ks[ks.length - 1]} নম্বর অংশ` : `${ks.join(' ও ')} নম্বর অংশ`;
+  return tr(`${wE} wall, ${lE}`, `${wB} দিকের দেওয়ালের ${lB}`); };
+// Atish, 26 Dec 2026: most front doors are fixed, so the door gets small changes that lift it one step, plus this line.
+const DOOR_PARTS_NOTE = () => tr('Parts: the wall in 8 equal parts, counted from the right corner as you face the door from outside.', 'অংশ: দেওয়ালের ৮টি সমান ভাগ, বাইরে থেকে দরজার দিকে মুখ করলে ডান কোণ থেকে গোনা।');
+const doorMoveLine = (di, explain) => tr(`If possible, move the front door to the best position: ${doorBestPlace(di)} (building work).`, `সম্ভব হলে সদর দরজা সবচেয়ে ভালো জায়গায় সরান: ${doorBestPlace(di)} (নির্মাণকাজ লাগবে)।`) + (explain ? ' ' + DOOR_PARTS_NOTE() : '');
+const DOOR_MOVE_COST = () => tr('This needs building work, priced after seeing the site.', 'এতে নির্মাণকাজ লাগবে, জায়গা দেখে খরচ জানানো হবে।');
 const VT_EN = {best:'Best', ok:'Good', avoid:'Avoid', none:'Doubtful', out:'Outside the home'};
 const VT_BN = {best:'সেরা', ok:'ভালো', avoid:'এড়িয়ে চলুন', none:'সংশোধন প্রয়োজন', out:'বাড়ির বাইরে'}; // Atish's four words, 25 Dec 2026
 const vt = v => (LANG === 'bn' ? VT_BN : VT_EN)[v];
@@ -464,17 +478,19 @@ const TIERS = [
 // Vastu score out of 100 (Atish asked for it on 25 Dec 2026). Each placed room earns points by its verdict:
 // Best 100, Good 80, Doubtful 50, Avoid 20. The front door and each serious fault count twice. Score = weighted average, rounded.
 // Points off: what each room takes away from 100 (rounded so they add up to 100 minus the score).
-// Score after the fixes: each Doubtful or Avoid room with at least one fix listed counts one step better
-// (Avoid -> Doubtful, Doubtful -> Good). The fixes ease a point but do not move the room.
+// Score after the fixes: see stepAfter (Doubtful rooms and the front door one step; Avoid rooms only by moving).
 const SC_PTS = {best: 100, ok: 80, none: 50, avoid: 20};
 const STEP_UP = {avoid: 'none', none: 'ok', ok: 'ok', best: 'best'};
+// Atish, 26 Dec 2026: small changes lift a Doubtful room to Good, and the front door one step (most doors are fixed).
+// A room rated Avoid stays Avoid until it is moved, so it counts the same in the score after the changes.
+const stepAfter = p => !p.fx.length || p.ser ? p.v : p.door ? STEP_UP[p.v] : p.v === 'none' ? 'ok' : p.v;
 function scoreInfo(h) {
   const keep = H; H = h;
   try {
     const {items, di} = results(), placed = items.filter(i => i.v !== 'out');
-    const parts = [{name: tr('Front door', 'সদর দরজা'), v: di.v, w: 2, fx: doorFixes(di)}, ...placed.map(i => ({name: i.name, v: i.v, w: isSerious(i) ? 2 : 1, ser: isSerious(i), fx: fixesFor(i, items)}))];
+    const parts = [{name: tr('Front door', 'সদর দরজা'), v: di.v, w: 2, door: true, fx: doorFixes(di)}, ...placed.map(i => ({name: i.name, v: i.v, w: isSerious(i) ? 2 : 1, ser: isSerious(i), fx: fixesFor(i, items)}))];
     const W = parts.reduce((a, p) => a + p.w, 0), avg = vf => Math.round(parts.reduce((a, p) => a + SC_PTS[vf(p)] * p.w, 0) / W);
-    const n = avg(p => p.v), after = avg(p => (p.v === 'avoid' || p.v === 'none') && p.fx.length && !p.ser ? STEP_UP[p.v] : p.v);
+    const n = avg(p => p.v), after = avg(stepAfter);
     const raw = parts.map(p => (100 - SC_PTS[p.v]) * p.w / W), fl = raw.map(Math.floor);
     let left = (100 - n) - fl.reduce((a, b) => a + b, 0);
     raw.map((r, i) => [r - fl[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0 && raw[i] > 0) { fl[i]++; left--; } });
@@ -710,7 +726,7 @@ function doorInfo() {
     if (bestCell !== null) hint = bestCell > cell ? 'left' : 'right';
   }
   const skew = Math.abs(diff(H.facing, c * 90)) > 20;
-  return {v, hint, skew};
+  return {v, hint, skew, w, cell};
 }
 const roomLabel = r => { const same = H.rooms.filter(o => o.type === r.type); const n = same.length > 1 ? ' ' + (same.indexOf(r) + 1) : ''; return rnShort(r.type) + n; };
 const fullLabel = r => { const same = H.rooms.filter(o => o.type === r.type); return rn(r.type) + (same.length > 1 ? ' ' + (same.indexOf(r) + 1) : ''); };
@@ -1388,7 +1404,7 @@ const ABOUT_P = () => [
   tr('This report is based on the home plan and details you gave: where you placed the rooms, and the front-door direction your phone read or you selected.', 'এই রিপোর্টটি আপনার দেওয়া বাড়ির পরিকল্পনা ও তথ্যের ভিত্তিতে তৈরি করা হয়েছে: আপনি ঘরগুলি যেখানে বসিয়েছেন, এবং ফোনের কম্পাসে মাপা বা আপনার নির্বাচন করা সদর দরজার দিক।'),
   tr('It is a general Vastu review. It is not a certificate of structural safety, construction quality or compliance with building rules.', 'এটি বাস্তু-সংক্রান্ত একটি সাধারণ পর্যালোচনা। বাড়ির কাঠামোগত নিরাপত্তা, নির্মাণের গুণমান বা সরকারি নির্মাণবিধি মেনে চলার কোনও সার্টিফিকেট নয়।'),
   tr('Vastu methods and expert opinions can differ. Please talk to an architect or a qualified professional before making any big change.', 'বাস্তু নিয়ে বিভিন্ন পদ্ধতি ও বিশেষজ্ঞের মতামত আলাদা হতে পারে। বড় ধরনের পরিবর্তন করার আগে একজন স্থপতি বা সংশ্লিষ্ট পেশাদারের সঙ্গে আলোচনা করুন।'),
-  tr('How the score works: each place gets points by its rating (Best 100, Good 80, Doubtful 50, Avoid 20), and the score is the average, out of 100. The potential score counts each Doubtful or Avoid room that has a suggestion as one step better. It is an estimate, because the suggestions ease a point but do not move the room.', 'স্কোর কীভাবে হিসাব হয়: প্রতিটি জায়গা তার মূল্যায়ন অনুযায়ী নম্বর পায় (সেরা 100, ভালো 80, সংশোধন প্রয়োজন 50, এড়িয়ে চলুন 20), আর স্কোর হল এগুলির গড়, ১০০-এর মধ্যে। সম্ভাব্য স্কোরে পরামর্শ থাকা প্রতিটি "সংশোধন প্রয়োজন" বা "এড়িয়ে চলুন" ঘরকে এক ধাপ ভালো ধরা হয়েছে। এটি আনুমানিক, কারণ পরামর্শ ঘরের জায়গা বদলায় না, শুধু অসুবিধা কমায়।'),
+  tr('How the score works: each place gets points by its rating (Best 100, Good 80, Doubtful 50, Avoid 20), and the score is the average, out of 100. The score after the changes counts a Doubtful room with a suggestion, and the front door, one step better; a room rated Avoid counts the same until it is moved. It is an estimate.', 'স্কোর কীভাবে হিসাব হয়: প্রতিটি জায়গা তার মূল্যায়ন অনুযায়ী নম্বর পায় (সেরা 100, ভালো 80, সংশোধন প্রয়োজন 50, এড়িয়ে চলুন 20), আর স্কোর হল এগুলির গড়, ১০০-এর মধ্যে। পরিবর্তনের পরের স্কোরে পরামর্শ থাকা "সংশোধন প্রয়োজন" ঘর ও সদর দরজাকে এক ধাপ ভালো ধরা হয়েছে; "এড়িয়ে চলুন" ঘর না সরানো পর্যন্ত একই থাকে। এটি আনুমানিক।'),
   tr('Vastu is a traditional practice. The suggestions here are traditional Vastu guidance, not proven remedies, and the report does not predict anything about your life.', 'বাস্তু একটি প্রাচীন রীতি। এখানকার পরামর্শগুলি প্রচলিত বাস্তু নির্দেশনা, প্রমাণিত প্রতিকার নয়। এই রিপোর্ট ভবিষ্যতে কী হবে তা বলে না।')
 ];
 const ABOUT = () => ABOUT_P().join(' ');
@@ -1422,9 +1438,9 @@ function gainRows(h) {
   const keep = H; H = h;
   try {
     const {items, di} = results(), placed = items.filter(i => i.v !== 'out');
-    const parts = [{name: tr('Front door', 'সদর দরজা'), v: di.v, w: 2, fx: doorFixes(di)}, ...placed.map(i => ({name: i.name, v: i.v, w: isSerious(i) ? 2 : 1, ser: isSerious(i), fx: fixesFor(i, items)}))];
+    const parts = [{name: tr('Front door', 'সদর দরজা'), v: di.v, w: 2, door: true, fx: doorFixes(di)}, ...placed.map(i => ({name: i.name, v: i.v, w: isSerious(i) ? 2 : 1, ser: isSerious(i), fx: fixesFor(i, items)}))];
     const W = parts.reduce((a, p) => a + p.w, 0), si = scoreInfo(h);
-    const up = parts.map(p => (p.v === 'avoid' || p.v === 'none') && p.fx.length && !p.ser ? STEP_UP[p.v] : p.v);
+    const up = parts.map(stepAfter);
     const raw = parts.map((p, i) => (SC_PTS[up[i]] - SC_PTS[p.v]) * p.w / W), fl = raw.map(Math.floor);
     let left = (si.after - si.n) - fl.reduce((a, b) => a + b, 0);
     raw.map((r, i) => [r - fl[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0 && raw[i] > 0) { fl[i]++; left--; } });
@@ -1472,8 +1488,9 @@ function costGroups(h, lean) {
     const names = {Toilet: tr('Toilet', 'টয়লেট'), 'Pooja room': tr('Pooja room', 'ঠাকুরঘর'), bed: tr('Bedrooms', 'বেডরুম'), 'Living room': tr('Living room', 'বসার ঘর')};
     const types = new Set(items.filter(i => i.v !== 'out').map(i => FX_KEY(i.r.type)));
     if (!lean) Object.keys(names).forEach(k => { if (!types.has(k)) return; const f = (FX[k] || []).find(isColourTip); if (f) add(f, names[k]); });
-    const moves = [...(di.v === 'avoid' ? [tr('Front door', 'সদর দরজা')] : []), ...items.filter(i => i.v === 'avoid' && !isSerious(i)).map(i => `${i.name} (${at(i)})`)];
-    moves.forEach(n => add(['custom', 'Moving it to a better zone needs building work, priced after seeing the site.', 'ভালো দিকে সরাতে নির্মাণকাজ লাগবে, জায়গা দেখে খরচ জানানো হবে।', 'Rated Avoid: the small changes above ease it, but only moving the room changes its zone.', '"এড়িয়ে চলুন" মূল্যায়ন: উপরের ছোট পরিবর্তনে কিছুটা সুবিধা হয়, কিন্তু দিক বদলায় শুধু ঘর সরালে।'], n));
+    if (di.v === 'avoid' || di.v === 'none') { const e = {t: doorMoveLine(di, false), why: tr('Most front doors cannot be moved; the small changes above still lift it one step.', 'বেশিরভাগ সদর দরজা সরানো যায় না; উপরের ছোট পরিবর্তনেও এক ধাপ উন্নতি হয়।'), rooms: [tr('Front door', 'সদর দরজা')]}; by.custom.set('door-move', e); }
+    const moves = items.filter(i => i.v === 'avoid' && !isSerious(i)).map(i => `${i.name} (${at(i)})`);
+    moves.forEach(n => add(['custom', 'Moving it to a better zone needs building work, priced after seeing the site.', 'ভালো দিকে সরাতে নির্মাণকাজ লাগবে, জায়গা দেখে খরচ জানানো হবে।', 'Rated Avoid: the small changes above help a little, but the rating stays Avoid until the room is moved.', '"এড়িয়ে চলুন" মূল্যায়ন: উপরের ছোট পরিবর্তনে কিছুটা উপকার হয়, কিন্তু ঘর না সরানো পর্যন্ত মূল্যায়ন "এড়িয়ে চলুন"-ই থাকে।'], n));
     return COSTS().filter(c => by[c.k] && by[c.k].size).map(c => ({k: c.k, badge: c.badge, t: c.t, lines: [...by[c.k].values()]}));
   } finally { H = keep; }
 }
@@ -1512,11 +1529,11 @@ function topDo(h) {
   try {
     const {items, di} = results(), si = scoreInfo(h), at = it => it.z === 'C' ? tr('centre', 'মাঝখান') : zn(it.z);
     const parts = [];
-    if (di.v === 'avoid' || di.v === 'none') parts.push({name: tr('Front door', 'সদর দরজা'), room: tr('Front door', 'সদর দরজা'), fx: doorFixes(di)});
+    if (di.v === 'avoid' || di.v === 'none') parts.push({name: tr('Front door', 'সদর দরজা'), room: tr('Front door', 'সদর দরজা'), fx: doorFixes(di), more: doorMoveLine(di, true)});
     items.filter(i => i.v === 'avoid' || i.v === 'none').forEach(i => parts.push({name: i.name, ser: isSerious(i), room: `${i.name} (${at(i)})`, fx: fixesFor(i, items).filter(f => !isColourTip(f))}));
     const short = t => { const m = t.match(/^.+?[.।](\s|$)/); return (m ? m[0] : t).trim(); };
     return parts.filter(p => p.fx.length).sort((a, b) => (b.ser ? 1 : 0) - (a.ser ? 1 : 0) || (si.offBy[b.name] || 0) - (si.offBy[a.name] || 0)).slice(0, 3)
-      .map(p => ({room: p.room, tip: short(tr(p.fx[0][1], p.fx[0][2])), tier: p.fx[0][0]}));
+      .map(p => ({room: p.room, tip: short(tr(p.fx[0][1], p.fx[0][2])), tier: p.fx[0][0], ...(p.more ? {more: p.more} : {})}));
   } finally { H = keep; }
 }
 function top3(si) { return si.off.slice(0, 3).map(o => `${o.name} (−${o.pts})`); }
@@ -1551,11 +1568,16 @@ function homeParts(h) {
   ];
   const doorWhy = doorWhyOf(di);
   const pOff = () => '';
-  const rows = [{c: [door, dirName(h.facing) + tr(' wall', ' দিকের দেওয়াল'), vt(di.v) + pOff(door), doorWhy], v: di.v},
+  const rows = [{c: [door, doorPlace(di), vt(di.v) + pOff(door), doorWhy], v: di.v},
     ...placed.map(it => ({c: [it.name, where(it), vt(it.v) + pOff(it.name), shortWhy(it)], v: it.v}))];
   const fixes = costGroups(h, true).map(g => ({k: g.k, h: g.t, sub: (COSTS().find(c => c.k === g.k) || {}).d, lines: g.lines}));
-  const steps = [...(di.v === 'avoid' || di.v === 'none' ? [{c: [door, vt(di.v), vt(doorFixes(di).length ? STEP_UP[di.v] : di.v)], v: di.v, v2: doorFixes(di).length ? STEP_UP[di.v] : di.v}] : []),
-    ...placed.filter(i => i.v === 'avoid' || i.v === 'none').map(i => { const a = fixesFor(i, items).length && !isSerious(i) ? STEP_UP[i.v] : i.v; return {c: [`${i.name} (${where(i)})`, vt(i.v), vt(a)], v: i.v, v2: a}; })];
+  // How the score can improve (Atish, 26 Dec 2026): Avoid rooms stay Avoid until moved; the door gets small changes plus the move line
+  const dAfter = stepAfter({v: di.v, door: true, fx: doorFixes(di)});
+  const howRoom = (i, a) => a !== i.v ? tr(`${vt(a)} with the small changes`, `ছোট পরিবর্তনে ${vt(a)}`) : isSerious(i) ? tr(`${vt(a)}: must be moved to the ${prefText(i.r.type)}`, `${vt(a)}: ${prefText(i.r.type)} দিকে সরাতেই হবে`)
+    : tr(`${vt(a)} until moved to the ${prefText(i.r.type)}`, `${prefText(i.r.type)} দিকে না সরানো পর্যন্ত ${vt(a)}`);
+  const doorHow = (dAfter !== di.v ? tr(`${vt(dAfter)} with the small changes. `, `ছোট পরিবর্তনে ${vt(dAfter)}। `) : '') + doorMoveLine(di, false);
+  const steps = [...(di.v === 'avoid' || di.v === 'none' ? [{door: true, c: [doorLabel(di), vt(di.v), doorHow], v: di.v, v2: dAfter}] : []),
+    ...placed.filter(i => i.v === 'avoid' || i.v === 'none').map(i => { const a = stepAfter({v: i.v, ser: isSerious(i), fx: fixesFor(i, items)}); return {c: [`${i.name} (${where(i)})`, vt(i.v), howRoom(i, a)], v: i.v, v2: a}; })];
   const out2 = {di, placed, out, si, kv, rows, goodNames, lookNames, fixes, todo: topDo(h), counts: summaryOf(h), colours: colourRows(h), steps};
   out2.audit = auditParts(h, items, di, out2);
   return out2;
@@ -1594,7 +1616,7 @@ function auditParts(h, items, di, p) {
   });
   // tips and cost groups: only for places that need fixing, and only that room's own tips
   const tipsOf = new Map(), lab = it => `${it.name} (${at(it)})`, move = tr('Moving it to a better zone needs building work, priced after seeing the site.', 'ভালো দিকে সরাতে নির্মাণকাজ লাগবে, জায়গা দেখে খরচ জানানো হবে।');
-  if (di.v === 'avoid' || di.v === 'none') tipsOf.set(door, {v: di.v, t: [...doorFixes(di).map(f => tr(f[1], f[2])), move]});
+  if (di.v === 'avoid' || di.v === 'none') tipsOf.set(door, {v: di.v, t: [...doorFixes(di).map(f => tr(f[1], f[2])), doorMoveLine(di, false)]});
   placed.filter(i => i.v === 'avoid' || i.v === 'none').forEach(i => tipsOf.set(lab(i), {v: i.v, it: i, t: [...fixesFor(i, items).map(f => tr(f[1], f[2])), ...(i.v === 'avoid' && !isSerious(i) ? [move] : [])]}));
   (p.fixes || []).forEach(g => g.lines.forEach(l => l.rooms.forEach(r => { const e = tipsOf.get(r); if (!e) bad.push(`cost group: "${r}" has a tip but needs no fix`); else if (!e.t.includes(l.t)) bad.push(`cost group: tip for "${r}" is not one of its own`); })));
   const short = t => { const m = t.match(/^.+?[.।](\s|$)/); return (m ? m[0] : t).trim(); };
@@ -1603,10 +1625,32 @@ function auditParts(h, items, di, p) {
     if (e.it && isSerious(e.it) && d.tier !== 'custom') bad.push(`top things: "${d.room}" is a serious fault but shows a small fix`); });
   const serN = placed.filter(isSerious).length;
   if (serN && (p.todo || []).length && !(p.todo || []).slice(0, Math.min(serN, 3)).every(d => { const e = tipsOf.get(d.room); return e && e.it && isSerious(e.it); })) bad.push('top things: a serious fault is not listed first');
-  // score steps: one step at most, and a serious fault stays Avoid until the room is moved
-  (p.steps || []).forEach(st => { const it = placed.find(i => `${i.name} (${where(i)})` === st.c[0]);
-    if (it && isSerious(it) && st.v2 !== 'avoid') bad.push(`score steps: "${st.c[0]}" is a serious fault but is shown as improving`);
-    if (st.v2 !== st.v && st.v2 !== STEP_UP[st.v]) bad.push(`score steps: "${st.c[0]}" jumps more than one step`); });
+  // score steps (Atish, 26 Dec 2026): a room rated Avoid stays Avoid until it is moved; a Doubtful room with a fix
+  // goes up one step; the front door (usually fixed) goes up one step with its small changes and names its best position.
+  const dAfter = (di.v === 'avoid' || di.v === 'none') && doorFixes(di).length ? STEP_UP[di.v] : di.v;
+  const needs = (di.v === 'avoid' || di.v === 'none' ? 1 : 0) + placed.filter(i => i.v === 'avoid' || i.v === 'none').length;
+  if ((p.steps || []).length !== needs) bad.push(`score steps: ${(p.steps || []).length} rows, but ${needs} places need fixing`);
+  (p.steps || []).forEach(st => {
+    if (st.door) {
+      if (st.c[0] !== doorLabel(di) || !st.c[0].includes(tr(' wall', ' দেওয়াল')) && di.cell !== 8) bad.push('score steps: front door does not show its wall and part');
+      if (st.v !== di.v || st.v2 !== dAfter) bad.push(`score steps: front door shown ${st.v} -> ${st.v2}, rule says ${di.v} -> ${dAfter}`);
+      if (!st.c[2].includes(doorMoveLine(di, false))) bad.push('score steps: front door does not name its best position');
+      return;
+    }
+    const it = placed.find(i => `${i.name} (${where(i)})` === st.c[0]);
+    if (!it) { bad.push(`score steps: "${st.c[0]}" is not a room in this home`); return; }
+    const up = it.v === 'none' && fixesFor(it, items).length && !isSerious(it) ? 'ok' : it.v;
+    if (st.v !== it.v || st.v2 !== up) bad.push(`score steps: "${st.c[0]}" shown ${st.v} -> ${st.v2}, rule says ${it.v} -> ${up}`);
+    if (it.v === 'avoid' && st.v2 !== 'avoid') bad.push(`score steps: "${st.c[0]}" is rated Avoid but is shown improving without moving`);
+    if (!st.c[2].startsWith(vt(st.v2)) && !st.c[2].includes(vt(st.v2))) bad.push(`score steps: "${st.c[0]}" shows the wrong rating after the changes`);
+    if (st.v2 === it.v && !st.c[2].includes(prefText(it.r.type))) bad.push(`score steps: "${st.c[0]}" does not name the place to move it to`);
+  });
+  // the score after the changes, worked out again from the rule
+  const P = [{v: di.v, w: 2, up: dAfter}, ...placed.map(i => ({v: i.v, w: isSerious(i) ? 2 : 1, up: i.v === 'none' && fixesFor(i, items).length && !isSerious(i) ? 'ok' : i.v}))];
+  const PW = P.reduce((a, x) => a + x.w, 0), sc = k => Math.round(P.reduce((a, x) => a + SC_PTS[x[k]] * x.w, 0) / PW);
+  if (p.si && (p.si.n !== sc('v') || p.si.after !== sc('up'))) bad.push(`score: printed ${p.si.n} -> ${p.si.after}, rule says ${sc('v')} -> ${sc('up')}`);
+  // the 199's top things: the front door, when listed, names its best position
+  (p.todo || []).forEach(d => { if (d.room === door && d.more !== doorMoveLine(di, true)) bad.push('top things: front door does not name its best position'); });
   // counts
   const n = v => placed.filter(i => i.v === v).length + (di.v === v);
   ['best', 'ok', 'none', 'avoid'].forEach(v => { if (p.counts[v] !== n(v)) bad.push(`counts: ${v} is ${p.counts[v]}, should be ${n(v)}`); });
@@ -1619,12 +1663,13 @@ function auditFail(m) {
   try { console.error('Report check failed', m.no, list); const L = JSON.parse(localStorage.getItem(AUDIT_LOG) || '[]'); L.push({at: Date.now(), no: m.no, problems: list.slice(0, 20)}); localStorage.setItem(AUDIT_LOG, JSON.stringify(L.slice(-20))); } catch {}
   return true;
 }
-const TABLE_NOTE = () => tr('How to read this table: "Zone" is the direction of the room, seen from the centre of your home. "Rating" says how well that zone suits the room, from Best to Avoid.', 'টেবিলটি কীভাবে পড়বেন: "দিক" মানে বাড়ির মাঝখান থেকে দেখলে ঘরটি কোন দিকে। "মূল্যায়ন" বলে দেয় সেই দিক ঘরটির জন্য কতটা ঠিক, "সেরা" থেকে "এড়িয়ে চলুন" পর্যন্ত।');
-const AFTER_NOTE = () => tr('This is an estimate: it counts each place rated Doubtful or Avoid that has a suggestion as one step better. It is not a guarantee.', 'এটি আনুমানিক: "সংশোধন প্রয়োজন" বা "এড়িয়ে চলুন" মূল্যায়নের যে জায়গার জন্য পরামর্শ আছে, তাকে এক ধাপ ভালো ধরে হিসাব করা হয়েছে। এটি নিশ্চিত ফল নয়।');
-const STEPS_LEAD = () => tr('Each place that needs fixing, with its rating now and the rating it can reach after the small changes in this report. Small changes ease a place by one step; only moving a room changes its zone.', 'যে জায়গাগুলি সংশোধন করার মত, তাদের এখনকার মূল্যায়ন, আর এই রিপোর্টের ছোট পরিবর্তনের পরে কোন মূল্যায়নে পৌঁছাতে পারে। ছোট পরিবর্তনে এক ধাপ উন্নতি হয়; দিক বদলায় শুধু ঘর সরালে।');
+const TABLE_NOTE = () => tr('How to read this table: "Zone" is the direction of the room, seen from the centre of your home. "Rating" says how well that zone suits the room, from Best to Avoid. Door ', 'টেবিলটি কীভাবে পড়বেন: "দিক" মানে বাড়ির মাঝখান থেকে দেখলে ঘরটি কোন দিকে। "মূল্যায়ন" বলে দেয় সেই দিক ঘরটির জন্য কতটা ঠিক, "সেরা" থেকে "এড়িয়ে চলুন" পর্যন্ত। সদর দরজার ') + (LANG === 'bn' ? DOOR_PARTS_NOTE() : DOOR_PARTS_NOTE().charAt(0).toLowerCase() + DOOR_PARTS_NOTE().slice(1));
+const AFTER_NOTE = () => tr('This is an estimate: each room rated Doubtful that has a suggestion, and the front door with its small changes, count one step better. Rooms rated Avoid count the same until they are moved. It is not a guarantee.', 'এটি আনুমানিক: "সংশোধন প্রয়োজন" মূল্যায়নের যে ঘরের জন্য পরামর্শ আছে, আর ছোট পরিবর্তনসহ সদর দরজা, এক ধাপ ভালো ধরে হিসাব করা হয়েছে। "এড়িয়ে চলুন" মূল্যায়নের ঘর না সরানো পর্যন্ত একই থাকে। এটি নিশ্চিত ফল নয়।');
+const STEPS_LEAD = () => tr('Small changes lift a Doubtful room, or the front door, by one step. A room rated Avoid stays Avoid until it is moved. Door ' + DOOR_PARTS_NOTE().charAt(0).toLowerCase() + DOOR_PARTS_NOTE().slice(1), 'ছোট পরিবর্তনে "সংশোধন প্রয়োজন" ঘর বা সদর দরজা এক ধাপ ভালো হয়। "এড়িয়ে চলুন" ঘর সরানো না পর্যন্ত "এড়িয়ে চলুন"-ই থাকে। সদর দরজার ' + DOOR_PARTS_NOTE());
 const COLOUR_LEAD = () => tr('Wall colours that Vastu tradition suggests for the rooms in your home. This is traditional guidance, not a proven remedy: use it only if you are repainting anyway.', 'আপনার বাড়ির ঘরগুলির জন্য বাস্তু মতে যে দেওয়ালের রং ভালো। এটি প্রচলিত নির্দেশনা, প্রমাণিত প্রতিকার নয়: রং করার সময় হলে তবেই মেনে চলুন।');
-const scoreSteps = (p, plan) => ({h: tr('How your score can improve', 'কীভাবে আপনার স্কোর বাড়তে পারে'), sub: !plan, lead: STEPS_LEAD(), table: {cols: [tr('Place', 'জায়গা'), tr('Rating now', 'এখনকার মূল্যায়ন'), tr('After the changes', 'পরিবর্তনের পরে')], cw: [0.44, 0.28, 0.28], pills: [1, 2], rows: p.steps},
-  note: tr(`Score now: ${p.si.n} out of 100. After the changes: about ${p.si.after} out of 100. This is an estimate, not a guarantee.`, `এখনকার স্কোর: ১০০-এর মধ্যে ${p.si.n}। পরিবর্তনের পরে: আনুমানিক ১০০-এর মধ্যে ${p.si.after}। এটি আনুমানিক, নিশ্চিত ফল নয়।`)});
+const scoreSteps = (p, plan) => ({h: tr('How your score can improve', 'কীভাবে আপনার স্কোর বাড়তে পারে'), sub: !plan, lead: STEPS_LEAD(), table: {cols: [tr('Place', 'জায়গা'), tr('Rating now', 'এখনকার মূল্যায়ন'), tr('After the changes', 'পরিবর্তনের পরে')], cw: [0.34, 0.18, 0.48], pills: [1, 2], rows: p.steps},
+  note: p.si.after > p.si.n ? tr(`Score now: ${p.si.n} out of 100. After the small changes: about ${p.si.after} out of 100 (an estimate, not a guarantee).`, `এখনকার স্কোর: ১০০-এর মধ্যে ${p.si.n}। ছোট পরিবর্তনের পরে: আনুমানিক ১০০-এর মধ্যে ${p.si.after} (আনুমানিক, নিশ্চিত ফল নয়)।`)
+    : tr(`Score now: ${p.si.n} out of 100. The small changes in this report do not raise it: the places here rated Avoid improve only when they are moved, which needs building work.`, `এখনকার স্কোর: ১০০-এর মধ্যে ${p.si.n}। এই রিপোর্টের ছোট পরিবর্তনে স্কোর বাড়ে না: এখানে "এড়িয়ে চলুন" জায়গাগুলি শুধু সরালে তবেই উন্নতি হয়, তাতে নির্মাণকাজ লাগে।`)});
 const colourSec = (p, plan) => ({h: tr('Colours that suit each room', 'কোন ঘরে কোন রং ভালো'), sub: !plan, lead: COLOUR_LEAD(), list: p.colours.map(r => `${r.name}: ${r.t}`)});
 const FIX_LEAD = () => tr('Every change for the places rated Doubtful or Avoid, grouped by how much it is likely to cost. "For" shows which room each change is for, and why tradition suggests it. These are traditional Vastu suggestions, not proven remedies.', '"সংশোধন প্রয়োজন" বা "এড়িয়ে চলুন" মূল্যায়নের জায়গাগুলির সব পরিবর্তন, সম্ভাব্য খরচ অনুযায়ী ভাগ করা। "যার জন্য" দেখায় পরিবর্তনটি কোন ঘরের জন্য এবং বাস্তু মতে কেন। এগুলি প্রচলিত বাস্তু পরামর্শ, প্রমাণিত প্রতিকার নয়।');
 const TODO_LEAD = () => tr('The changes that help your score the most, starting with the place that lowers it the most. The label on the right shows the likely cost: roughly how much the change will cost you.', 'যে পরিবর্তনে স্কোর সবচেয়ে বেশি বাড়ে, যে জায়গা স্কোর সবচেয়ে বেশি কমায় সেখান থেকে শুরু। ডানদিকের লেবেলে সম্ভাব্য খরচ: এই পরিবর্তনে মোটামুটি কত খরচ হতে পারে।');
@@ -1649,7 +1694,7 @@ function reportModel(h) {
       small: h.planUpload ? [tr('RevRoom has a copy of your plan and will contact you on WhatsApp if anything needs checking.', 'RevRoom-এর কাছে আপনার প্ল্যানের একটি কপি আছে। কিছু দেখার থাকলে WhatsApp-এ আপনার সঙ্গে যোগাযোগ করা হবে।')] : undefined});
     secs.push({h: tr('Room by room', 'ঘর অনুযায়ী মূল্যায়ন'), table: {cols: [tr('Room', 'ঘর'), tr('Zone', 'দিক'), tr('Rating', 'মূল্যায়ন'), tr('Reason', 'কারণ')], rows: p.rows}, note: TABLE_NOTE()});
     if (plan && p.fixes.length) secs.push({h: tr('What you can change, by likely cost', 'কী কী বদলাতে পারেন, সম্ভাব্য খরচ অনুযায়ী'), lead: FIX_LEAD(), fixes: p.fixes, small: [COST_NOTE()]});
-    if (plan && p.steps.length && si.after > si.n) secs.push(scoreSteps(p, true));
+    if (plan && p.steps.length) secs.push(scoreSteps(p, true));
     if (plan && p.colours.length) secs.push(colourSec(p, true));
     if (p.out.length) secs.push({h: tr('Not checked', 'যা দেখা হয়নি'), p: [p.out.map(i => i.name).join(', ') + tr(': placed outside the outline.', ': বাড়ির নকশার বাইরে বসানো হয়েছে।')]});
     if (!plan) { const nFix = p.fixes.reduce((a, g) => a + g.lines.length, 0);
@@ -1693,13 +1738,13 @@ function compareModel(homes) {
     secs.push({h: tr('Property', 'বাড়ির তথ্য'), sub: true, kv: p.kv.filter((x, i) => i >= 2 && i < p.kv.length - 1)});
     secs.push({h: tr('Room by room', 'ঘর অনুযায়ী মূল্যায়ন'), sub: true, table: {cols: [tr('Room', 'ঘর'), tr('Zone', 'দিক'), tr('Rating', 'মূল্যায়ন'), tr('Reason', 'কারণ')], rows: p.rows}, note: TABLE_NOTE()});
     if (p.fixes.length) secs.push({h: tr('What you can change, by likely cost', 'কী কী বদলাতে পারেন, সম্ভাব্য খরচ অনুযায়ী'), sub: true, lead: FIX_LEAD(), fixes: p.fixes});
-    if (p.steps.length && r.after > r.n) secs.push(scoreSteps(p, false));
+    if (p.steps.length) secs.push(scoreSteps(p, false));
   });
   const cols = []; rows.forEach(r => r.p.colours.forEach(c => { if (!cols.some(x => x.name === c.name)) cols.push(c); }));
   if (cols.length) secs.push({...colourSec({colours: cols}, true), h: tr('Colours that suit each room, in any of these homes', 'কোন ঘরে কোন রং ভালো, যে বাড়িই নিন')});
   secs.push({h: tr('What to do next', 'এরপর কী করবেন?'), svc: [{...UPGRADE(), t: tr('Vastu Plan Check for your chosen home', 'বেছে নেওয়া বাড়ির বিস্তারিত বাস্তু পরিকল্পনা পরীক্ষা')}, ...NEXT_SVC()], p: [CONTACT_LINE()]});
   secs.push({h: tr('About this report', 'এই রিপোর্ট সম্পর্কে'), small: [COST_NOTE(), ...ABOUT_P()]});
-  return {title: tr('Smart Vastu Compare Report', 'স্মার্ট বাস্তু তুলনা রিপোর্ট'), no: cmpNo(homes), date: repDate(), secs, foot: FOOT(), audit: rows.flatMap(r => r.p.audit.map(x => `${nm(r.h)}: ${x}`))};
+  return {cmp: true, title: tr('Smart Vastu Compare Report', 'স্মার্ট বাস্তু তুলনা রিপোর্ট'), no: cmpNo(homes), date: repDate(), secs, foot: FOOT(), audit: rows.flatMap(r => r.p.audit.map(x => `${nm(r.h)}: ${x}`))};
 }
 function reportTextFrom(m) {
   const L = [BRAND + ' · ' + m.title, tr('Report no. ', 'রিপোর্ট নং ') + m.no + ' · ' + m.date];
@@ -1709,7 +1754,7 @@ function reportTextFrom(m) {
     if (s.lead) L.push(s.lead);
     if (s.kv) s.kv.forEach(([k, v]) => L.push(`${k}: ${v}`));
     if (s.bars) s.bars.forEach(b => L.push(`${b.name}: ${b.n}/100` + (b.pick ? tr(' (our pick)', ' (আমাদের পছন্দ)') : '')));
-    if (s.todo) s.todo.forEach((t, i) => L.push(`${i + 1}. ${t.room}: ${t.tip} (${tr('Likely cost', 'সম্ভাব্য খরচ')}: ${TIER_BADGE(t.tier)})`));
+    if (s.todo) s.todo.forEach((t, i) => L.push(`${i + 1}. ${t.room}: ${t.tip} (${tr('Likely cost', 'সম্ভাব্য খরচ')}: ${TIER_BADGE(t.tier)})` + (t.more ? ' ' + t.more : '')));
     if (s.fig) s.fig.items.forEach(it => L.push(`${it.n}. ${it.name} · ${it.z} · ${vt(it.v)}`));
     if (s.p) s.p.forEach(x => L.push(x));
     if (s.list) s.list.forEach(x => L.push('• ' + x));
@@ -1739,7 +1784,8 @@ async function reportPages(m) {
   m.secs.forEach((s, i) => { if (s.fig) { const t = m.secs.findIndex((x, j) => j > i && x.table); if (t > i) { const a = m.secs.slice(); a.splice(i, 1); a.splice(t, 0, s); orders.push({...m, secs: a}); } } });
   // and the short property box ahead of the top tips (the tips stay whole, so they may need a fresh page)
   orders.slice().forEach(o => { const i = o.secs.findIndex((x, j) => x.todo && o.secs[j + 1] && o.secs[j + 1].kv); if (i >= 0) { const a = o.secs.slice(); [a[i], a[i + 1]] = [a[i + 1], a[i]]; orders.push({...o, secs: a}); } });
-  const ks = [1, 0.94, 0.88]; let best = null;
+  // one home's report may use a slightly smaller size to keep to its usual 3 or 6 pages; the comparison keeps the three sizes
+  const ks = m.cmp ? [1, 0.94, 0.88] : [1, 0.94, 0.88, 0.84]; let best = null;
   // fewest pages first; then the least empty space left mid-report (a large drawing pushed over leaves a half-empty page),
   // counting larger text as a small plus so the report is not shrunk for a few lines
   const cost = (p, k) => p.length * 1e5 + p.gap - k * 400;
@@ -1901,11 +1947,12 @@ function drawPages(m, k) {
   const linesH = (t, font, w, lh) => { cx.font = font; return wrap(t, w).length * lh; };
   const todoH = s => (s.lead ? linesH(s.lead, F(400, 21, false), W, 30) + 10 : 0) + s.todo.reduce((a, t) => {
     cx.font = F(600, 16, false); const cw2 = Math.max(cx.measureText(TIER_BADGE(t.tier)).width + 26, 110) + 24;
-    return a + Math.max(linesH(t.room, F(600, 23, false), W - 72 - cw2, 32) + linesH(t.tip, F(400, 22, false), W - 72 - cw2, 30) + 30, 92); }, 0) + 24;
+    return a + Math.max(linesH(t.room, F(600, 23, false), W - 72 - cw2, 32) + linesH(t.tip, F(400, 22, false), W - 72 - cw2, 30) + (t.more ? linesH(t.more, F(400, 20, false), W - 72 - cw2, 28) + 6 : 0) + 30, 92); }, 0) + 24;
   const svcH = s => s.svc.reduce((a, v) => a + linesH(v.d, F(400, 22, false), W - 60, 31) + 98, 0);
   const fixH = g => 56 + (g.sub ? linesH(g.sub, F(400, 21, false), W - 20, 29) + 8 : 0) + g.lines.reduce((a, l) =>
     a + linesH(l.t, F(600, 23, false), W - 40, 32) + linesH(tr('For ', 'যার জন্য: ') + l.rooms.join(', ') + '. ' + l.why, F(400, 21, false), W - 40, 29) + 10, 0) + 8;
   const whole = h => h <= cap() ? h : 150;
+  const fixNeed = g => g.lines.length > 3 ? Math.min(whole(fixH(g)), fixH({...g, lines: g.lines.slice(0, 2)})) : whole(fixH(g));
   const listH = s => (s.lead ? linesH(s.lead, F(400, 22, false), W, 32) + 14 : 0) + s.list.reduce((a, t) => a + linesH(t, F(400, 24, false), W - 40, 34) + 8, 0) + 18;
   // a table keeps its header with at least its first three rows (or all, if fewer); a longer table may carry on, header repeated
   const tableH = s => { const cw = s.table.cw || [0.21, 0.19, 0.18, 0.42];
@@ -1919,7 +1966,7 @@ function drawPages(m, k) {
     const scoreH = sc => 146 + 56 + 52 + 34 + 90 + (sc.counts ? 230 : 0) + (sc.after ? linesH(sc.after, F(600, 24, false), W, 34) + linesH(sc.afterNote, F(400, 20, false), W, 28) : 0) + 22;
     const kvH = kv => kv.reduce((a, [k2, v]) => a + Math.max(1, linesH(v, F(400, 24, false), W - 350, 34) / 34) * 34 + 18, 0) + 20;
     const more = s.score ? whole(scoreH(s.score)) : s.fig ? figMin(s.fig) + 110 : s.table ? (s.lead ? linesH(s.lead, F(400, 22, false), W, 32) + 14 : 0) + tableH(s) : s.todo ? whole(todoH(s))
-      : s.fixes ? (s.lead ? linesH(s.lead, F(400, 22, false), W, 32) + 10 : 0) + whole(fixH(s.fixes[0])) : s.kv ? whole(kvH(s.kv)) : s.svc ? whole(svcH(s)) : s.list ? whole(listH(s)) : s.p || s.small ? whole((s.p ? s.p.reduce((a, x) => a + linesH(x, F(400, 25, false), W, 36) + 8, 0) + 22 : 0)
+      : s.fixes ? (s.lead ? linesH(s.lead, F(400, 22, false), W, 32) + 10 : 0) + fixNeed(s.fixes[0]) : s.kv ? whole(kvH(s.kv)) : s.svc ? whole(svcH(s)) : s.list ? whole(listH(s)) : s.p || s.small ? whole((s.p ? s.p.reduce((a, x) => a + linesH(x, F(400, 25, false), W, 36) + 8, 0) + 22 : 0)
         + (s.small ? s.small.reduce((a, x) => a + linesH(x, F(400, 21, false), W, 30) + 10, 0) + 16 : 0)) : 40;
     heading(s, more, tierMarks(s));
     if (s.score) {
@@ -1966,12 +2013,13 @@ function drawPages(m, k) {
       para(s.lead, F(400, 21, false), C.dim, 30); y += 10;
       s.todo.forEach((t, i) => {
         cx.font = F(600, 16, false); const cw2 = Math.max(cx.measureText(TIER_BADGE(t.tier)).width + 26, 110) + 24;
-        cx.font = F(600, 23, false); const a = wrap(t.room, W - 72 - cw2); cx.font = F(400, 22, false); const b = wrap(t.tip, W - 72 - cw2);
-        const hh = Math.max(a.length * 32 + b.length * 30 + 30, 92); need(hh, 'cost:' + t.tier);
+        cx.font = F(600, 23, false); const a = wrap(t.room, W - 72 - cw2); cx.font = F(400, 22, false); const b = wrap(t.tip, W - 72 - cw2); cx.font = F(400, 20, false); const mo = t.more ? wrap(t.more, W - 72 - cw2) : [];
+        const hh = Math.max(a.length * 32 + b.length * 30 + (mo.length ? mo.length * 28 + 6 : 0) + 30, 92); need(hh, 'cost:' + t.tier);
         cx.fillStyle = '#F7F4EC'; cx.fillRect(A4.m, y, W, hh - 10); cx.fillStyle = C.gold; cx.fillRect(A4.m, y, 6, hh - 10);
         cx.fillStyle = C.gold; cx.font = F(600, 30, true); cx.fillText(String(i + 1), A4.m + 22, y + 10);
         let q = y + 12; cx.fillStyle = C.ink; cx.font = F(600, 23, false); a.forEach(l => { cx.fillText(l, A4.m + 58, q); q += 32; });
         cx.font = F(400, 22, false); b.forEach(l => { cx.fillText(l, A4.m + 58, q); q += 30; });
+        if (mo.length) { q += 6; cx.fillStyle = C.dim; cx.font = F(400, 20, false); mo.forEach(l => { cx.fillText(l, A4.m + 58, q); q += 28; }); }
         cx.fillStyle = C.dim; cx.font = F(400, 17, false); cx.textAlign = 'right'; cx.fillText(tr('Likely cost', 'সম্ভাব্য খরচ'), A4.m + W - 16, y + 12); cx.textAlign = 'left';
         costChip(t.tier, A4.m + W - 16, y + 38);
         y += hh;
@@ -2009,12 +2057,16 @@ function drawPages(m, k) {
     if (s.fixes) {
       if (s.lead) { para(s.lead, F(400, 22, false), C.dim, 32); y += 10; }
       s.fixes.forEach(g => {
-        need(whole(fixH(g)), 'cost:' + g.k); cx.fillStyle = C.head; cx.fillRect(A4.m, y, W, 46); cx.fillStyle = C.gold; cx.fillRect(A4.m, y, 6, 46);
-        cx.fillStyle = C.ink; cx.font = F(600, 23, false); cx.fillText(g.h, A4.m + 20, y + 12); costChip(g.k, A4.m + W - 10, y + 8); y += 56;
+        // a long cost group may run onto the next page (its heading is repeated there), so no page is left half empty
+        need(fixNeed(g), 'cost:' + g.k);
+        const gHead = more => { cx.fillStyle = C.head; cx.fillRect(A4.m, y, W, 46); cx.fillStyle = C.gold; cx.fillRect(A4.m, y, 6, 46);
+          cx.fillStyle = C.ink; cx.font = F(600, 23, false); cx.fillText(g.h + (more ? tr(' (continued)', ' (আগের পাতার পর)') : ''), A4.m + 20, y + 12); costChip(g.k, A4.m + W - 10, y + 8); y += 56; };
+        gHead(false);
         if (g.sub) { para(g.sub, F(400, 21, false), C.dim, 29, 20); y += 8; }
         g.lines.forEach(l => {
           cx.font = F(600, 23, false); const a = wrap(l.t, W - 40); cx.font = F(400, 21, false);
-          const b = wrap(tr('For ', 'যার জন্য: ') + l.rooms.join(', ') + '. ' + l.why, W - 40); need(a.length * 32 + b.length * 29 + 16, 'cost:' + g.k);
+          const b = wrap(tr('For ', 'যার জন্য: ') + l.rooms.join(', ') + '. ' + l.why, W - 40), pn = pages.length; need(a.length * 32 + b.length * 29 + 16, 'cost:' + g.k);
+          if (pages.length !== pn) gHead(true);
           cx.fillStyle = C.gold; cx.fillRect(A4.m + 8, y + 12, 8, 8);
           cx.fillStyle = C.ink; cx.font = F(600, 23, false); a.forEach(t => { cx.fillText(t, A4.m + 32, y); y += 32; });
           cx.fillStyle = C.dim; cx.font = F(400, 21, false); b.forEach(t => { cx.fillText(t, A4.m + 32, y); y += 29; }); y += 10;
