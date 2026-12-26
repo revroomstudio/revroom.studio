@@ -7,6 +7,8 @@
   var T = function (en, bn) { return BN ? bn : en; };
   var NAME = {ebook_en: T('English edition', 'ইংরেজি সংস্করণ'), ebook_bn: T('Bengali edition', 'বাংলা সংস্করণ')};
   var Q = new URLSearchParams(location.search);
+  var px = function (ev, p, once) { if (window.rrPx) window.rrPx(ev, p, once); };
+  var EB = function (item) { return {value: 299, currency: 'INR', content_type: 'product', content_ids: [item || 'ebook'], content_name: item === 'ebook_bn' ? 'Ebook BN' : item === 'ebook_en' ? 'Ebook EN' : 'Ebook'}; };
   var store = function (k, v) { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) { return ''; } };
   var TEST = (function () { try { var t = Q.get('test'); if (t) sessionStorage.setItem('rr-test', t); return sessionStorage.getItem('rr-test') || ''; } catch (e) { return ''; } })();
   function dev() {
@@ -62,6 +64,7 @@
       if (name.length < 2) { msg.textContent = T('Please write your name.', 'অনুগ্রহ করে আপনার নাম লিখুন।'); return; }
       if (!/^[6-9]\d{9}$/.test(phone)) { msg.textContent = T('Please write a 10-digit Indian mobile number.', 'অনুগ্রহ করে ১০ সংখ্যার ভারতীয় মোবাইল নম্বর লিখুন।'); return; }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { msg.textContent = T('Please check your email address.', 'অনুগ্রহ করে ইমেল ঠিকানাটি দেখে নিন।'); return; }
+      px('InitiateCheckout', EB(item));
       go.disabled = true; msg.textContent = T('Opening the payment page…', 'পেমেন্টের পেজ খুলছে…');
       var fail = function () { go.disabled = false; msg.textContent = T('The payment page did not open, and you have not been charged. Check your internet and try again.', 'পেমেন্টের পেজ খোলেনি, আর আপনার কোনও টাকা কাটা হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।'); };
       call({action: 'order', item: item, buyer: {name: name, phone: phone, email: email, ok: q('#rrc').checked}, lang: BN ? 'bn' : 'en', test: TEST || undefined}).then(function (o) {
@@ -100,13 +103,14 @@
   function verify(id, tries) {
     var p = panel(); if (!tries) p.innerHTML = '<p><b>' + T('Checking your payment…', 'আপনার পেমেন্ট দেখা হচ্ছে…') + '</b></p>';
     call({action: 'verify', order_id: id, claim: dev()}).then(function (v) {
-      if (v.status === 'PAID') { store('rr-book-paid', id); return ready(id, '', v.item); }
+      if (v.status === 'PAID') { store('rr-book-paid', id); px('Purchase', EB(v.item), id); return ready(id, '', v.item); }
       if (v.error === 'other_device') { p.innerHTML = '<p>' + T('This payment was already opened on another phone or browser. Download the ebook there, or message RevRoom on WhatsApp with order number ' + id + '.', 'এই পেমেন্টটি আগেই অন্য ফোন বা ব্রাউজারে খোলা হয়েছে। সেখান থেকে ডাউনলোড করুন, অথবা অর্ডার নম্বর ' + id + ' দিয়ে WhatsApp-এ RevRoom-কে লিখুন।') + '</p>'; return; }
       if ((tries || 0) < 5 && v.status !== 'EXPIRED' && v.status !== 'TERMINATED') { setTimeout(function () { verify(id, (tries || 0) + 1); }, 3000); return; }
       p.innerHTML = '<p>' + T('The payment was not completed, so nothing was charged for the ebook. You can try again below. If money was taken, send RevRoom a screenshot on WhatsApp with order number ' + id + '.', 'পেমেন্ট সম্পূর্ণ হয়নি। নিচ থেকে আবার চেষ্টা করতে পারেন। টাকা কেটে থাকলে অর্ডার নম্বর ' + id + ' সহ একটি স্ক্রিনশট WhatsApp-এ RevRoom-কে পাঠান।') + '</p>';
     }).catch(function () { if ((tries || 0) < 5) setTimeout(function () { verify(id, (tries || 0) + 1); }, 3000); });
   }
 
+  px('ViewContent', EB(BN ? 'ebook_bn' : 'ebook_en'));
   var ID = /^RR\d{6}[0-9A-F]{10}$/;
   var cfo = Q.get('cf') && Q.get('order_id'), dl = Q.get('dl'), k = Q.get('k');
   if (cfo || dl || Q.get('test')) try { history.replaceState(null, '', location.pathname + '#editions'); } catch (e) {}

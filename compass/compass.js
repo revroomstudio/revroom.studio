@@ -91,6 +91,8 @@ const PAY = {self: true, pack3: true, plan: true}; // items that can be bought
 const PRICE = {self: '₹199', pack3: '₹999', plan: '₹499'};
 const REG = {self: '₹299', pack3: '₹1,499', plan: '₹699'}; // regular prices
 const SAVE = {self: '₹100', pack3: '₹500', plan: '₹200'};
+const PXV = {self: 199, plan: 499, pack3: 999}, PXN = {self: 'Vastu Check 199', plan: 'Vastu Plan Check 499', pack3: 'Vastu Compare 3 homes 999'}; // for the Meta Pixel
+const px = (ev, item, once) => { if (window.rrPx && PXV[item]) window.rrPx(ev, {value: PXV[item], currency: 'INR', content_type: 'product', content_ids: ['vastu_' + item], content_name: PXN[item]}, once); };
 const offer = k => `<span class="offer"><s>${REG[k]}</s> <b>${PRICE[k]}</b> · ${tr('Save', 'বাঁচবে')} ${SAVE[k]}<br>${tr('Special introductory price', 'শুরুর বিশেষ দাম')}</span>`;
 const GRANT = {self: 1, pack3: 3, plan: 1};
 
@@ -901,6 +903,7 @@ const TESTPAY = (() => { try { const t = new URLSearchParams(location.search).ge
 async function startPay(item, b) {
   if (navigator.onLine === false) return false;
   toast(tr('Opening the payment page…', 'পেমেন্টের পেজ খুলছে…'));
+  px('InitiateCheckout', item);
   let o; try { o = await vc({action: 'order', item, buyer: b, home: S.pending && S.pending.home, lang: LANG, test: TESTPAY || undefined}); } catch { return false; }
   if (!o.payment_session_id) return false;
   if (S.pending) { S.pending.order = o.order_id; saveNow(); }
@@ -914,6 +917,7 @@ async function verifyOrder(id, tries) {
   let v = {}; try { v = await vc({action: 'verify', order_id: id}); } catch {}
   if (v.error === 'other_device') { toast(tr('This payment has already been opened on another phone or browser. Open your report there, or send RevRoom your payment screenshot on WhatsApp.', 'এই পেমেন্টটি আগেই অন্য ফোন বা ব্রাউজারে খোলা হয়েছে। রিপোর্টটি সেখানেই দেখুন, অথবা WhatsApp-এ RevRoom-কে পেমেন্টের স্ক্রিনশট পাঠান।')); if (S.pending && S.pending.order === id) { S.pending = null; saveNow(); } return; }
   if (v.status === 'PAID') {
+    px('Purchase', v.item, id);
     if (!S.pending || S.pending.order !== id) S.pending = {item: v.item, home: v.home, order: id, at: Date.now()};
     applyPayment(v.item, id, 'Credit'); return;
   }
