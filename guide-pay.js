@@ -96,10 +96,10 @@
       '<p class="rrs"></p><button type="button">' + T('Download the ebook (PDF)', 'ই-বুক ডাউনলোড করুন (PDF)') + '</button>';
     var b = p.querySelector('button'), s = p.querySelector('.rrs'), L = p.querySelector('.rrleft');
     var show = function (n) {
-      if (typeof n !== 'number' || !(n >= 0)) { L.textContent = T('You can download it 5 times in all.', 'মোট ৫ বার ডাউনলোড করতে পারবেন।'); return; }
-      if (n > 0) { L.innerHTML = '<b>' + T(n + ' of 5 downloads left', '৫টির মধ্যে ' + bnd(n) + 'টি ডাউনলোড বাকি') + '</b>'; b.style.display = ''; return; }
+      if (typeof n !== 'number' || !(n >= 0)) { L.textContent = T('You can download it 2 times in all, from this page or the email link.', 'এই পেজ বা ইমেলের লিংক মিলিয়ে মোট ২ বার ডাউনলোড করতে পারবেন।'); return; }
+      if (n > 0) { L.innerHTML = '<b>' + T(n + ' of 2 downloads left', '২টির মধ্যে ' + bnd(n) + 'টি ডাউনলোড বাকি') + '</b><br>' + T('The email link uses the same count. Save the file on your device once it opens.', 'ইমেলের লিংকেও একই হিসাব। ফাইল খুললেই ডিভাইসে সেভ করে রাখুন।') + '<b>' + '</b>'; b.style.display = ''; return; }
       b.style.display = 'none'; s.textContent = '';
-      L.innerHTML = '<b>' + T('All 5 downloads have been used.', '৫টি ডাউনলোডই হয়ে গেছে।') + '</b> ' +
+      L.innerHTML = '<b>' + T('Both downloads have been used.', '২টি ডাউনলোডই হয়ে গেছে।') + '</b> ' +
         T('Message RevRoom on WhatsApp with your order number ' + id + ' and we will help.', 'অর্ডার নম্বর ' + id + ' দিয়ে WhatsApp-এ RevRoom-কে লিখুন, আমরা সাহায্য করব।') +
         '<br><a class="wa" href="' + WA(id) + '" target="_blank" rel="noopener">' + T('Message us on WhatsApp', 'WhatsApp-এ লিখুন') + '</a>';
     };
