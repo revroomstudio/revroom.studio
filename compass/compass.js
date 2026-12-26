@@ -142,7 +142,7 @@ const ROOMS = {
   'Bedroom': G('G D A D G A A D G A B G G A B G A'),
   "Children's bedroom": G('G G B G G A A D G A A G G A G G A'),
   'Guest bedroom': G('G D A D G A A D D A A G G A B G A'),
-  'Toilet': G('A A A A A B D A G B A D G B B D A'),
+  'Toilet': G('A A A A A B A A G B A D G B B D A'),
   'Pooja room': G('G G B G G D A A A A A D G D A D G'),
   'Staircase': G('A A A A A D G G G G B G B G G G A'),
   'Living room': G('G G G B G D D D D A A D G A B G G'),
@@ -165,6 +165,11 @@ const ROOMS = {
 const DANGER = {
   'Toilet': 'NE SW', 'Kitchen': 'NE', 'Staircase': 'NE', 'Master bedroom': 'NE', 'Guest bedroom': 'SW',
   'Borewell or sump': 'S SW W', 'Store': 'NE'
+};
+// Chart 3 "Worst" cells: Atish (26 Dec): "Make them avoid" (Avoid, not must-move unless also a danger zone).
+const WORST = {
+  'Kitchen': 'SW', 'Staircase': 'NE', 'Toilet': 'NE SE SW', 'Borewell or sump': 'SE SW', 'Pooja room': 'SW',
+  'Overhead tank': 'NE', 'Master bedroom': 'NE', 'Guest bedroom': 'SW'
 };
 const SERIOUS = {
   'Toilet': 'NNE NE ENE SW C', 'Kitchen': 'NNE NE ENE SW C', 'Staircase': 'NNE NE ENE C', 'Pooja room': 'S SSW SW',
@@ -1563,6 +1568,7 @@ function auditParts(h, items, di, p) {
   Object.entries(SERIOUS).forEach(([t, zs]) => zs.split(' ').forEach(z => { if (!ROOMS[t] || ROOMS[t].at[z] !== 'avoid') bad.push(`table: ${t} ${z} is a serious fault but not rated Avoid`); }));
   // Atish's rule: every danger zone on his charts must be a serious (must-move) fault
   Object.entries(DANGER).forEach(([t, zs]) => zs.split(' ').forEach(z => { if (!(SERIOUS[t] || '').split(' ').includes(z)) bad.push(`table: ${t} ${z} is a danger zone but not a must-move fault`); }));
+  Object.entries(WORST).forEach(([t, zs]) => zs.split(' ').forEach(z => { if (!ROOMS[t] || ROOMS[t].at[z] !== 'avoid') bad.push(`table: ${t} ${z} is Worst on Chart 3 but not rated Avoid`); }));
   // the front door: its rating must follow the 32-part rule for its place on the wall
   const c = Math.round(h.facing / 90) % 4, w = (c + 3) % 4, cell = Math.min(8, Math.floor((1 - h.door) * 9)), dv = doorV((w * 8 + cell) % 32);
   if (di.v !== dv) bad.push(`front door: rated ${di.v}, rule says ${dv}`);
