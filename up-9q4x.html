@@ -1,9 +1,0 @@
-<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>setup</title>
-<select id="n"><option>ebook-en.pdf</option><option>ebook-bn.pdf</option></select> <input type="file" id="f" accept="application/pdf"> <button id="go">Upload</button><pre id="o">ready</pre>
-<script>
-const U='https://cffrdtyyuhcbipwdvxcf.supabase.co/functions/v1/vc',K='sb_publishable_6P0hg0f9OxAdUhkIcpi14w_HR1dsDHk';
-go.onclick=async()=>{o.textContent='working';const fl=f.files[0];if(!fl){o.textContent='no file';return}
-const a=new Uint8Array(await fl.arrayBuffer());let s='';for(let i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));
-const r=await fetch(U,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:JSON.stringify({action:'put_ebook',name:n.value,pdf_b64:btoa(s)})});
-o.textContent='done '+r.status+' '+(await r.text())+' bytes '+a.length;}
-</script>
