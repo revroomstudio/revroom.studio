@@ -91,14 +91,14 @@
   }
 
   let worker = null;
-  async function ocr(cv, say) {
+  async function ocr(cv, say, psm = '11') {
     say('ocr');
     if (!window.Tesseract) await loadScript(BASE + 'tesseract.min.js');
     if (!worker) {
       worker = await Tesseract.createWorker('eng', 1, {workerPath: BASE + 'worker.min.js', corePath: BASE, langPath: BASE.replace(/\/$/, ''), gzip: true, workerBlobURL: false,
         logger: m => { if (m && m.status === 'recognizing text' && typeof m.progress === 'number') say('ocr', m.progress); }});
-      await worker.setParameters({tessedit_pageseg_mode: '11'});
     }
+    await worker.setParameters({tessedit_pageseg_mode: psm});
     const {data} = await worker.recognize(cv, {}, {blocks: true, text: false});
     const out = [];
     (data.blocks || []).forEach(b => b.paragraphs.forEach(p => p.lines.forEach(l => { const t = (l.text || '').trim(); if (t) out.push({t, c: l.confidence, x: (l.bbox.x0 + l.bbox.x1) / 2, y: (l.bbox.y0 + l.bbox.y1) / 2, w: l.bbox.x1 - l.bbox.x0, h: l.bbox.y1 - l.bbox.y0}); })));
@@ -157,8 +157,13 @@
     let how = 'text', ph = phrasesFromText(items);
     let hits = ph.map(p => ({...p, k: classify(p.t)})).filter(p => p.k);
     if (hits.filter(h => h.k.type).length < 6) { // few names in the file's own text: read the picture too, and keep both
-      const oh = (await ocr(cv, say)).filter(p => p.c >= 55).map(p => ({...p, k: classify(p.t)})).filter(p => p.k);
       const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < Math.max(cv.width, cv.height) * 0.03;
+      const pick = arr => arr.filter(p => p.c >= 55).map(p => ({...p, k: classify(p.t)})).filter(p => p.k);
+      let oh = pick(await ocr(cv, say));
+      if (oh.filter(h => h.k.type).length < 6) { // sparse reading missed names (clean drawings): read again as a whole page, keep both
+        const o2 = pick(await ocr(cv, say, '3'));
+        oh = oh.concat(o2.filter(o => !oh.some(t => near(t, o))));
+      }
       how = hits.length ? 'text+ocr' : 'ocr';
       hits = hits.concat(oh.filter(o => !hits.some(t => near(t, o))));
     }
