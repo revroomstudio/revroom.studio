@@ -160,9 +160,16 @@ const ROOMS = {
 // Serious faults (Atish, 26 Dec 2026: "Toilet on the north east you said ok"). From the charts and guidance gathered
 // for this app: the placements tradition calls the worst. They are rated Avoid, count double in the score, are never
 // lifted by small changes, and their first suggestion is moving the room.
+// Danger cells on Atish's charts (Chart 1 "Danger", Sweet Home chart "D"). Rule (26 Dec): any room in a danger zone must be moved.
+// An 8-direction danger cell marks its main zone, plus a neighbouring half-zone only where the table already says Avoid.
+const DANGER = {
+  'Toilet': 'NE SW', 'Kitchen': 'NE', 'Staircase': 'NE', 'Master bedroom': 'NE', 'Guest bedroom': 'SW',
+  'Borewell or sump': 'S SW W', 'Store': 'NE'
+};
 const SERIOUS = {
   'Toilet': 'NNE NE ENE SW C', 'Kitchen': 'NNE NE ENE SW C', 'Staircase': 'NNE NE ENE C', 'Pooja room': 'S SSW SW',
-  'Master bedroom': 'NE C', 'Borewell or sump': 'SE SW C', 'Overhead tank': 'NNE NE ENE C', 'Septic tank': 'NNE NE ENE SW C'
+  'Master bedroom': 'NE C', 'Guest bedroom': 'SSW SW', 'Borewell or sump': 'SE SSE S SSW SW WSW W WNW C',
+  'Store': 'NNE NE ENE', 'Overhead tank': 'NNE NE ENE C', 'Septic tank': 'NNE NE ENE SW C'
 };
 const isSerious = it => !!(it && it.r && it.z && it.v === 'avoid' && SERIOUS[it.r.type] && SERIOUS[it.r.type].split(' ').includes(it.z));
 const FIRST = 8; // rooms shown before "More rooms"
@@ -317,7 +324,7 @@ const FX_KEY = t => ['Master bedroom', 'Bedroom', "Children's bedroom", 'Guest b
 const FX_CAP = {free: 2, low: 1, mid: 1, custom: 1}; // at most this many fixes of each cost for one room, so the report stays short
 // the first suggestion for a serious fault: moving the room (building work, priced after seeing the site)
 const seriousFix = it => { const zE = it.z === 'C' ? 'centre of the home' : ZN[it.z], zB = it.z === 'C' ? 'বাড়ির মাঝখান' : ZNB[it.z] + ' দিক', rE = it.r.type.toLowerCase(), rB = RNB[it.r.type] || it.r.type;
-  return ['custom', `Plan to move this ${rE} out of the ${zE}: tradition counts this among the most serious Vastu faults.`, `এই ${rB} ${zB} থেকে সরানোর পরিকল্পনা করুন: বাস্তু মতে এটি সবচেয়ে গুরুতর দোষগুলির একটি।`,
+  return ['custom', `This ${rE} must be moved out of the ${zE}: tradition counts this among the most serious Vastu faults.`, `এই ${rB} ${zB} থেকে সরাতেই হবে: বাস্তু মতে এটি সবচেয়ে গুরুতর দোষগুলির একটি।`,
     `Small changes only ease a ${rE} in the ${zE}; the fault goes only when it is moved. Until then, the other suggestions here help.`, `${zB}-এ ${rB} থাকলে ছোট পরিবর্তনে শুধু কিছুটা সুবিধা হয়; দোষ দূর হয় সরালে। ততদিন এখানকার অন্য পরামর্শগুলি মেনে চলুন।`]; };
 const capFx = list => { const n = {}; return list.filter(f => (n[f[0]] = (n[f[0]] || 0) + 1) <= FX_CAP[f[0]]); };
 // Front door tips by the side the door faces (traditional guidance gathered for this app).
@@ -984,7 +991,7 @@ function lineForBn(it) {
   const why = it.z === 'C' && it.v === 'avoid' ? CENTRE_WHYB : (WHYB[it.r.type] || `বাস্তু মতে এর জন্য ${prefText(it.r.type)} দিক ভালো।`);
   const near = it.near && it.nearV !== it.v ? ` এটি ${ZNB[it.near]} দিকের খুব কাছে, তাই প্ল্যানে একবার মিলিয়ে নেওয়া ভালো।` : '';
   if (it.v === 'best') return {t, w: `${best} ${why}${near}`};
-  if (isSerious(it)) return {t, w: `${best} এখানে থাকা বাস্তু মতে সবচেয়ে গুরুতর দোষগুলির একটি।${near}`};
+  if (isSerious(it)) return {t, w: `${best} এখানে থাকা বাস্তু মতে সবচেয়ে গুরুতর দোষগুলির একটি, তাই সরাতেই হবে।${near}`};
   if (it.v === 'avoid') return {t, w: `${best} এখানে না রাখাই ভালো।${it.z === 'C' ? ' ' + CENTRE_WHYB : ''}${near}`};
   if (it.v === 'ok') return {t, w: `${best} এই জায়গাও ভালো, তবে প্রথম পছন্দ নয়।${near}`};
   return {t, w: `${best} এই জায়গা নিয়ে বাস্তু মতে বিভিন্ন মত রয়েছে।${near}`};
@@ -997,7 +1004,7 @@ function lineForEn(it) {
   const why = it.z === 'C' && it.v === 'avoid' ? CENTRE_WHY : (WHY[it.r.type] || `Tradition prefers the ${prefText(it.r.type)} for this.`);
   const near = it.near && it.nearV !== it.v ? ` It sits close to the ${ZN[it.near]}, so check it on the plan.` : '';
   if (it.v === 'best') return {t, w: `${best} ${why}${near}`};
-  if (isSerious(it)) return {t, w: `${best} Here it is one of the most serious Vastu faults.${near}`};
+  if (isSerious(it)) return {t, w: `${best} Here it is one of the most serious Vastu faults and must be moved.${near}`};
   if (it.v === 'avoid') return {t, w: `${best} Usually avoided here.${it.z === 'C' ? ' ' + CENTRE_WHY : ''}${near}`};
   if (it.v === 'ok') return {t, w: `${best} Also good here, though not the first choice.${near}`};
   return {t, w: `${best} Guidance is mixed for this place.${near}`};
@@ -1554,6 +1561,8 @@ function auditParts(h, items, di, p) {
   const placed = items.filter(i => i.v !== 'out'), door = tr('Front door', 'সদর দরজা');
   // the table itself: every serious placement must be rated Avoid
   Object.entries(SERIOUS).forEach(([t, zs]) => zs.split(' ').forEach(z => { if (!ROOMS[t] || ROOMS[t].at[z] !== 'avoid') bad.push(`table: ${t} ${z} is a serious fault but not rated Avoid`); }));
+  // Atish's rule: every danger zone on his charts must be a serious (must-move) fault
+  Object.entries(DANGER).forEach(([t, zs]) => zs.split(' ').forEach(z => { if (!(SERIOUS[t] || '').split(' ').includes(z)) bad.push(`table: ${t} ${z} is a danger zone but not a must-move fault`); }));
   // the front door: its rating must follow the 32-part rule for its place on the wall
   const c = Math.round(h.facing / 90) % 4, w = (c + 3) % 4, cell = Math.min(8, Math.floor((1 - h.door) * 9)), dv = doorV((w * 8 + cell) % 32);
   if (di.v !== dv) bad.push(`front door: rated ${di.v}, rule says ${dv}`);
